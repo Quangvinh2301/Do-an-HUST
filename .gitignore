@@ -1,0 +1,70 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.classpath
+.project
+.settings/
+.sts4-cache
+.apt_generated
+
+# Secrets & Environment
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Java / Maven (backend)
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+build/
+HELP.md
+*.log
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / Vite / React (frontend)
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+coverage/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Python / AI (ai)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+ai/models/*
+!ai/models/.gitkeep
+
+# Heavy data assets (data)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.mp3
+*.wav
+*.m4a
+*.mp4
+*.zip
+*.tar.gz

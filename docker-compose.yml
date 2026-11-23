@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ielts-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ielts_db}
+      POSTGRES_USER: ${POSTGRES_USER:-ielts_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ielts_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ielts_user} -d ${POSTGRES_DB:-ielts_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # backend:
+  #   build: ./backend
+  #   container_name: ielts-backend
+  #   ports:
+  #     - "${BACKEND_PORT:-8080}:8080"
+  #   env_file:
+  #     - .env
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+
+  # ai:
+  #   build: ./ai
+  #   container_name: ielts-ai
+  #   ports:
+  #     - "${AI_PORT:-8000}:8000"
+  #   env_file:
+  #     - .env
+
+  # frontend:
+  #   build: ./frontend
+  #   container_name: ielts-frontend
+  #   ports:
+  #     - "5173:5173"
+  #   depends_on:
+  #     - backend
+
+volumes:
+  postgres_data:
