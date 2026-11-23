@@ -33,7 +33,7 @@ cp .env.example .env
 docker compose up -d postgres
 ```
 
-### 2. Chạy Backend (`backend/`)
+### 2. Chạy Backend (`backend/`).
 
 - Mở file `backend/pom.xml` trong IntelliJ IDEA (Reload Maven Project), hoặc chạy từ terminal:
 
