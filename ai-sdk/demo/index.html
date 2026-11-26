@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IELTS Smart LMS — AI Giám sát Tập trung & Hài lòng Đa phương thức</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0 0 48px;
+      line-height: 1.5;
+    }
+    /* Top Navbar */
+    .navbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      padding: 16px 28px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 4px 12px rgba(59,130,246,0.35);
+    }
+    .brand-title h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-title p { margin: 2px 0 0; font-size: 12px; color: #94a3b8; }
+    .nav-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .api-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(255,255,255,0.08); color: #e2e8f0;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .dot.online { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .dot.offline { background: #ef4444; }
+    .tab-group {
+      display: flex; background: rgba(255,255,255,0.08); padding: 4px; border-radius: 12px;
+    }
+    .tab-btn {
+      background: transparent; border: none; color: #cbd5e1;
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn.active { background: #2563eb; color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,0.4); }
+
+    /* Main Grid */
+    .wrapper { max-width: 1240px; margin: 24px auto 0; padding: 0 20px; }
+    .grid-main { display: grid; grid-template-columns: 1.65fr 1fr; gap: 22px; align-items: start; }
+    @media (max-width: 960px) { .grid-main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; gap: 10px;
+    }
+    .card-title { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .chip {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: #eff6ff; color: #1d4ed8;
+    }
+
+    /* Simulated Lecture Player */
+    .player-box {
+      background: radial-gradient(circle at top right, #1e3a8a, #0f172a 70%);
+      border-radius: 14px;
+      padding: 26px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+    .player-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #93c5fd; }
+    .wave-bars {
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      height: 54px; margin: 20px 0 14px;
+    }
+    .wave-bars span {
+      display: block; width: 5px; border-radius: 4px; background: #38bdf8;
+      animation: wave 1.1s ease-in-out infinite;
+    }
+    .wave-bars.paused span { animation-play-state: paused; opacity: 0.35; }
+    .wave-bars span:nth-child(2) { animation-delay: 0.15s; height: 34px; }
+    .wave-bars span:nth-child(3) { animation-delay: 0.3s; height: 48px; }
+    .wave-bars span:nth-child(4) { animation-delay: 0.45s; height: 26px; }
+    .wave-bars span:nth-child(5) { animation-delay: 0.2s; height: 44px; }
+    .wave-bars span:nth-child(6) { animation-delay: 0.35s; height: 30px; }
+    .wave-bars span:nth-child(7) { animation-delay: 0.1s; height: 40px; }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1.0); }
+    }
+    .subtitle-box {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13.5px;
+      color: #e2e8f0;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .player-controls { display: flex; align-items: center; gap: 12px; }
+    .progress-track {
+      flex: 1; height: 6px; background: rgba(255,255,255,0.18); border-radius: 999px; overflow: hidden;
+    }
+    .progress-fill { height: 100%; width: 0%; background: #38bdf8; transition: width 0.4s linear; }
+    .btn {
+      padding: 9px 16px; border-radius: 10px; border: none; font-family: inherit;
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.18s;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-soft { background: #e2e8f0; color: #0f172a; }
+    .btn-soft:hover { background: #cbd5e1; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+
+    /* Webcam & Face Mesh Overlay */
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #090d16;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      transition: border-color 0.3s;
+    }
+    .cam-stage video, .cam-stage canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .cam-placeholder {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; color: #94a3b8; font-size: 13px;
+      text-align: center; padding: 20px;
+    }
+    .cam-badge-overlay {
+      position: absolute; top: 10px; left: 10px; z-index: 10;
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(6px);
+      color: #fff; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    /* Attention Gauge & Sub-bars */
+    .score-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 14px 0 8px;
+    }
+    .score-big { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .bar-bg { width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.25s, background 0.25s; }
+
+    .sub-metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px;
+    }
+    .sub-box {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px;
+    }
+    .sub-box .lbl { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .sub-box .val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .mini-bar { height: 4px; background: #e2e8f0; border-radius: 4px; margin-top: 5px; overflow: hidden; }
+    .mini-bar > div { height: 100%; background: #3b82f6; transition: width 0.25s; }
+
+    .telemetry-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;
+    }
+    .t-pill {
+      font-size: 11.5px; background: #f1f5f9; color: #334155;
+      padding: 4px 9px; border-radius: 7px; font-weight: 500;
+    }
+
+    /* Star Rating & Feedback */
+    .stars-row { display: flex; gap: 8px; margin: 8px 0 14px; }
+    .star-btn {
+      flex: 1; padding: 9px 6px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: #fff; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s;
+    }
+    .star-btn.active { border-color: #f59e0b; background: #fef3c7; color: #b45309; }
+    .sample-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .sample-chip {
+      font-size: 11.5px; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      color: #475569; cursor: pointer;
+    }
+    .sample-chip:hover { border-color: var(--primary); color: var(--primary); }
+    textarea {
+      width: 100%; padding: 11px 13px; border-radius: 11px; border: 1.5px solid var(--border);
+      font-family: inherit; font-size: 13.5px; resize: vertical; transition: border-color 0.2s;
+    }
+    textarea:focus { outline: none; border-color: var(--primary); }
+
+    /* Visual Satisfaction Result Card */
+    .sat-result-card {
+      margin-top: 16px; border: 1px solid #cbd5e1; border-radius: 14px;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+      padding: 18px; display: none;
+    }
+    .sat-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .sat-circle {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: #ecfdf5; border: 4px solid #10b981;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 17px; color: #047857; flex-shrink: 0;
+    }
+    .aspect-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; margin: 4px 6px 0 0;
+    }
+    .aspect-pos { background: #dcfce7; color: #166534; }
+    .aspect-neg { background: #fee2e2; color: #991b1b; }
+
+    /* Instructor Dashboard */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 800px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .kpi-card .k-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-card .k-val { font-size: 26px; font-weight: 800; margin-top: 6px; color: var(--text); }
+    .heatmap-row {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 13px;
+    }
+    .hm-bar-wrap { flex: 1; height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .hm-bar { height: 100%; border-radius: 999px; transition: width 0.4s; }
+
+    /* Modal */
+    #quizModal {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(5px); align-items: center; justify-content: center; z-index: 999;
+    }
+    .modal-box {
+      background: #fff; padding: 26px; border-radius: 18px; max-width: 460px; width: 92%;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25); animation: popIn 0.2s ease-out;
+    }
+    @keyframes popIn { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .quiz-opt {
+      width: 100%; text-align: left; padding: 11px 14px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: #fff; font-size: 13.5px;
+      font-weight: 500; cursor: pointer; transition: all 0.15s;
+    }
+    .quiz-opt:hover { border-color: var(--primary); background: #eff6ff; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-logo">AI</div>
+        <div class="brand-title">
+          <h1>IELTS Smart Learning — Multimodal AI Analytics</h1>
+          <p>ĐH Bách khoa Hà Nội • Trường Điện - Điện tử | SV: Nguyễn Quang Vinh (20220805P)</p>
+        </div>
+      </div>
+      <div class="nav-right">
+        <div class="api-pill">
+          <span id="apiDot" class="dot"></span>
+          <span id="apiStatusText">Đang kiểm tra AI Service...</span>
+        </div>
+        <div class="tab-group">
+          <button class="tab-btn active" id="tabLearner" onclick="switchView('learner')">Góc nhìn Học viên</button>
+          <button class="tab-btn" id="tabInstructor" onclick="switchView('instructor')">Dashboard Giảng viên</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrapper">
+    <!-- VIEW 1: LEARNER STUDIO -->
+    <div id="viewLearner" class="grid-main">
+      <div style="display:flex;flex-direction:column;gap:22px;">
+        <!-- Lecture Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Bài giảng: IELTS Listening Section 1 — Form & Note Completion</h2>
+            <span class="chip">Module 1 • Video Lecture</span>
+          </div>
+
+          <div class="player-box">
+            <div class="player-top">
+              <span>AUDIO TRANSCRIPT & VISUAL SLIDE</span>
+              <span id="videoTimerText">00:00 / 05:00</span>
+            </div>
+            <div class="wave-bars" id="waveBars">
+              <span style="height:22px"></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="subtitle-box" id="subtitleBox">
+              "Welcome to the City Sports Club membership desk. Could I take your full name and postcode first?"
+            </div>
+            <div class="player-controls">
+              <button class="btn btn-primary btn-sm" id="btnPlayPause" onclick="toggleLecture()">Tạm dừng bài giảng</button>
+              <div class="progress-track"><div class="progress-fill" id="videoProgress"></div></div>
+              <span id="lectureBadge" style="font-size:12px;font-weight:600;color:#38bdf8;">Đang phát</span>
+            </div>
+          </div>
+
+          <p style="font-size:13px;color:var(--muted);margin:14px 0 0;">
+            <strong>Kịch bản kiểm thử:</strong> Bấm <em>"Bắt đầu giám sát AI"</em> ở cột bên phải. Khi bạn quay mặt lệch khỏi màn hình, nhắm mắt buồn ngủ hoặc chuyển sang tab khác quá <strong>30 giây</strong>, hệ thống sẽ tự động tạm dừng bài giảng và mở câu hỏi ôn tập nhanh.
+          </p>
+        </div>
+
+        <!-- Satisfaction Evaluation Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Đánh giá Mức độ Hài lòng Cuối bài học</h2>
+            <span class="chip">Multimodal Fusion (Face + NLP + Star)</span>
+          </div>
+
+          <label style="font-size:13px;font-weight:600;color:#334155;">1. Mức độ hài lòng của bạn (1 – 5 sao):</label>
+          <div class="stars-row" id="starGroup">
+            <button type="button" class="star-btn" data-val="1" onclick="setStar(1)">1 ★</button>
+            <button type="button" class="star-btn" data-val="2" onclick="setStar(2)">2 ★</button>
+            <button type="button" class="star-btn" data-val="3" onclick="setStar(3)">3 ★</button>
+            <button type="button" class="star-btn active" data-val="4" onclick="setStar(4)">4 ★</button>
+            <button type="button" class="star-btn" data-val="5" onclick="setStar(5)">5 ★</button>
+          </div>
+
+          <label style="font-size:13px;font-weight:600;color:#334155;display:block;margin-bottom:6px;">2. Nhận xét tiếng Việt (chọn nhanh mẫu thử hoặc tự nhập):</label>
+          <div class="sample-chips">
+            <span class="sample-chip" onclick="fillSample('Bài giảng rất dễ hiểu, giải thích từ vựng chi tiết và sát đề thi IELTS.')">+ Tích cực</span>
+            <span class="sample-chip" onclick="fillSample('Bài giảng dễ hiểu, nhưng đoạn ví dụ cuối nói hơi nhanh nên mình nghe chưa kịp.')">± Hỗn hợp (Tốc độ nhanh)</span>
+            <span class="sample-chip" onclick="fillSample('Âm thanh hơi nhỏ và giải thích ngữ pháp lan man, khá buồn ngủ.')">- Tiêu cực</span>
+          </div>
+          <textarea id="feedbackText" rows="3" placeholder="Nhập cảm nhận của bạn về tốc độ giảng, nội dung, âm thanh hoặc bài tập..."></textarea>
+
+          <div style="margin-top:14px;display:flex;gap:10px;align-items:center;">
+            <button class="btn btn-primary" id="btnSubmitFeedback">Phân tích Hài lòng bằng AI</button>
+            <button class="btn btn-soft btn-sm" id="btnToggleRawJson" style="display:none;" onclick="toggleRawJson()">Xem JSON gốc</button>
+          </div>
+
+          <!-- Visual Result -->
+          <div class="sat-result-card" id="satResultCard">
+            <div class="sat-top">
+              <div class="sat-circle" id="satCircle">--%</div>
+              <div style="flex:1;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:15px;" id="satLevelText">--</strong>
+                  <span class="chip" id="satSentimentBadge">--</span>
+                </div>
+                <p style="margin:6px 0 0;font-size:13px;color:#334155;" id="satDiagnosticText">--</p>
+                <div id="satAspectsBox" style="margin-top:6px;"></div>
+              </div>
+            </div>
+            <pre id="satRawJson" style="display:none;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;font-size:11.5px;margin-top:12px;overflow-x:auto;"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: AI Attention Studio -->
+      <div style="display:flex;flex-direction:column;gap:22px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">AI Attention Tracker</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-soft btn-sm" id="btnMeshToggle" onclick="toggleMesh()">Lưới AI: Bật</button>
+              <button class="btn btn-primary btn-sm" id="btnToggle">Bắt đầu giám sát AI</button>
+            </div>
+          </div>
+
+          <div class="cam-stage" id="camStage">
+            <div class="cam-badge-overlay">
+              <span class="dot" id="recDot"></span>
+              <span id="camOverlayStatus">Camera đang tắt</span>
+            </div>
+            <div class="cam-placeholder" id="camPlaceholder">
+              <div style="font-size:28px;margin-bottom:6px;">📷</div>
+              <div>Nhấn <strong>"Bắt đầu giám sát AI"</strong> để kích hoạt MediaPipe Face Landmarker</div>
+            </div>
+            <video id="webcam" muted playsinline></video>
+            <canvas id="faceCanvas"></canvas>
+          </div>
+
+          <div class="score-banner">
+            <div>
+              <div style="font-size:12px;color:var(--muted);font-weight:600;">Mức độ tập trung tức thời</div>
+              <div id="statusText" style="font-size:14px;font-weight:700;color:var(--muted);">Chưa kích hoạt</div>
+            </div>
+            <div class="score-big" id="scoreText">--%</div>
+          </div>
+          <div class="bar-bg"><div id="scoreBar" class="bar-fill"></div></div>
+
+          <!-- Weighted Sub-scores -->
+          <div class="sub-metrics">
+            <div class="sub-box">
+              <div class="lbl">Tư thế đầu (40%)</div>
+              <div class="val" id="poseVal">--</div>
+              <div class="mini-bar"><div id="poseBar" style="width:0%"></div></div>
+            </div>
+            <div class="sub-box">
+              <div class="lbl">Ánh mắt EAR (30%)</div>
+              <div class="val" id="eyeVal">--</div>
+              <div class="mini-bar"><div id="eyeBar" style="width:0%"></div></div>
+            </div>
+            <div class="sub-box">
+              <div class="lbl">Hành vi Tab (30%)</div>
+              <div class="val" id="behVal">--</div>
+              <div class="mini-bar"><div id="behBar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div class="telemetry-pills">
+            <span class="t-pill" id="pillAngles">Yaw: --° | Pitch: --°</span>
+            <span class="t-pill" id="pillEar">EAR: --</span>
+            <span class="t-pill" id="pillEmo">Cảm xúc: --</span>
+            <span class="t-pill">Cửa sổ API: <strong id="winCount">0</strong></span>
+          </div>
+
+          <!-- Real-time Sparkline -->
+          <div style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:6px;">
+              <span>Biểu đồ tập trung thời gian thực</span>
+              <span>Ngưỡng cảnh báo: 40%</span>
+            </div>
+            <canvas id="timelineCanvas" width="360" height="95" style="width:100%;height:95px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: INSTRUCTOR ANALYTICS DASHBOARD -->
+    <div id="viewInstructor" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div>
+          <h2 style="margin:0;font-size:18px;">Báo cáo Phân tích Học tập & Mức độ Hài lòng Toàn lớp</h2>
+          <p style="margin:2px 0 0;font-size:13px;color:var(--muted);">Mã bài giảng: <strong>ielts_listening_u1</strong> (Dữ liệu tổng hợp từ AI Microservice)</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="loadInstructorReport()">Làm mới số liệu</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="k-lbl">Tổng phiên học</div><div class="k-val" id="kpiSessions">0</div></div>
+        <div class="kpi-card"><div class="k-lbl">Điểm tập trung TB</div><div class="k-val" id="kpiAtt">--%</div></div>
+        <div class="kpi-card"><div class="k-lbl">Chỉ số hài lòng TB</div><div class="k-val" id="kpiSat">--%</div></div>
+        <div class="kpi-card"><div class="k-lbl">Đánh giá sao TB</div><div class="k-val" id="kpiStars">-- ★</div></div>
+      </div>
+
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Attention Heatmap theo từng phân đoạn Video</h3>
+            <span class="chip">Phát hiện đoạn dễ mất tập trung</span>
+          </div>
+          <div id="heatmapContainer" style="font-size:13px;color:var(--muted);">Đang tải dữ liệu...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Phản hồi & Chẩn đoán AI gần đây</h3>
+          </div>
+          <div id="recentFeedbackContainer" style="display:flex;flex-direction:column;gap:10px;font-size:13px;"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Distraction Modal -->
+  <div id="quizModal">
+    <div class="modal-box">
+      <div style="display:inline-block;padding:4px 10px;border-radius:8px;background:#fee2e2;color:#dc2626;font-size:12px;font-weight:700;margin-bottom:8px;">
+        CẢNH BÁO XAO NHÃNG (30 GIÂY)
+      </div>
+      <h3 style="margin:0 0 6px;font-size:18px;">Tạm dừng bài giảng để củng cố tập trung</h3>
+      <p id="alertReason" style="font-size:13px;color:#475569;margin:0 0 14px;"></p>
+      <div style="background:#f8fafc;padding:14px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:14px;">
+        <div style="font-size:12px;color:#2563eb;font-weight:700;margin-bottom:4px;">MINI QUIZ IELTS VOCABULARY</div>
+        <div style="font-weight:600;font-size:14px;margin-bottom:10px;">Từ nào đồng nghĩa với "tăng vọt đáng kể" trong IELTS Writing Task 1?</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="quiz-opt" onclick="answerQuiz(true)">A. Surge / Escalate</button>
+          <button class="quiz-opt" onclick="answerQuiz(false)">B. Plummet / Dwindle</button>
+          <button class="quiz-opt" onclick="answerQuiz(false)">C. Remain stagnant</button>
+        </div>
+        <div id="quizFeedback" style="font-size:12.5px;font-weight:600;margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { AttentionTrackerEngine } from "../src/core/AttentionTrackerEngine.js";
+
+    const sessionId = "sess_demo_" + Date.now();
+    const userId = "20220805P";
+    const lessonId = "ielts_listening_u1";
+    const apiBaseUrl = "http://localhost:8001/api/v1";
+    const apiKey = "hust_ielts_ai_secret_2026";
+
+    let engine = null;
+    let running = false;
+    let winCount = 0;
+    let selectedStar = 4;
+    let showMesh = true;
+    let lecturePlaying = true;
+    let lectureSec = 0;
+    const scoreHistory = [];
+
+    const SUBTITLES = [
+      '"Welcome to the City Sports Club membership desk. Could I take your full name and postcode first?"',
+      '"Sure, my surname is Whittaker — that is W-H-I-T-T-A-K-E-R, and my postcode is SE14 8PQ."',
+      '"Thank you. Are you interested in the off-peak gym pass or full access including the swimming pool?"',
+      '"I would prefer full access, especially for weekend swimming sessions in the morning."'
+    ];
+
+    // Check API health
+    fetch("http://localhost:8001/health")
+      .then(r => r.json())
+      .then(d => {
+        document.getElementById("apiDot").classList.add("online");
+        document.getElementById("apiStatusText").textContent = `AI Service Online (${d.nlp_model.split('/')[0]})`;
+      })
+      .catch(() => {
+        document.getElementById("apiDot").classList.add("offline");
+        document.getElementById("apiStatusText").textContent = "Chưa kết nối cổng 8001";
+      });
+
+    // Simulated lecture timer
+    setInterval(() => {
+      if (!lecturePlaying) return;
+      lectureSec = (lectureSec + 1) % 300;
+      const mins = String(Math.floor(lectureSec / 60)).padStart(2, "0");
+      const secs = String(lectureSec % 60).padStart(2, "0");
+      document.getElementById("videoTimerText").textContent = `${mins}:${secs} / 05:00`;
+      document.getElementById("videoProgress").style.width = `${(lectureSec / 300) * 100}%`;
+      document.getElementById("subtitleBox").textContent = SUBTITLES[Math.floor(lectureSec / 10) % SUBTITLES.length];
+    }, 1000);
+
+    window.toggleLecture = () => {
+      lecturePlaying = !lecturePlaying;
+      document.getElementById("btnPlayPause").textContent = lecturePlaying ? "Tạm dừng bài giảng" : "Tiếp tục phát";
+      document.getElementById("lectureBadge").textContent = lecturePlaying ? "Đang phát" : "Tạm dừng";
+      document.getElementById("waveBars").classList.toggle("paused", !lecturePlaying);
+    };
+
+    window.switchView = (view) => {
+      document.getElementById("viewLearner").style.display = view === "learner" ? "grid" : "none";
+      document.getElementById("viewInstructor").style.display = view === "instructor" ? "block" : "none";
+      document.getElementById("tabLearner").classList.toggle("active", view === "learner");
+      document.getElementById("tabInstructor").classList.toggle("active", view === "instructor");
+      if (view === "instructor") window.loadInstructorReport();
+    };
+
+    window.toggleMesh = () => {
+      showMesh = !showMesh;
+      document.getElementById("btnMeshToggle").textContent = showMesh ? "Lưới AI: Bật" : "Lưới AI: Tắt";
+      if (!showMesh) {
+        const c = document.getElementById("faceCanvas");
+        c.getContext("2d").clearRect(0, 0, c.width, c.height);
+      }
+    };
+
+    window.setStar = (val) => {
+      selectedStar = val;
+      document.querySelectorAll(".star-btn").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.val) === val);
+      });
+    };
+
+    window.fillSample = (txt) => {
+      document.getElementById("feedbackText").value = txt;
+    };
+
+    window.toggleRawJson = () => {
+      const el = document.getElementById("satRawJson");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    };
+
+    window.answerQuiz = (isCorrect) => {
+      const fb = document.getElementById("quizFeedback");
+      if (isCorrect) {
+        fb.style.color = "#10b981";
+        fb.textContent = "Chính xác! Bài giảng đang được tiếp tục...";
+        setTimeout(() => {
+          document.getElementById("quizModal").style.display = "none";
+          fb.textContent = "";
+          if (!lecturePlaying) window.toggleLecture();
+        }, 700);
+      } else {
+        fb.style.color = "#ef4444";
+        fb.textContent = "Chưa đúng — gợi ý: chọn từ mang nghĩa tăng mạnh (Surge / Escalate).";
+      }
+    };
+
+    function drawFaceOverlay(landmarks, score) {
+      const canvas = document.getElementById("faceCanvas");
+      const video = document.getElementById("webcam");
+      if (!showMesh || !landmarks || !video.videoWidth) {
+        canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const color = score >= 75 ? "#10b981" : score >= 40 ? "#f59e0b" : "#ef4444";
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2;
+
+      // Bounding box from landmarks
+      let minX = 1, minY = 1, maxX = 0, maxY = 0;
+      for (const p of landmarks) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const x = minX * canvas.width - 12;
+      const y = minY * canvas.height - 12;
+      const w = (maxX - minX) * canvas.width + 24;
+      const h = (maxY - minY) * canvas.height + 24;
+      const len = 18;
+
+      // Corner HUD brackets
+      ctx.beginPath();
+      ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
+      ctx.moveTo(x + w - len, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + len);
+      ctx.moveTo(x, y + h - len); ctx.lineTo(x, y + h); ctx.lineTo(x + len, y + h);
+      ctx.moveTo(x + w - len, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - len);
+      ctx.stroke();
+
+      // Eye contours
+      const leftEye = [362, 385, 387, 263, 373, 380];
+      const rightEye = [33, 160, 158, 133, 153, 144];
+      [leftEye, rightEye].forEach(indices => {
+        ctx.beginPath();
+        indices.forEach((idx, i) => {
+          const pt = landmarks[idx];
+          if (!pt) return;
+          const px = pt.x * canvas.width;
+          const py = pt.y * canvas.height;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      });
+
+      // Nose & key dots
+      [1, 33, 263, 61, 291].forEach(idx => {
+        const pt = landmarks[idx];
+        if (!pt) return;
+        ctx.beginPath();
+        ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawTimeline() {
+      const canvas = document.getElementById("timelineCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Threshold 40% line
+      const y40 = H - (40 / 100) * (H - 16) - 8;
+      ctx.strokeStyle = "#fca5a5";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(0, y40); ctx.lineTo(W, y40); ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (scoreHistory.length < 2) return;
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      scoreHistory.forEach((val, idx) => {
+        const px = (idx / (Math.max(scoreHistory.length - 1, 1))) * (W - 16) + 8;
+        const py = H - (val / 100) * (H - 16) - 8;
+        if (idx === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+
+    document.getElementById("btnToggle").addEventListener("click", async () => {
+      const btn = document.getElementById("btnToggle");
+      if (!running) {
+        engine = new AttentionTrackerEngine({
+          apiBaseUrl,
+          apiKey,
+          sessionId,
+          userId,
+          lessonId,
+          getCurrentVideoTime: () => lectureSec,
+          onTelemetryUpdate: (t) => {
+            const bar = document.getElementById("scoreBar");
+            const statusEl = document.getElementById("statusText");
+            const stage = document.getElementById("camStage");
+            document.getElementById("scoreText").textContent = t.instantScore + "%";
+            bar.style.width = t.instantScore + "%";
+
+            let color = "#10b981", label = "Tập trung cao";
+            if (t.instantScore < 40) { color = "#ef4444"; label = "Mất tập trung"; }
+            else if (t.instantScore < 75) { color = "#f59e0b"; label = "Giảm tập trung"; }
+
+            bar.style.background = color;
+            statusEl.style.color = color;
+            statusEl.textContent = label;
+            stage.style.borderColor = color;
+
+            document.getElementById("poseVal").textContent = Math.round(t.poseScore * 100) + "%";
+            document.getElementById("poseBar").style.width = (t.poseScore * 100) + "%";
+            document.getElementById("eyeVal").textContent = Math.round(t.eyeScore * 100) + "%";
+            document.getElementById("eyeBar").style.width = (t.eyeScore * 100) + "%";
+            document.getElementById("behVal").textContent = Math.round(t.behaviorScore * 100) + "%";
+            document.getElementById("behBar").style.width = (t.behaviorScore * 100) + "%";
+
+            document.getElementById("pillAngles").textContent = `Yaw: ${t.yaw}° | Pitch: ${t.pitch}°`;
+            document.getElementById("pillEar").textContent = `EAR: ${t.ear}`;
+            document.getElementById("pillEmo").textContent = `Cảm xúc: ${t.dominantEmotion}`;
+
+            drawFaceOverlay(t.landmarks, t.instantScore);
+            scoreHistory.push(t.instantScore);
+            if (scoreHistory.length > 45) scoreHistory.shift();
+            drawTimeline();
+          },
+          onWindowFlushed: () => {
+            winCount += 1;
+            document.getElementById("winCount").textContent = winCount;
+          },
+          onDistractionAlert: (alert) => {
+            if (lecturePlaying) window.toggleLecture();
+            document.getElementById("alertReason").textContent = "Nguyên nhân phát hiện: " + alert.intervention_reason;
+            document.getElementById("quizModal").style.display = "flex";
+          },
+        });
+
+        document.getElementById("camPlaceholder").style.display = "none";
+        await engine.start(document.getElementById("webcam"), true);
+        running = true;
+        btn.textContent = "Dừng giám sát";
+        btn.classList.replace("btn-primary", "btn-danger");
+        document.getElementById("recDot").classList.add("online");
+        document.getElementById("camOverlayStatus").textContent = "MediaPipe Face Mesh Active";
+      } else {
+        engine.stop();
+        running = false;
+        btn.textContent = "Bắt đầu giám sát AI";
+        btn.classList.replace("btn-danger", "btn-primary");
+        document.getElementById("recDot").classList.remove("online");
+        document.getElementById("camOverlayStatus").textContent = "Camera đã tắt";
+        document.getElementById("camPlaceholder").style.display = "flex";
+      }
+    });
+
+    document.getElementById("btnSubmitFeedback").addEventListener("click", async () => {
+      const text = document.getElementById("feedbackText").value;
+      const res = await fetch(`${apiBaseUrl}/satisfaction/compute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
+        body: JSON.stringify({
+          session_id: sessionId,
+          user_id: userId,
+          lesson_id: lessonId,
+          star_rating: selectedStar,
+          feedback_text: text,
+          camera_enabled: running,
+        }),
+      });
+      const data = await res.json();
+
+      document.getElementById("satResultCard").style.display = "block";
+      document.getElementById("btnToggleRawJson").style.display = "inline-flex";
+      const pct = (data.satisfaction_index * 100).toFixed(1) + "%";
+      const circle = document.getElementById("satCircle");
+      circle.textContent = pct;
+
+      if (data.satisfaction_index >= 0.75) {
+        circle.style.borderColor = "#10b981"; circle.style.color = "#047857"; circle.style.background = "#ecfdf5";
+        document.getElementById("satLevelText").textContent = "Mức độ hài lòng cao";
+      } else if (data.satisfaction_index >= 0.45) {
+        circle.style.borderColor = "#f59e0b"; circle.style.color = "#b45309"; circle.style.background = "#fffbeb";
+        document.getElementById("satLevelText").textContent = "Mức độ hài lòng trung bình";
+      } else {
+        circle.style.borderColor = "#ef4444"; circle.style.color = "#b91c1c"; circle.style.background = "#fef2f2";
+        document.getElementById("satLevelText").textContent = "Chưa hài lòng — Cần cải thiện";
+      }
+
+      document.getElementById("satSentimentBadge").textContent = `NLP: ${data.sentiment_label} (${(data.sentiment_confidence * 100).toFixed(0)}%)`;
+      document.getElementById("satDiagnosticText").textContent = data.diagnostic_note;
+
+      const aspectsBox = document.getElementById("satAspectsBox");
+      aspectsBox.innerHTML = (data.detected_aspects || []).map(a => {
+        const cls = a.sentiment === "POSITIVE" ? "aspect-pos" : "aspect-neg";
+        const icon = a.sentiment === "POSITIVE" ? "✓" : "!";
+        return `<span class="aspect-tag ${cls}">${icon} ${a.aspect} ("${a.matched_keyword}")</span>`;
+      }).join("");
+
+      document.getElementById("satRawJson").textContent = JSON.stringify(data, null, 2);
+    });
+
+    window.loadInstructorReport = async () => {
+      try {
+        const res = await fetch(`${apiBaseUrl}/analytics/lesson/${lessonId}/report`, {
+          headers: { "X-API-Key": apiKey }
+        });
+        const rep = await res.json();
+        document.getElementById("kpiSessions").textContent = rep.total_sessions ?? 0;
+        document.getElementById("kpiAtt").textContent = rep.avg_attention_score != null ? rep.avg_attention_score + "%" : "--%";
+        document.getElementById("kpiSat").textContent = rep.avg_satisfaction_index != null ? (rep.avg_satisfaction_index * 100).toFixed(1) + "%" : "--%";
+        document.getElementById("kpiStars").textContent = rep.avg_star_rating != null ? rep.avg_star_rating + " ★" : "-- ★";
+
+        const hmBox = document.getElementById("heatmapContainer");
+        if (!rep.attention_heatmap || rep.attention_heatmap.length === 0) {
+          hmBox.innerHTML = "<p>Chưa có dữ liệu log tập trung. Hãy bật giám sát AI ở tab Học viên trong 10–30 giây rồi quay lại đây.</p>";
+        } else {
+          hmBox.innerHTML = rep.attention_heatmap.map(seg => {
+            const color = seg.avg_attention_score >= 75 ? "#10b981" : seg.avg_attention_score >= 40 ? "#f59e0b" : "#ef4444";
+            return `
+              <div class="heatmap-row">
+                <div style="width:95px;font-weight:600;">${seg.segment_start_sec}s – ${seg.segment_end_sec}s</div>
+                <div class="hm-bar-wrap"><div class="hm-bar" style="width:${seg.avg_attention_score}%;background:${color};"></div></div>
+                <div style="width:65px;text-align:right;font-weight:700;color:${color};">${seg.avg_attention_score}%</div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        const fbBox = document.getElementById("recentFeedbackContainer");
+        if (!rep.recent_feedbacks || rep.recent_feedbacks.length === 0) {
+          fbBox.innerHTML = "<p style='color:var(--muted);'>Chưa có đánh giá nào được gửi.</p>";
+        } else {
+          fbBox.innerHTML = rep.recent_feedbacks.slice().reverse().map(f => `
+            <div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);">
+              <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px;">
+                <span>HV: ${f.user_id} (${f.star_rating} ★)</span>
+                <span style="color:#2563eb;">Hài lòng: ${(f.satisfaction_index * 100).toFixed(1)}%</span>
+              </div>
+              <div style="color:#334155;margin-bottom:4px;">"${f.feedback_text || '(Không có bình luận)'}"</div>
+              <div style="font-size:12px;color:var(--muted);">AI chẩn đoán: ${f.diagnostic_note}</div>
+            </div>
+          `).join("");
+        }
+      } catch (e) {
+        document.getElementById("heatmapContainer").textContent = "Không tải được báo cáo từ AI Service (cổng 8001).";
+      }
+    };
+  </script>
+</body>
+</html>

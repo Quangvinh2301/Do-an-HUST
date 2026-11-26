@@ -1,0 +1,13 @@
+{
+  "name": "@ielts-ai/attention-sdk",
+  "version": "1.0.0",
+  "description": "Client-side Multimodal Attention & Affective Telemetry SDK using MediaPipe Face Landmarker",
+  "main": "src/index.js",
+  "type": "module",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.14"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  }
+}
