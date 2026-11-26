@@ -1,0 +1,420 @@
+import axios from 'axios'
+import { DEMO_ACCOUNTS, mockDb } from '@/mocks/mockDb'
+import { useAuthStore } from '@/stores/auth'
+import {
+  adaptCourse,
+  adaptCourseDetail,
+  adaptExercisePractice,
+  adaptExerciseSummary,
+  adaptFinalExamSession,
+  adaptFinalExamStatus,
+  adaptLessonDetail,
+  adaptMyCourse,
+  adaptSubmissionDetail,
+  adaptSubmissionSummary,
+  adaptUserProfile,
+} from './adapters'
+import type {
+  AdminUserItem,
+  Answers,
+  Course,
+  CourseDetail,
+  CreateCoursePayload,
+  CreateExercisePayload,
+  CreateLessonPayload,
+  CreateSectionPayload,
+  DifficultyLevel,
+  ExercisePractice,
+  ExerciseSummary,
+  FinalExamSession,
+  FinalExamStatus,
+  LessonDetail,
+  LessonProgress,
+  LessonProgressStatus,
+  MyCourse,
+  Role,
+  SubmissionDetail,
+  SubmissionSummary,
+  User,
+} from './types'
+
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+
+const http = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
+  timeout: 60_000,
+  headers: {
+    'X-Requested-With': 'XMLHttpRequest',
+  },
+})
+
+http.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().basicToken
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Basic ${token}`
+  }
+  return config
+})
+
+http.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (axios.isAxiosError(err) && err.response?.status === 401) {
+      const url = err.config?.url ?? ''
+      if (!url.includes('/auth/me') && useAuthStore.getState().basicToken) {
+        useAuthStore.getState().logout()
+      }
+    }
+    return Promise.reject(err)
+  },
+)
+
+function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms))
+}
+
+function encodeBasic(account: string, password: string): string {
+  const bytes = new TextEncoder().encode(`${account}:${password}`)
+  let bin = ''
+  bytes.forEach((b) => {
+    bin += String.fromCharCode(b)
+  })
+  return btoa(bin)
+}
+
+export function errorMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as { message?: string; error?: string } | undefined
+    if (data?.message) return data.message
+    if (data?.error) return data.error
+    if (err.response?.status === 401) return 'Email hoặc mật khẩu không đúng.'
+    if (err.response?.status === 403) return 'Bạn không có quyền thực hiện thao tác này.'
+    if (err.response?.status === 404) return 'Không tìm thấy dữ liệu yêu cầu.'
+    return err.message || 'Không thể kết nối tới máy chủ Backend.'
+  }
+  if (err instanceof Error) return err.message
+  return 'Đã có lỗi xảy ra. Vui lòng thử lại.'
+}
+
+function unwrap<T>(res: { data: { data: T } }): T {
+  return res.data.data
+}
+
+export const api = {
+  async login(input: { account: string; password: string }): Promise<{ user: User; basicToken: string }> {
+    if (USE_MOCK) {
+      await sleep(220)
+      return mockDb.login(input.account, input.password)
+    }
+    const email = input.account.trim().toLowerCase()
+    const basicToken = encodeBasic(email, input.password)
+    const raw = unwrap<Record<string, unknown>>(
+      await http.get('/auth/me', {
+        headers: { Authorization: `Basic ${basicToken}` },
+      }),
+    )
+    return { user: adaptUserProfile(raw), basicToken }
+  },
+
+  async register(input: {
+    fullName: string
+    email: string
+    password: string
+  }): Promise<{ user: User; basicToken: string }> {
+    if (USE_MOCK) {
+      await sleep(220)
+      return {
+        user: {
+          ...DEMO_ACCOUNTS.STUDENT.user,
+          id: `u-${Date.now()}`,
+          fullName: input.fullName.trim(),
+          email: input.email.trim().toLowerCase(),
+          username: input.email.split('@')[0],
+        },
+        basicToken: encodeBasic(input.email.trim(), input.password),
+      }
+    }
+    const raw = unwrap<Record<string, unknown>>(
+      await http.post('/auth/register', {
+        fullName: input.fullName.trim(),
+        email: input.email.trim().toLowerCase(),
+        password: input.password,
+      }),
+    )
+    const user = adaptUserProfile(raw)
+    return { user, basicToken: encodeBasic(user.email, input.password) }
+  },
+
+  async listCourses(params?: {
+    difficultyLevel?: DifficultyLevel
+    keyword?: string
+  }): Promise<Course[]> {
+    if (USE_MOCK) {
+      await sleep(160)
+      return mockDb.listCourses().filter((c) => {
+        if (params?.difficultyLevel && c.difficultyLevel !== params.difficultyLevel) return false
+        if (params?.keyword) {
+          const q = params.keyword.toLowerCase()
+          return c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q)
+        }
+        return true
+      })
+    }
+    const list = unwrap<Record<string, unknown>[]>(await http.get('/courses', { params }))
+    return (list ?? []).map(adaptCourse)
+  },
+
+  async getMyCourses(): Promise<MyCourse[]> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.getMyCourses()
+    }
+    const list = unwrap<Record<string, unknown>[]>(await http.get('/courses/my'))
+    return (list ?? []).map(adaptMyCourse)
+  },
+
+  async getCourseDetail(courseId: string): Promise<CourseDetail> {
+    if (USE_MOCK) {
+      await sleep(160)
+      return mockDb.getCourseDetail(courseId)
+    }
+    return adaptCourseDetail(unwrap<Record<string, unknown>>(await http.get(`/courses/${courseId}/detail`)))
+  },
+
+  async enrollCourse(courseId: string) {
+    if (USE_MOCK) {
+      await sleep(200)
+      return mockDb.enrollCourse(courseId)
+    }
+    return unwrap(await http.post(`/courses/${courseId}/enroll`))
+  },
+
+  async listExercises(params?: { courseId?: string; lessonId?: string }): Promise<ExerciseSummary[]> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.listExercises(params)
+    }
+    const list = unwrap<Record<string, unknown>[]>(
+      await http.get('/exercises', { params: { ...params, page: 0, size: 100 } }),
+    )
+    return (list ?? []).map(adaptExerciseSummary)
+  },
+
+  async getSectionExercises(sectionId: string): Promise<ExerciseSummary[]> {
+    if (USE_MOCK) {
+      await sleep(140)
+      return mockDb.getSectionExercises(sectionId)
+    }
+    const list = unwrap<Record<string, unknown>[]>(await http.get(`/sections/${sectionId}/exercises`))
+    return (list ?? []).map(adaptExerciseSummary)
+  },
+
+  async getLesson(lessonId: string): Promise<LessonDetail> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.getLessonDetail(lessonId)
+    }
+    return adaptLessonDetail(unwrap<Record<string, unknown>>(await http.get(`/lessons/${lessonId}`)))
+  },
+
+  async updateLessonProgress(
+    lessonId: string,
+    status: LessonProgressStatus,
+  ): Promise<LessonProgress> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.updateLessonProgress(lessonId, status)
+    }
+    return unwrap(
+      await http.put(`/lessons/${lessonId}/progress`, {
+        status,
+        watchedSeconds: status === 'COMPLETED' ? 300 : 0,
+        lastPositionSeconds: 0,
+      }),
+    )
+  },
+
+  async getExercisePractice(exerciseId: string): Promise<ExercisePractice> {
+    if (USE_MOCK) {
+      await sleep(180)
+      return mockDb.getExercisePractice(exerciseId)
+    }
+    return adaptExercisePractice(
+      unwrap<Record<string, unknown>>(await http.get(`/exercises/${exerciseId}/practice`)),
+    )
+  },
+
+  async submitObjective(
+    exerciseId: string,
+    answers: Answers,
+    timeSpentSeconds: number,
+  ): Promise<{ submissionId: string }> {
+    if (USE_MOCK) {
+      await sleep(300)
+      const sub = mockDb.submitObjective(exerciseId, answers, timeSpentSeconds)
+      return { submissionId: sub.id }
+    }
+    return unwrap<{ submissionId: string }>(
+      await http.post(`/exercises/${exerciseId}/submit`, {
+        answers,
+        timeSpentSeconds,
+      }),
+    )
+  },
+
+  async submitWriting(
+    exerciseId: string,
+    essay: string,
+    timeSpentSeconds: number,
+  ): Promise<{ submissionId: string }> {
+    if (USE_MOCK) {
+      await sleep(1200)
+      const sub = mockDb.submitWriting(exerciseId, essay, timeSpentSeconds)
+      return { submissionId: sub.id }
+    }
+    return unwrap<{ submissionId: string }>(
+      await http.post(`/exercises/${exerciseId}/submit/writing`, {
+        essay,
+        timeSpentSeconds,
+      }),
+    )
+  },
+
+  async submitSpeaking(
+    exerciseId: string,
+    audio: Blob,
+    durationSec: number,
+  ): Promise<{ submissionId: string }> {
+    if (USE_MOCK) {
+      await sleep(1200)
+      const sub = mockDb.submitSpeaking(exerciseId, durationSec)
+      return { submissionId: sub.id }
+    }
+    const form = new FormData()
+    form.append('audio', audio, 'speaking.webm')
+    form.append('timeSpentSeconds', String(Math.round(durationSec)))
+    return unwrap<{ submissionId: string }>(
+      await http.post(`/exercises/${exerciseId}/submit/speaking`, form),
+    )
+  },
+
+  async listMySubmissions(): Promise<SubmissionSummary[]> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.listMySubmissions()
+    }
+    const list = unwrap<Record<string, unknown>[]>(await http.get('/submissions/me'))
+    return (list ?? []).map(adaptSubmissionSummary)
+  },
+
+  async getSubmissionDetail(submissionId: string): Promise<SubmissionDetail> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.getSubmissionDetail(submissionId)
+    }
+    return adaptSubmissionDetail(
+      unwrap<Record<string, unknown>>(await http.get(`/submissions/${submissionId}`)),
+    )
+  },
+
+  async getFinalExamStatus(courseId: string): Promise<FinalExamStatus> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.getFinalExamStatus(courseId)
+    }
+    return adaptFinalExamStatus(
+      unwrap<Record<string, unknown>>(await http.get(`/courses/${courseId}/final-exam`)),
+    )
+  },
+
+  async startFinalExam(courseId: string): Promise<FinalExamSession> {
+    if (USE_MOCK) {
+      await sleep(220)
+      const status = mockDb.getFinalExamStatus(courseId)
+      if (!status.exercise) throw new Error('Khóa học chưa có bài thi cuối khóa.')
+      const practice = mockDb.getExercisePractice(status.exercise.id)
+      return {
+        sessionId: `fs-${Date.now()}`,
+        courseId,
+        exerciseId: practice.id,
+        startedAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + (practice.timeLimit ?? 1800) * 1000).toISOString(),
+        remainingSeconds: practice.timeLimit ?? 1800,
+        practice,
+      }
+    }
+    return adaptFinalExamSession(
+      unwrap<Record<string, unknown>>(await http.post(`/courses/${courseId}/final-exam/start`)),
+    )
+  },
+
+  // Teacher & Admin endpoints
+  async createCourse(payload: CreateCoursePayload): Promise<Course> {
+    if (USE_MOCK) {
+      await sleep(220)
+      return mockDb.createCourse(payload)
+    }
+    return adaptCourse(unwrap<Record<string, unknown>>(await http.post('/courses', payload)))
+  },
+
+  async deleteCourse(courseId: string): Promise<void> {
+    if (USE_MOCK) {
+      await sleep(180)
+      mockDb.deleteCourse(courseId)
+      return
+    }
+    await http.delete(`/courses/${courseId}`)
+  },
+
+  async createSection(courseId: string, payload: CreateSectionPayload) {
+    if (USE_MOCK) {
+      await sleep(200)
+      return mockDb.createSection(courseId, payload)
+    }
+    return unwrap(await http.post(`/courses/${courseId}/sections`, payload))
+  },
+
+  async createLesson(sectionId: string, payload: CreateLessonPayload) {
+    if (USE_MOCK) {
+      await sleep(200)
+      return mockDb.createLesson(sectionId, payload)
+    }
+    return unwrap(await http.post(`/sections/${sectionId}/lessons`, payload))
+  },
+
+  async deleteLesson(lessonId: string): Promise<void> {
+    if (USE_MOCK) {
+      await sleep(150)
+      mockDb.deleteLesson(lessonId)
+      return
+    }
+    await http.delete(`/lessons/${lessonId}`)
+  },
+
+  async createExercise(payload: CreateExercisePayload): Promise<ExerciseSummary> {
+    if (USE_MOCK) {
+      await sleep(240)
+      return mockDb.createExercise(payload)
+    }
+    const { content: _unused, ...bePayload } = payload
+    return adaptExerciseSummary(
+      unwrap<Record<string, unknown>>(await http.post('/exercises', bePayload)),
+    )
+  },
+
+  // Admin user management (Mock-backed until backend exposes /api/v1/admin/users)
+  async listAdminUsers(): Promise<AdminUserItem[]> {
+    await sleep(150)
+    return mockDb.listAdminUsers()
+  },
+
+  async createAdminUser(input: { fullName: string; email: string; role: Role }) {
+    await sleep(180)
+    return mockDb.createAdminUser(input)
+  },
+
+  async toggleUserActive(userId: string) {
+    await sleep(150)
+    return mockDb.toggleUserActive(userId)
+  },
+}

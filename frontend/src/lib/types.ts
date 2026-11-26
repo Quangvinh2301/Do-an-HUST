@@ -1,0 +1,428 @@
+export type Role = 'STUDENT' | 'TEACHER' | 'ADMIN'
+
+export type DifficultyLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+
+export type SkillType = 'LISTENING' | 'READING' | 'WRITING' | 'SPEAKING'
+
+export type ExerciseType = 'PRACTICE' | 'QUIZ' | 'FINAL_EXAM'
+
+export type LessonType = 'VIDEO' | 'DOCUMENT' | 'MIXED'
+
+export type LessonProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED'
+
+export type QuestionType =
+  | 'MULTIPLE_CHOICE'
+  | 'MULTIPLE_SELECT'
+  | 'TRUE_FALSE_NOT_GIVEN'
+  | 'FILL_IN_BLANK'
+  | 'MATCHING'
+  | 'SHORT_ANSWER'
+  | 'ESSAY'
+  | 'SPEAKING'
+
+export type GradingMethod = 'AUTO' | 'AI'
+
+export type SubmissionStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'GRADING' | 'GRADED' | 'FAILED'
+
+export interface User {
+  id: string
+  email: string
+  username: string
+  fullName: string
+  role: Role
+  avatarUrl?: string | null
+  targetBand?: number
+  currentLevel?: DifficultyLevel
+  phone?: string
+  bio?: string
+  qualification?: string
+  coverAdded?: boolean
+}
+
+export interface ApiMeta {
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export interface Course {
+  id: string
+  teacherId: string
+  teacherName?: string
+  title: string
+  description: string
+  difficultyLevel: DifficultyLevel
+  estimatedDuration: number
+  passThreshold: number
+  active: boolean
+  publishedAt: string | null
+  createdAt: string
+}
+
+export interface MyCourse {
+  courseId: string
+  title: string
+  difficultyLevel: DifficultyLevel
+  passThreshold: number
+  progressPercentage: number
+  completedLessons: number
+  totalLessons: number
+  finalExamScore: number | null
+  passed: boolean | null
+  enrollmentDate: string
+  completionDate: string | null
+}
+
+export interface LessonProgressItem {
+  id: string
+  title: string
+  lessonType: LessonType
+  videoUrl: string | null
+  videoDuration: number | null
+  documentUrl: string | null
+  ordering: number
+  progressStatus: LessonProgressStatus
+}
+
+export interface SectionWithLessons {
+  id: string
+  skillType: SkillType | null
+  title: string
+  description: string
+  ordering: number
+  lessons: LessonProgressItem[]
+}
+
+export interface CourseDetail {
+  id: string
+  teacherId: string
+  teacherName: string
+  title: string
+  description: string
+  difficultyLevel: DifficultyLevel
+  estimatedDuration: number
+  passThreshold: number
+  active: boolean
+  publishedAt: string | null
+  enrolled: boolean
+  enrollment: {
+    id: string
+    progressPercentage: number
+    finalExamScore: number | null
+    passed: boolean | null
+    enrollmentDate: string
+    completionDate: string | null
+  } | null
+  sections: SectionWithLessons[]
+}
+
+export interface ExerciseSummary {
+  id: string
+  courseId: string
+  sectionId?: string | null
+  lessonId: string | null
+  title: string
+  exerciseType: ExerciseType
+  skillType: SkillType
+  timeLimit: number | null
+  maxAttempts: number | null
+  passingScore: number | null
+  mandatory: boolean
+  ordering: number
+  questionCount: number
+  attemptsUsed: number
+  bestScore: number | null
+}
+
+export interface QuestionOption {
+  id: string
+  optionText: string
+  ordering: number
+  correct?: boolean
+  explanation?: string | null
+}
+
+export interface Question {
+  id: string
+  number: number
+  questionText: string
+  questionType: QuestionType
+  imageUrl: string | null
+  audioUrl: string | null
+  points: number
+  ordering: number
+  explanation?: string | null
+  options: QuestionOption[]
+}
+
+export interface QuestionGroup {
+  id: string
+  groupTitle: string | null
+  groupInstruction: string | null
+  passageReference: string | null
+  imageUrl: string | null
+  questionType: QuestionType
+  ordering: number
+  questionRange: string
+  questions: Question[]
+}
+
+export interface ReadingContent {
+  kind: 'READING'
+  title: string
+  paragraphs: string[]
+  source?: string
+}
+
+export interface TranscriptTurn {
+  speaker: string
+  text: string
+  timestamp?: string
+}
+
+export interface ListeningContent {
+  kind: 'LISTENING'
+  title: string
+  transcript: TranscriptTurn[]
+}
+
+export interface WritingContent {
+  kind: 'WRITING'
+  taskType: 'TASK_1' | 'TASK_2'
+  prompt: string
+  minWords: number
+  imageUrl?: string | null
+}
+
+export interface SpeakingContent {
+  kind: 'SPEAKING'
+  part: 'PART_1' | 'PART_2' | 'PART_3'
+  prompt: string
+  cueCardBullets?: string[]
+  prepSeconds?: number
+}
+
+export type ExerciseContent = ReadingContent | ListeningContent | WritingContent | SpeakingContent
+
+export interface ExercisePractice {
+  id: string
+  courseId: string
+  sectionId?: string | null
+  lessonId: string | null
+  title: string
+  instruction: string
+  exerciseType: ExerciseType
+  skillType: SkillType
+  audioUrl: string | null
+  timeLimit: number | null
+  maxAttempts: number | null
+  passingScore: number | null
+  content?: ExerciseContent | null
+  questionGroups: QuestionGroup[]
+}
+
+export interface LessonProgress {
+  id: string
+  lessonId: string
+  status: LessonProgressStatus
+  watchedSeconds: number
+  lastPositionSeconds: number
+  completedAt: string | null
+  courseProgressPercentage: number
+}
+
+export interface LessonDetail {
+  id: string
+  sectionId: string
+  courseId: string
+  title: string
+  lessonType: LessonType
+  videoUrl: string | null
+  videoDuration: number | null
+  documentUrl: string | null
+  ordering: number
+  progress: LessonProgress | null
+  exercises: ExerciseSummary[]
+}
+
+export type AnswerValue = string | string[] | Record<string, string>
+export type Answers = Record<string, AnswerValue>
+
+export interface CriterionFeedback {
+  id: string
+  name: string
+  band: number
+  comment: string
+  evidence: {
+    errorType: string
+    quote: string
+    suggestion: string
+  }[]
+}
+
+export interface SubmissionSummary {
+  id: string
+  exerciseId: string
+  exerciseTitle: string
+  exerciseType: ExerciseType
+  skillType: SkillType
+  attemptNumber: number
+  score: number | null
+  maxScore: number | null
+  aiScore: number | null
+  gradingMethod: GradingMethod
+  status: SubmissionStatus
+  submittedAt: string
+  gradedAt: string | null
+}
+
+export interface AnswerDetail {
+  questionId: string
+  questionText: string
+  questionType: QuestionType
+  answerText: string | null
+  selectedOptions: string[]
+  mediaUrl: string | null
+  correct: boolean | null
+  pointsEarned: number | null
+  aiPoints: number | null
+  aiFeedback: string | null
+  explanation: string | null
+  correctOptionTexts: string[]
+}
+
+export interface SubmissionDetail {
+  id: string
+  userId: string
+  exerciseId: string
+  exerciseTitle: string
+  exerciseType: ExerciseType
+  skillType: SkillType
+  attemptNumber: number
+  score: number | null
+  maxScore: number | null
+  aiScore: number | null
+  aiFeedback: string | null
+  gradingMethod: GradingMethod
+  status: SubmissionStatus
+  submittedAt: string
+  gradedAt: string | null
+  timeSpentSeconds?: number
+  essayText?: string
+  wordCount?: number
+  transcript?: string
+  durationSec?: number
+  summary?: string
+  improvements?: string[]
+  criteria?: CriterionFeedback[]
+  answers: AnswerDetail[]
+}
+
+export interface FinalExamSession {
+  sessionId: string
+  courseId: string
+  exerciseId: string
+  startedAt: string
+  expiresAt: string
+  remainingSeconds: number
+  practice: ExercisePractice
+}
+
+export interface FinalExamStatus {
+  courseId: string
+  exercise: ExerciseSummary | null
+  enrolled: boolean
+  eligible: boolean
+  completedLessons: number
+  totalLessons: number
+  remainingLessons: number
+  attemptsUsed: number
+  maxAttempts: number | null
+  passThreshold: number | null
+  bestScore: number | null
+  passed: boolean
+  activeSession: FinalExamSession | null
+}
+
+export interface ChecklistItem {
+  id: string
+  label: string
+  done: number
+  total: number
+  to: string
+}
+
+export interface AdminUserItem {
+  id: string
+  fullName: string
+  email: string
+  username: string
+  role: Role
+  active: boolean
+  createdAt: string
+  courseCount?: number
+  submissionCount?: number
+}
+
+export interface CreateCoursePayload {
+  teacherId: string
+  title: string
+  description: string
+  difficultyLevel: DifficultyLevel
+  estimatedDuration: number
+  passThreshold: number
+}
+
+export interface CreateSectionPayload {
+  title: string
+  skillType?: SkillType | null
+  description: string
+  ordering: number
+}
+
+export interface CreateLessonPayload {
+  title: string
+  lessonType: LessonType
+  videoUrl?: string | null
+  videoDuration?: number | null
+  documentUrl?: string | null
+  ordering: number
+}
+
+export interface CreateExercisePayload {
+  courseId: string
+  lessonId?: string | null
+  title: string
+  instruction: string
+  exerciseType: ExerciseType
+  skillType: SkillType
+  audioUrl?: string | null
+  timeLimit?: number | null
+  maxAttempts?: number | null
+  passingScore?: number | null
+  mandatory: boolean
+  ordering: number
+  content?: ExerciseContent | null
+  questionGroups?: {
+    groupTitle: string
+    groupInstruction: string
+    passageReference?: string | null
+    questionType: QuestionType
+    ordering: number
+    questions: {
+      questionText: string
+      questionType: QuestionType
+      explanation?: string | null
+      points: number
+      ordering: number
+      options: {
+        optionText: string
+        correct: boolean
+        point: number
+        explanation?: string | null
+        ordering: number
+      }[]
+    }[]
+  }[]
+}
