@@ -1,4 +1,9 @@
-fastapi
-uvicorn[standard]
-pydantic-settings
-python-dotenv
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+pydantic-settings==2.5.2
+sqlalchemy==2.0.35
+numpy==1.26.4
+transformers==4.45.2
+torch==2.4.1
+requests==2.32.3
