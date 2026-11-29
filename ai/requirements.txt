@@ -1,4 +1,10 @@
-fastapi
-uvicorn[standard]
-pydantic-settings
-python-dotenv
+# --- Phục vụ API ---
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.8.2
+numpy==1.26.4
+transformers==4.44.2
+sentencepiece==0.2.0
+onnxruntime==1.19.2
+pyvi==0.1.1
+# torch (CPU) được cài riêng trong Dockerfile; khi chạy local: pip install torch --index-url https://download.pytorch.org/whl/cpu

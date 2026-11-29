@@ -1,0 +1,27 @@
+# Bổ sung dịch vụ AI vào docker-compose.yml sẵn có của Core LMS:
+#   docker compose -f docker-compose.yml -f docker-compose.ai.yml up -d --build
+# (đặt tệp này cạnh docker-compose.yml gốc; đổi tên service "backend"/"frontend" cho khớp)
+services:
+  ai-service:
+    build:
+      context: ./ai-service
+      args:
+        WITH_TORCH: "1"          # "0" nếu chỉ phục vụ bằng model.onnx (image nhẹ hơn)
+    container_name: ielts-ai-service
+    environment:
+      SENTIMENT_BACKEND: auto
+      MODEL_DIR: /models/phobert-uit-vsfc
+      CORS_ORIGINS: http://localhost:3000
+      API_KEY: ${ENGAGEMENT_AI_API_KEY:-}
+    volumes:
+      - ./ai-service/models:/models:ro
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  backend:
+    environment:
+      ENGAGEMENT_AI_SERVICE_URL: http://ai-service:8000
+      ENGAGEMENT_AI_API_KEY: ${ENGAGEMENT_AI_API_KEY:-}
+    depends_on:
+      - ai-service
