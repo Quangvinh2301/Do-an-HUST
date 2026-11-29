@@ -67,3 +67,6 @@ def health_check():
 app.include_router(attention.router, prefix="/api/v1")
 app.include_router(satisfaction.router, prefix="/api/v1")
 app.include_router(analytics.router, prefix="/api/v1")
+
+from app.api.affect import router as affect_router
+app.include_router(affect_router, prefix="/api/v1")
