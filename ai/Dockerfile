@@ -1,14 +1,21 @@
-FROM python:3.10-slim
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    SENTIMENT_BACKEND=auto MODEL_DIR=/models/phobert-uit-vsfc SEGMENTER=auto
+
+# WITH_TORCH=0 → image nhẹ (~600 MB), chỉ phục vụ bằng ONNX (model.onnx) hoặc lexicon dự phòng
+ARG WITH_TORCH=1
 
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
-
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN if [ "$WITH_TORCH" = "1" ]; then pip install torch==2.3.1 --index-url https://download.pytorch.org/whl/cpu; fi \
+ && pip install -r requirements.txt
 
-COPY ./app ./app
-EXPOSE 8001
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8001"]
+COPY app ./app
+
+RUN useradd -m appuser
+USER appuser
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
