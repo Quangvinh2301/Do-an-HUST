@@ -1,0 +1,18 @@
+{
+  "session_id": "<uuid-from-POST-/sessions>",
+  "e_face_score": 0.8732,
+  "sentiment_label": "POSITIVE",
+  "satisfaction_index": 0.9125,
+  "detected_aspects": [
+    {
+      "aspect": "Nội dung",
+      "sentiment": "POSITIVE",
+      "score": 0.93
+    },
+    {
+      "aspect": "Giải thích",
+      "sentiment": "NEUTRAL",
+      "score": 0.61
+    }
+  ]
+}

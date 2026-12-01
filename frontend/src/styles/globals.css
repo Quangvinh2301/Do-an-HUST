@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 228 33% 97%;
+    --foreground: 225 28% 16%;
+    --surface: 0 0% 100%;
+    --border: 224 24% 91%;
+    --input: 224 22% 88%;
+    --ring: 248 46% 45%;
+
+    --primary: 248 46% 45%;
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 248 68% 96%;
+
+    --nav-active: 221 83% 53%;
+    --nav-active-soft: 221 90% 96%;
+
+    --muted: 226 26% 95%;
+    --muted-foreground: 222 12% 48%;
+
+    --success: 134 55% 44%;
+    --success-soft: 134 55% 94%;
+    --neutral-pill: 220 7% 37%;
+    --info: 221 83% 53%;
+    --info-soft: 221 90% 96%;
+    --warning: 35 92% 45%;
+    --warning-soft: 40 95% 94%;
+    --danger: 0 72% 55%;
+    --danger-soft: 0 85% 96%;
+
+    --reading-font-size: 16px;
+  }
+
+  .dark {
+    --background: 230 25% 10%;
+    --foreground: 224 22% 93%;
+    --surface: 230 22% 14%;
+    --border: 230 16% 23%;
+    --input: 230 16% 27%;
+    --ring: 248 68% 66%;
+
+    --primary: 248 65% 63%;
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 248 35% 23%;
+
+    --nav-active: 217 91% 65%;
+    --nav-active-soft: 217 45% 22%;
+
+    --muted: 230 18% 19%;
+    --muted-foreground: 224 14% 66%;
+
+    --success: 134 50% 48%;
+    --success-soft: 134 30% 18%;
+    --neutral-pill: 220 10% 46%;
+    --info: 217 91% 65%;
+    --info-soft: 217 45% 22%;
+    --warning: 38 90% 56%;
+    --warning-soft: 38 40% 18%;
+    --danger: 0 78% 63%;
+    --danger-soft: 0 40% 21%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border bg-surface shadow-[0_2px_12px_rgba(78,63,168,0.04)] dark:shadow-none;
+  }
+}
+
+/* Highlight & note markers created by Reading tools */
+mark.hl {
+  @apply rounded-sm bg-yellow-200 px-0 text-inherit dark:bg-yellow-500/40;
+}
+mark.hl-note {
+  @apply bg-sky-200 underline decoration-sky-600 decoration-dotted underline-offset-4 dark:bg-sky-500/30;
+}

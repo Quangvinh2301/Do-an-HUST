@@ -3,6 +3,28 @@ spring:
     name: ielts
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  servlet:
+    multipart:
+      max-file-size: ${SPEAKING_MAX_FILE_SIZE:30MB}
+      max-request-size: ${SPEAKING_MAX_REQUEST_SIZE:32MB}
 
 server:
   port: ${BACKEND_PORT:8080}
+
+app:
+  llm:
+    provider: ${LLM_PROVIDER:gemini}
+    api-key: ${GEMINI_API_KEY:${LLM_API_KEY:}}
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+    temperature: ${LLM_TEMPERATURE:0.3}
+    max-tokens: ${LLM_MAX_TOKENS:8192}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:60}
+  speaking:
+    audio-dir: ${SPEAKING_AUDIO_DIR:${java.io.tmpdir}/ielts-speaking}
+    max-file-size-bytes: ${SPEAKING_MAX_FILE_SIZE_BYTES:31457280}
+    min-transcript-words: ${SPEAKING_MIN_TRANSCRIPT_WORDS:10}
+    asr:
+      url: ${SPEAKING_ASR_URL:http://127.0.0.1:8000/transcribe}
+      timeout-seconds: ${SPEAKING_ASR_TIMEOUT:180}
+      file-field: ${SPEAKING_ASR_FILE_FIELD:audio}
+      fake: ${SPEAKING_ASR_FAKE:false}
