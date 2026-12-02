@@ -417,4 +417,34 @@ export const api = {
     await sleep(150)
     return mockDb.toggleUserActive(userId)
   },
+  async startStudySession(payload: {
+    userId: string
+    lessonId?: string
+    submissionId?: string
+  }): Promise<{ id: string }> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return { id: crypto.randomUUID() }
+    }
+    return unwrap<{ id: string }>(await http.post('/sessions', payload))
+  },
+
+  async sendAiAnalytics(payload: {
+    session_id: string
+    user_id?: string
+    e_face_score?: number
+    sentiment_label?: string
+    satisfaction_index?: number
+    focus_score?: number
+    distraction_count?: number
+    total_duration_sec?: number
+    focused_duration_sec?: number
+    ended_at?: string
+  }) {
+    if (USE_MOCK) {
+      await sleep(120)
+      return payload
+    }
+    return unwrap<Record<string, unknown>>(await http.post('/sessions/ai-analytics', payload))
+  },
 }

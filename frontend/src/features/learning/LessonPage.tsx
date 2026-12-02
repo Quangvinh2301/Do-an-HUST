@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { AiEngagementWidget } from '@/components/ai/AiEngagementWidget'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -21,6 +23,7 @@ export function LessonPage() {
   const { course, section } = useCourseContext()
   const { data: lesson, isLoading, error, refetch } = useLesson(lessonId)
   const updateProgress = useUpdateLessonProgress(course.id)
+  const [lessonVideoEl, setLessonVideoEl] = useState<HTMLVideoElement | null>(null)
 
   if (isLoading) return <PageLoader />
   if (error || !lesson) {
@@ -79,11 +82,12 @@ export function LessonPage() {
         </div>
       </div>
 
+      <AiEngagementWidget variant="card" lessonId={lesson.id} lessonVideo={lessonVideoEl} />
+
       {/* Video / Document area */}
       <div>
         {lesson.videoUrl ? (
-          <video
-            key={lesson.videoUrl}
+          <video ref={setLessonVideoEl} key={lesson.videoUrl}
             src={lesson.videoUrl}
             controls
             className="aspect-video w-full rounded-2xl bg-slate-950 shadow-md"

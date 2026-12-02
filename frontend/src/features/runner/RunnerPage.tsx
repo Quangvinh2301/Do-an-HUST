@@ -1,14 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, Clock } from 'lucide-react'
+import { AlertTriangle, Camera, Clock, ShieldAlert } from 'lucide-react'
+import {
+  AiEngagementWidget,
+  loadLandmarker,
+  type InitialAiSession,
+} from '@/components/ai/AiEngagementWidget'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ErrorState, PageLoader } from '@/components/ui/states'
-import { errorMessage } from '@/lib/api'
+import { api, errorMessage } from '@/lib/api'
 import { useExercisePractice, useSubmitObjective } from '@/lib/queries'
 import type { ExercisePractice } from '@/lib/types'
 import { cn, formatClock } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth'
 import { isAnswered, isInProgress, useSessionStore } from '@/stores/session'
+import { toast } from '@/stores/toast'
 import { ExitConfirmDialog } from './ExitConfirmDialog'
 import { QuizRunner } from './quiz/QuizRunner'
 import { SpeakingRunner } from './speaking/SpeakingRunner'
@@ -134,6 +141,7 @@ function ObjectiveRunner({
 export function RunnerPage() {
   const { exerciseId } = useParams()
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
   const { data: exercise, isLoading, error, refetch } = useExercisePractice(exerciseId)
   const ensureMeta = useSessionStore((s) => s.ensureMeta)
   const hasProgress = useSessionStore((s) =>
@@ -144,9 +152,16 @@ export function RunnerPage() {
 
   const [started, setStarted] = useState(false)
   const [exitOpen, setExitOpen] = useState(false)
+  const [gateOpen, setGateOpen] = useState(false)
+  const [gateLoading, setGateLoading] = useState(false)
+  const [gateError, setGateError] = useState<string | null>(null)
+  const [examAiInit, setExamAiInit] = useState<InitialAiSession | null>(null)
 
   useEffect(() => {
     setStarted(false)
+    setGateOpen(false)
+    setGateError(null)
+    setExamAiInit(null)
   }, [exerciseId])
 
   useEffect(() => {
@@ -172,15 +187,100 @@ export function RunnerPage() {
     }
   }
 
+  const handleConfirmCameraAndStart = async () => {
+    if (!user?.id) {
+      setGateError('Bị từ chối: Bạn cần đăng nhập trước khi vào làm bài.')
+      return
+    }
+    setGateLoading(true)
+    setGateError(null)
+    let stream: MediaStream | null = null
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Trình duyệt không hỗ trợ webcam.')
+      }
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      })
+      const [landmarker, session] = await Promise.all([
+        loadLandmarker(),
+        api.startStudySession({ userId: user.id }),
+      ])
+      setExamAiInit({ stream, landmarker, sessionId: session.id })
+      setGateOpen(false)
+      setStarted(true)
+      toast.success('Đã bật Camera AI', 'Chúc bạn làm bài tập trung và hiệu quả!')
+    } catch (err) {
+      stream?.getTracks().forEach((t) => t.stop())
+      const msg = errorMessage(err)
+      setGateError(
+        `Từ chối vào làm bài: Bạn bắt buộc phải bật Camera AI và cấp quyền webcam để làm bài. (${msg})`,
+      )
+      toast.error('Không được phép vào làm bài', 'Vui lòng bật Camera AI trước khi bắt đầu.')
+    } finally {
+      setGateLoading(false)
+    }
+  }
+
   if (!started) {
     return (
-      <TestIntroScreen
-        exercise={exercise}
-        totalQuestions={countQuestions(exercise)}
-        hasProgress={hasProgress}
-        onStart={() => setStarted(true)}
-        onExit={goBack}
-      />
+      <>
+        <TestIntroScreen
+          exercise={exercise}
+          totalQuestions={countQuestions(exercise)}
+          hasProgress={hasProgress}
+          onStart={() => {
+            setGateError(null)
+            setGateOpen(true)
+          }}
+          onExit={goBack}
+        />
+
+        <Dialog
+          open={gateOpen}
+          onOpenChange={(open) => {
+            if (!gateLoading) setGateOpen(open)
+          }}
+        >
+          <DialogContent>
+            <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+              <Camera className="size-5 text-primary" /> Yêu cầu bật Camera AI trước khi làm bài
+            </DialogTitle>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Bài luyện tập/thi này yêu cầu bật Camera AI để theo dõi mức độ tập trung trong suốt
+              quá trình làm bài. Nếu từ chối cấp quyền hoặc không có webcam, hệ thống sẽ không cho
+              phép vào làm bài.
+            </p>
+
+            {gateError && (
+              <div
+                role="alert"
+                className="mt-3 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
+              >
+                <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+                <span>{gateError}</span>
+              </div>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                disabled={gateLoading}
+                onClick={() => {
+                  setGateOpen(false)
+                  toast.error('Đã từ chối vào làm bài', 'Cần bật Camera AI để bắt đầu làm bài.')
+                }}
+              >
+                Từ chối & Quay lại
+              </Button>
+              <Button loading={gateLoading} onClick={handleConfirmCameraAndStart}>
+                <Camera className="size-4" /> Bật Camera AI & Vào làm bài
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </>
     )
   }
 
@@ -220,6 +320,8 @@ export function RunnerPage() {
       ) : (
         <ObjectiveRunner exercise={exercise} onExit={requestExit} />
       )}
+
+      <AiEngagementWidget variant="floating" initialAi={examAiInit} defaultExpanded={true} />
 
       <ExitConfirmDialog
         open={exitOpen}
