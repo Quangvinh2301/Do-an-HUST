@@ -1,8 +1,8 @@
 """
 AI Microservice — Phân tích mức độ hài lòng đa phương thức
 ==========================================================
-Chạy:  uvicorn app.main:app --host 0.0.0.0 --port 8000
-Swagger UI: http://localhost:8000/docs   (đặc tả OpenAPI: /openapi.json)
+Chạy:  uvicorn app.main:app --host 0.0.0.0 --port 8001
+Swagger UI: http://localhost:8001/docs   (đặc tả OpenAPI: /openapi.json)
 """
 from __future__ import annotations
 
