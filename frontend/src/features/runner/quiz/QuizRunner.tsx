@@ -15,6 +15,19 @@ function checkLocal(q: Question, val: unknown): boolean {
     const s = typeof val === 'string' ? val.trim().toLowerCase() : ''
     return correctOpts.some((o) => o.optionText.trim().toLowerCase() === s)
   }
+  if (q.questionType === 'MULTIPLE_SELECT') {
+    const selected = Array.isArray(val)
+      ? val
+      : typeof val === 'string' && val
+        ? [val]
+        : []
+    const correctIds = correctOpts.map((o) => o.id)
+    return (
+      correctIds.length > 0 &&
+      selected.length === correctIds.length &&
+      correctIds.every((id) => selected.includes(id))
+    )
+  }
   return typeof val === 'string' && correctOpts.some((o) => o.id === val)
 }
 
@@ -50,9 +63,32 @@ export function QuizRunner({
   const value = session?.answers[question.id]
   const check = session?.checked[question.id]
   const isLast = index === items.length - 1
+  const isMulti = question.questionType === 'MULTIPLE_SELECT'
+  const selectedIds = isMulti
+    ? Array.isArray(value)
+      ? value
+      : typeof value === 'string' && value
+        ? [value]
+        : []
+    : typeof value === 'string'
+      ? [value]
+      : []
+
+  const toggleOption = (optId: string) => {
+    if (!isMulti) {
+      setAnswer(exercise.id, question.id, optId)
+      return
+    }
+    const exists = selectedIds.includes(optId)
+    setAnswer(
+      exercise.id,
+      question.id,
+      exists ? selectedIds.filter((id) => id !== optId) : [...selectedIds, optId],
+    )
+  }
 
   const handleCheck = () => {
-    const ok = checkLocal(question, value)
+    const ok = checkLocal(question, isMulti ? selectedIds : value)
     markChecked(exercise.id, question.id, {
       correct: ok,
       explanation: question.explanation ?? undefined,
@@ -108,9 +144,21 @@ export function QuizRunner({
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pb-10">
-        <Badge tone="lavender" className="w-fit">
-          {group.groupTitle ?? 'Kiểm tra nhanh'}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="lavender" className="w-fit">
+            {group.groupTitle ?? 'Kiểm tra nhanh'}
+          </Badge>
+          {isMulti && (
+            <Badge tone="info" className="w-fit">
+              Chọn nhiều đáp án
+            </Badge>
+          )}
+        </div>
+        {group.passageReference && (
+          <div className="mt-3 max-h-40 overflow-y-auto rounded-xl border bg-muted/30 p-3.5 text-sm leading-relaxed text-foreground/90">
+            {group.passageReference}
+          </div>
+        )}
         <h1 className="mt-3 text-xl font-bold leading-relaxed sm:text-2xl">
           {question.questionText}
         </h1>
@@ -124,12 +172,12 @@ export function QuizRunner({
             />
           ) : (
             question.options.map((opt, idx) => {
-              const selected = value === opt.id
+              const selected = selectedIds.includes(opt.id)
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setAnswer(exercise.id, question.id, opt.id)}
+                  onClick={() => toggleOption(opt.id)}
                   className={cn(
                     'flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left text-sm transition-colors',
                     selected

@@ -22,7 +22,7 @@ export function FinalTestPage() {
   const handleStart = () => {
     startExam.mutate(course.id, {
       onSuccess: (session) => {
-        navigate(`/run/${session.exerciseId}`)
+        navigate(`/run/${session.exerciseId}`, { state: { examStarted: true } })
       },
       onError: (err) => toast.error('Chưa thể bắt đầu bài thi', errorMessage(err)),
     })

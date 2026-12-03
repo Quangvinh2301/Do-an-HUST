@@ -32,12 +32,14 @@ export function TestIntroScreen({
   exercise,
   totalQuestions,
   hasProgress,
+  starting,
   onStart,
   onExit,
 }: {
   exercise: ExercisePractice
   totalQuestions: number
   hasProgress: boolean
+  starting?: boolean
   onStart: () => void
   onExit: () => void
 }) {
@@ -113,7 +115,7 @@ export function TestIntroScreen({
             <Button variant="outline" onClick={onExit}>
               Để sau
             </Button>
-            <Button size="lg" onClick={onStart}>
+            <Button size="lg" loading={starting} onClick={onStart}>
               <Play /> {hasProgress ? 'Tiếp tục làm bài' : 'Bắt đầu làm bài'}
             </Button>
           </div>

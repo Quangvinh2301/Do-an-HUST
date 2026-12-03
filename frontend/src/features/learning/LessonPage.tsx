@@ -82,7 +82,12 @@ export function LessonPage() {
         </div>
       </div>
 
-      <AiEngagementWidget variant="card" lessonId={lesson.id} lessonVideo={lessonVideoEl} />
+      <AiEngagementWidget
+        variant="card"
+        lessonId={lesson.id}
+        contentType={lesson.videoUrl ? 'VIDEO' : 'PRACTICE'}
+        lessonVideo={lessonVideoEl}
+      />
 
       {/* Video / Document area */}
       <div>

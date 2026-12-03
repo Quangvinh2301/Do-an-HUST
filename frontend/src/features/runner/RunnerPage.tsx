@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, Camera, Clock, ShieldAlert } from 'lucide-react'
 import {
   AiEngagementWidget,
@@ -10,8 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ErrorState, PageLoader } from '@/components/ui/states'
 import { api, errorMessage } from '@/lib/api'
-import { useExercisePractice, useSubmitObjective } from '@/lib/queries'
-import type { ExercisePractice } from '@/lib/types'
+import { useExercisePractice, useStartFinalExam, useSubmitObjective } from '@/lib/queries'
+import type { Answers, ExercisePractice } from '@/lib/types'
 import { cn, formatClock } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { isAnswered, isInProgress, useSessionStore } from '@/stores/session'
@@ -26,6 +26,29 @@ import { WritingRunner } from './writing/WritingRunner'
 
 function countQuestions(ex: ExercisePractice) {
   return ex.questionGroups.reduce((n, g) => n + g.questions.length, 0)
+}
+
+function normalizeObjectiveAnswers(exercise: ExercisePractice, rawAnswers: Answers): Answers {
+  const out: Answers = {}
+  for (const group of exercise.questionGroups) {
+    for (const q of group.questions) {
+      const val = rawAnswers[q.id]
+      if (val === undefined) continue
+      if (q.questionType === 'MULTIPLE_SELECT') {
+        const arr = Array.isArray(val)
+          ? val.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+          : typeof val === 'string' && val.trim().length > 0
+            ? [val]
+            : []
+        if (arr.length > 0) out[q.id] = arr
+      } else if (Array.isArray(val)) {
+        if (val[0]) out[q.id] = val[0]
+      } else {
+        out[q.id] = val
+      }
+    }
+  }
+  return out
 }
 
 function ObjectiveRunner({
@@ -47,7 +70,7 @@ function ObjectiveRunner({
     submit.mutate(
       {
         exerciseId: exercise.id,
-        answers: cur?.answers ?? {},
+        answers: normalizeObjectiveAnswers(exercise, cur?.answers ?? {}),
         timeSpentSeconds: cur?.elapsed ?? 0,
       },
       {
@@ -140,8 +163,12 @@ function ObjectiveRunner({
 
 export function RunnerPage() {
   const { exerciseId } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
+  const examStartedFromNav = Boolean(
+    (location.state as { examStarted?: boolean } | null)?.examStarted,
+  )
   const { data: exercise, isLoading, error, refetch } = useExercisePractice(exerciseId)
   const ensureMeta = useSessionStore((s) => s.ensureMeta)
   const hasProgress = useSessionStore((s) =>
@@ -149,8 +176,9 @@ export function RunnerPage() {
   )
   const clear = useSessionStore((s) => s.clear)
   const submitObj = useSubmitObjective()
+  const startFinalExam = useStartFinalExam()
 
-  const [started, setStarted] = useState(false)
+  const [started, setStarted] = useState(examStartedFromNav)
   const [exitOpen, setExitOpen] = useState(false)
   const [gateOpen, setGateOpen] = useState(false)
   const [gateLoading, setGateLoading] = useState(false)
@@ -158,11 +186,11 @@ export function RunnerPage() {
   const [examAiInit, setExamAiInit] = useState<InitialAiSession | null>(null)
 
   useEffect(() => {
-    setStarted(false)
+    setStarted(examStartedFromNav)
     setGateOpen(false)
     setGateError(null)
     setExamAiInit(null)
-  }, [exerciseId])
+  }, [exerciseId, examStartedFromNav])
 
   useEffect(() => {
     if (exercise) {
@@ -187,6 +215,29 @@ export function RunnerPage() {
     }
   }
 
+  const ensureFinalExamStarted = async () => {
+    if (exercise.exerciseType === 'FINAL_EXAM') {
+      await startFinalExam.mutateAsync(exercise.courseId)
+    }
+  }
+
+  const handleStartWithoutCamera = async () => {
+    setGateLoading(true)
+    setGateError(null)
+    try {
+      await ensureFinalExamStarted()
+      setExamAiInit(null)
+      setGateOpen(false)
+      setStarted(true)
+    } catch (err) {
+      const msg = errorMessage(err)
+      setGateError(msg)
+      toast.error('Chưa thể bắt đầu bài thi', msg)
+    } finally {
+      setGateLoading(false)
+    }
+  }
+
   const handleConfirmCameraAndStart = async () => {
     if (!user?.id) {
       setGateError('Bị từ chối: Bạn cần đăng nhập trước khi vào làm bài.')
@@ -196,6 +247,7 @@ export function RunnerPage() {
     setGateError(null)
     let stream: MediaStream | null = null
     try {
+      await ensureFinalExamStarted()
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Trình duyệt không hỗ trợ webcam.')
       }
@@ -214,10 +266,8 @@ export function RunnerPage() {
     } catch (err) {
       stream?.getTracks().forEach((t) => t.stop())
       const msg = errorMessage(err)
-      setGateError(
-        `Từ chối vào làm bài: Bạn bắt buộc phải bật Camera AI và cấp quyền webcam để làm bài. (${msg})`,
-      )
-      toast.error('Không được phép vào làm bài', 'Vui lòng bật Camera AI trước khi bắt đầu.')
+      setGateError(`Không thể bắt đầu với Camera AI (${msg}). Bạn vẫn có thể chọn làm bài không dùng Camera.`)
+      toast.error('Không thể bật Camera AI', msg)
     } finally {
       setGateLoading(false)
     }
@@ -230,6 +280,7 @@ export function RunnerPage() {
           exercise={exercise}
           totalQuestions={countQuestions(exercise)}
           hasProgress={hasProgress}
+          starting={gateLoading}
           onStart={() => {
             setGateError(null)
             setGateOpen(true)
@@ -245,12 +296,12 @@ export function RunnerPage() {
         >
           <DialogContent>
             <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-              <Camera className="size-5 text-primary" /> Yêu cầu bật Camera AI trước khi làm bài
+              <Camera className="size-5 text-primary" /> Giám sát tập trung (tùy chọn Camera AI)
             </DialogTitle>
             <p className="mt-2 text-sm text-muted-foreground">
-              Bài luyện tập/thi này yêu cầu bật Camera AI để theo dõi mức độ tập trung trong suốt
-              quá trình làm bài. Nếu từ chối cấp quyền hoặc không có webcam, hệ thống sẽ không cho
-              phép vào làm bài.
+              Bạn có thể bật Camera AI để ghi nhận mức độ tập trung trong quá trình làm bài (ảnh chỉ
+              xử lý cục bộ trên trình duyệt), hoặc chọn làm bài không dùng Camera nếu thiết bị
+              không có webcam.
             </p>
 
             {gateError && (
@@ -263,19 +314,16 @@ export function RunnerPage() {
               </div>
             )}
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button
                 variant="outline"
                 disabled={gateLoading}
-                onClick={() => {
-                  setGateOpen(false)
-                  toast.error('Đã từ chối vào làm bài', 'Cần bật Camera AI để bắt đầu làm bài.')
-                }}
+                onClick={handleStartWithoutCamera}
               >
-                Từ chối & Quay lại
+                Làm bài không dùng Camera
               </Button>
               <Button loading={gateLoading} onClick={handleConfirmCameraAndStart}>
-                <Camera className="size-4" /> Bật Camera AI & Vào làm bài
+                <Camera className="size-4" /> Bật Camera AI &amp; Vào làm bài
               </Button>
             </div>
           </DialogContent>
@@ -305,13 +353,16 @@ export function RunnerPage() {
             submitObj.mutate(
               {
                 exerciseId: exercise.id,
-                answers: cur?.answers ?? {},
+                answers: normalizeObjectiveAnswers(exercise, cur?.answers ?? {}),
                 timeSpentSeconds: cur?.elapsed ?? 0,
               },
               {
                 onSuccess: ({ submissionId }) => {
                   clear(exercise.id)
                   navigate(`/submissions/${submissionId}`, { replace: true })
+                },
+                onError: (err) => {
+                  toast.error('Không nộp được bài Quiz', errorMessage(err))
                 },
               },
             )
@@ -321,7 +372,14 @@ export function RunnerPage() {
         <ObjectiveRunner exercise={exercise} onExit={requestExit} />
       )}
 
-      <AiEngagementWidget variant="floating" initialAi={examAiInit} defaultExpanded={true} />
+      {examAiInit && (
+        <AiEngagementWidget
+          variant="floating"
+          contentType={exercise.exerciseType === 'FINAL_EXAM' ? 'TEST' : 'PRACTICE'}
+          initialAi={examAiInit}
+          defaultExpanded={true}
+        />
+      )}
 
       <ExitConfirmDialog
         open={exitOpen}

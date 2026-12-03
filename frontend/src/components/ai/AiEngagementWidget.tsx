@@ -14,15 +14,16 @@ import {
 } from 'lucide-react'
 import {
   EngagementEngine,
+  type AttentionLevel,
+  type ContentType,
   type EngagementSummary,
-} from '@/ai-engagement/browser/engine.js'
+} from '@ai-sdk/browser/engine.js'
 import {
   computeEface,
-  computeSindex,
-  DEFAULT_CONFIG,
   LEVEL_LABEL_VI,
   SATISFACTION_LABEL_VI,
-} from '@/ai-engagement/core/index.js'
+  type SatisfactionLevel,
+} from '@ai-sdk/core/index.js'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -119,12 +120,14 @@ interface SatisfactionDisplay {
 export function AiEngagementWidget({
   variant = 'card',
   lessonId,
+  contentType = 'VIDEO',
   lessonVideo = null,
   initialAi = null,
   defaultExpanded,
 }: {
   variant?: 'card' | 'floating'
   lessonId?: string
+  contentType?: ContentType
   lessonVideo?: HTMLVideoElement | null
   initialAi?: InitialAiSession | null
   defaultExpanded?: boolean
@@ -136,6 +139,10 @@ export function AiEngagementWidget({
   const summaryRef = useRef<EngagementSummary | null>(null)
   const focusedSecRef = useRef(0)
   const totalSecRef = useRef(0)
+  const distractionsRef = useRef(0)
+  const eventsRef = useRef<
+    { eventType: string; occurredAt: string; durationSeconds?: number; confidence?: number }[]
+  >([])
   const autoStartedRef = useRef(false)
   const focusScoreRef = useRef<number | null>(null)
   const lessonVideoRef = useRef<HTMLVideoElement | null>(lessonVideo)
@@ -149,7 +156,7 @@ export function AiEngagementWidget({
   const [tracking, setTracking] = useState(false)
   const [expanded, setExpanded] = useState(defaultExpanded ?? variant === 'card')
   const [focusScore, setFocusScore] = useState<number | null>(null)
-  const [focusLevel, setFocusLevel] = useState<string>('HIGH')
+  const [focusLevel, setFocusLevel] = useState<AttentionLevel>('HIGH')
   const [lowStreak, setLowStreak] = useState(0)
   const [distractions, setDistractions] = useState(0)
   const [elapsedSec, setElapsedSec] = useState(0)
@@ -207,8 +214,8 @@ export function AiEngagementWidget({
       if (!videoEl) throw new Error('Không tìm thấy phần tử camera')
 
       sessionIdRef.current = sessionId
-      const keys = Object.keys(DEFAULT_CONFIG.behavior?.idleSeconds ?? {})
-      const contentType = keys.includes('video') ? 'video' : (keys[0] ?? 'video')
+      eventsRef.current = []
+      distractionsRef.current = 0
 
       const engine = new EngagementEngine({
         cameraVideo: videoEl,
@@ -222,7 +229,17 @@ export function AiEngagementWidget({
         const now = Date.now()
         if (now - lastAlertAtRef.current < 15000) return
         lastAlertAtRef.current = now
-        setDistractions((n) => n + 1)
+        distractionsRef.current += 1
+        setDistractions(distractionsRef.current)
+        eventsRef.current.push({
+          eventType: 'DISTRACTED_30S',
+          occurredAt: toLocalIsoDateTime(new Date()),
+          durationSeconds: 30,
+          confidence: Number(clamp(1 - score / 100, 0, 1).toFixed(4)),
+        })
+        if (contentType === 'TEST') {
+          return
+        }
         setAlertBanner({ score, at: now })
         if (soundEnabledRef.current) {
           playAlertBeep()
@@ -236,7 +253,7 @@ export function AiEngagementWidget({
       engine.on('second', (sec) => {
         totalSecRef.current += 1
         setElapsedSec(totalSecRef.current)
-        if (sec.level !== 'LOW') {
+        if (typeof sec.ascore !== 'number' || sec.ascore >= 40) {
           focusedSecRef.current += 1
         }
       })
@@ -245,7 +262,7 @@ export function AiEngagementWidget({
         if (typeof st.rolling === 'number') {
           setFocusScore(st.rolling)
           focusScoreRef.current = st.rolling
-          if (totalSecRef.current >= 3 && st.rolling <= 40) {
+          if (totalSecRef.current >= 3 && st.rolling < 40) {
             if (!belowThresholdRef.current || Date.now() - lastAlertAtRef.current >= 15000) {
               triggerDistractionAlert(st.rolling)
             }
@@ -279,7 +296,7 @@ export function AiEngagementWidget({
       engineRef.current = engine
       setTracking(true)
     },
-    [],
+    [contentType],
   )
 
   useEffect(() => {
@@ -357,98 +374,74 @@ export function AiEngagementWidget({
   const submitFeedback = async () => {
     const summary = summaryRef.current
     const ws = summary?.windows ?? []
+    const efaceRaw = summary?.eface ?? computeEface(ws)
+    const eface = efaceRaw != null ? Number(clamp(efaceRaw, 0, 1).toFixed(4)) : null
+    const expressionWindows = ws
+      .filter((w) => w.valenceMean != null)
+      .map((w) => ({
+        valence_mean: w.valenceMean ?? null,
+        frames: w.frames ?? 0,
+        face_present_ratio: w.facePresentRatio ?? null,
+        expression: w.expression ?? null,
+      }))
+
+    if (stars == null && !comment.trim() && eface == null && expressionWindows.length === 0) {
+      toast.error('Thiếu thông tin', 'Vui lòng chọn số sao hoặc nhập nhận xét.')
+      return
+    }
+
+    if (!sessionIdRef.current) {
+      toast.error('Thiếu phiên học', 'Không tìm thấy mã phiên học để lưu đánh giá.')
+      return
+    }
+
     setSubmitting(true)
-
     try {
-      let aiRes: {
-        sindex: number
-        level: string
-        eface: number | null
-        etext: number | null
-        stars: number | null
-        sentiment?: { label?: string } | null
-        model?: string | null
-      } | null = null
-
-      try {
-        const resp = await fetch('/ai/v1/satisfaction', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            session_id: sessionIdRef.current ?? `lms-${Date.now()}`,
-            stars,
-            comment: comment.trim() || null,
-            expression_windows: ws.map((w) => ({
-              valence_mean: w.valenceMean ?? null,
-              frames: w.frames ?? 0,
-              face_present_ratio: w.facePresentRatio ?? null,
-              expression: w.expression ?? null,
-            })),
-          }),
-        })
-        if (!resp.ok) throw new Error(`AI HTTP ${resp.status}`)
-        aiRes = await resp.json()
-      } catch {
-        const eface = summary?.eface ?? computeEface(ws)
-        const local = computeSindex({ eface, etext: null, stars })
-        if (local) {
-          aiRes = {
-            sindex: local.sindex,
-            level: local.level,
-            eface,
-            etext: null,
-            stars,
-            sentiment: null,
-            model: 'browser-fallback',
-          }
-        }
-      }
-
-      if (!aiRes) {
-        toast.error('Thiếu thông tin', 'Vui lòng chọn số sao hoặc nhập nhận xét.')
-        return
-      }
-
-      const sentimentLabel = aiRes.sentiment?.label
-        ? aiRes.sentiment.label.toUpperCase()
-        : undefined
       const totalDur = Math.max(summary?.durationSec ?? 0, totalSecRef.current)
       const focusedDur = Math.min(totalDur, focusedSecRef.current)
+      const avgFocus = summary?.avgAscore ?? focusScoreRef.current
+      const focusTimeline = ws.map((w) => ({
+        index: w.index,
+        started_at: w.startedAt,
+        ended_at: w.endedAt,
+        ascore: w.ascore,
+        level: w.level,
+        mode: w.mode,
+        s_pose: w.sPose,
+        s_eye: w.sEye,
+        s_behavior: w.sBehavior,
+        valence_mean: w.valenceMean,
+      }))
 
-      let savedToDb = false
-      if (sessionIdRef.current) {
-        await api.sendAiAnalytics({
-          session_id: sessionIdRef.current,
-          user_id: user?.id,
-          ...(aiRes.eface != null
-            ? { e_face_score: Number(clamp(aiRes.eface, 0, 1).toFixed(4)) }
-            : {}),
-          ...(sentimentLabel ? { sentiment_label: sentimentLabel } : {}),
-          satisfaction_index: Number(clamp(aiRes.sindex / 100, 0, 1).toFixed(4)),
-          ...(summary?.avgAscore != null
-            ? { focus_score: Number(clamp(summary.avgAscore, 0, 100).toFixed(2)) }
-            : focusScore != null
-              ? { focus_score: Number(clamp(focusScore, 0, 100).toFixed(2)) }
-              : {}),
-          distraction_count: distractions,
-          total_duration_sec: totalDur,
-          focused_duration_sec: focusedDur,
-          ended_at: toLocalIsoDateTime(new Date()),
-        })
-        savedToDb = true
-      }
+      await api.saveSessionEngagement(sessionIdRef.current, {
+        totalDurationSec: totalDur,
+        focusedDurationSec: focusedDur,
+        focusScore: avgFocus != null ? Number(clamp(avgFocus, 0, 100).toFixed(2)) : null,
+        distractionCount: distractionsRef.current,
+        eFaceScore: eface,
+        endedAt: toLocalIsoDateTime(new Date()),
+        focusTimeline,
+        events: eventsRef.current,
+      })
+
+      const fb = await api.submitSessionFeedback(sessionIdRef.current, {
+        stars,
+        comment: comment.trim() || null,
+        eFaceScore: eface,
+        expressionWindows,
+      })
 
       setResult({
-        sindex: aiRes.sindex,
-        level: aiRes.level,
-        eface: aiRes.eface,
-        etext: aiRes.etext,
-        stars: aiRes.stars,
-        sentimentLabel: sentimentLabel ?? null,
-        model: aiRes.model ?? null,
-        savedToDb,
+        sindex: fb.sindex,
+        level: fb.level,
+        eface: fb.eface,
+        etext: fb.etext,
+        stars: fb.stars,
+        sentimentLabel: fb.sentimentLabel ? fb.sentimentLabel.toUpperCase() : null,
+        model: fb.model ?? null,
+        savedToDb: true,
       })
-      toast.success('Đã lưu phân tích AI', `Chỉ số hài lòng: ${aiRes.sindex.toFixed(1)}/100`)
+      toast.success('Đã lưu phân tích AI', `Chỉ số hài lòng: ${fb.sindex.toFixed(1)}/100`)
     } catch (err) {
       toast.error('Lưu kết quả AI thất bại', errorMessage(err))
     } finally {
@@ -456,15 +449,20 @@ export function AiEngagementWidget({
     }
   }
 
-  const effectiveLevel =
-    tracking && focusScore != null && focusScore <= 40 ? 'LOW' : focusLevel
+  const effectiveLevel: AttentionLevel =
+    tracking && focusScore != null && focusScore < 40 ? 'DISTRACTED' : focusLevel
   const levelTone =
-    effectiveLevel === 'HIGH' ? 'success-soft' : effectiveLevel === 'LOW' ? 'muted' : 'primary'
+    effectiveLevel === 'HIGH'
+      ? 'success-soft'
+      : effectiveLevel === 'DISTRACTED'
+        ? 'danger'
+        : 'warning'
   const isWarningState =
+    contentType !== 'TEST' &&
     tracking &&
     (Boolean(alertBanner) ||
-      (focusScore != null && focusScore <= 40) ||
-      (focusLevel === 'LOW' && lowStreak >= 3))
+      (focusScore != null && focusScore < 40) ||
+      (focusLevel === 'DISTRACTED' && lowStreak >= 3))
 
   return (
     <>
@@ -626,7 +624,10 @@ export function AiEngagementWidget({
               </div>
             </div>
 
-            {tracking && ((focusScore != null && focusScore <= 40) || (focusLevel === 'LOW' && lowStreak >= 3)) && (
+            {contentType !== 'TEST' &&
+              tracking &&
+              ((focusScore != null && focusScore < 40) ||
+                (focusLevel === 'DISTRACTED' && lowStreak >= 3)) && (
               <div className="flex items-center gap-2 rounded-lg border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-xs font-medium text-danger">
                 <AlertTriangle className="size-3.5 shrink-0" />
                 <span>
@@ -714,7 +715,7 @@ export function AiEngagementWidget({
                   </p>
                 </div>
                 <Badge tone="primary">
-                  {SATISFACTION_LABEL_VI[result.level] ?? result.level}
+                  {SATISFACTION_LABEL_VI[result.level as SatisfactionLevel] ?? result.level}
                 </Badge>
               </div>
 
