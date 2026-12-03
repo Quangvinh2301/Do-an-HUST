@@ -426,3 +426,65 @@ export interface CreateExercisePayload {
     }[]
   }[]
 }
+
+export interface StudySession {
+  id: string
+  userId: string
+  lessonId: string | null
+  submissionId: string | null
+  startedAt: string
+  endedAt: string | null
+  totalDurationSec: number | null
+  focusedDurationSec: number | null
+  focusScore: number | null
+  distractionCount: number
+  eFaceScore: number | null
+  sentimentLabel: string | null
+  satisfactionIndex: number | null
+}
+
+export interface SessionEngagementPayload {
+  totalDurationSec?: number | null
+  focusedDurationSec?: number | null
+  focusScore?: number | null
+  distractionCount?: number | null
+  eFaceScore?: number | null
+  endedAt?: string | null
+  focusTimeline?: Record<string, unknown>[]
+  events?: {
+    eventType: string
+    occurredAt?: string
+    durationSeconds?: number
+    confidence?: number
+  }[]
+}
+
+export interface SessionFeedbackPayload {
+  stars?: number | null
+  comment?: string | null
+  eFaceScore?: number | null
+  expressionWindows?: {
+    valence_mean?: number | null
+    frames: number
+    face_present_ratio?: number | null
+    expression?: {
+      positive: number
+      neutral: number
+      negative: number
+      confused: number
+    } | null
+  }[]
+}
+
+export interface SessionFeedbackResult {
+  sessionId: string
+  sindex: number
+  level: 'SATISFIED' | 'NEUTRAL' | 'UNSATISFIED'
+  eface: number | null
+  etext: number | null
+  stars: number | null
+  sentimentLabel: string | null
+  model: string
+  fallbackUsed: boolean
+  session: StudySession
+}

@@ -33,6 +33,10 @@ import type {
   LessonProgressStatus,
   MyCourse,
   Role,
+  SessionEngagementPayload,
+  SessionFeedbackPayload,
+  SessionFeedbackResult,
+  StudySession,
   SubmissionDetail,
   SubmissionSummary,
   User,
@@ -49,9 +53,9 @@ const http = axios.create({
 })
 
 http.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().basicToken
+  const token = useAuthStore.getState().accessToken
   if (token && !config.headers.Authorization) {
-    config.headers.Authorization = `Basic ${token}`
+    config.headers.Authorization = `Bearer ${token}`
   }
   return config
 })
@@ -61,7 +65,7 @@ http.interceptors.response.use(
   (err) => {
     if (axios.isAxiosError(err) && err.response?.status === 401) {
       const url = err.config?.url ?? ''
-      if (!url.includes('/auth/me') && useAuthStore.getState().basicToken) {
+      if (!url.includes('/auth/login') && useAuthStore.getState().accessToken) {
         useAuthStore.getState().logout()
       }
     }
@@ -71,15 +75,6 @@ http.interceptors.response.use(
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms))
-}
-
-function encodeBasic(account: string, password: string): string {
-  const bytes = new TextEncoder().encode(`${account}:${password}`)
-  let bin = ''
-  bytes.forEach((b) => {
-    bin += String.fromCharCode(b)
-  })
-  return btoa(bin)
 }
 
 export function errorMessage(err: unknown): string {
@@ -101,26 +96,24 @@ function unwrap<T>(res: { data: { data: T } }): T {
 }
 
 export const api = {
-  async login(input: { account: string; password: string }): Promise<{ user: User; basicToken: string }> {
+  async login(input: { account: string; password: string }): Promise<{ user: User; accessToken: string }> {
     if (USE_MOCK) {
       await sleep(220)
-      return mockDb.login(input.account, input.password)
+      const res = mockDb.login(input.account, input.password)
+      return { user: res.user, accessToken: res.basicToken }
     }
     const email = input.account.trim().toLowerCase()
-    const basicToken = encodeBasic(email, input.password)
-    const raw = unwrap<Record<string, unknown>>(
-      await http.get('/auth/me', {
-        headers: { Authorization: `Basic ${basicToken}` },
-      }),
+    const raw = unwrap<{ accessToken: string; user: Record<string, unknown> }>(
+      await http.post('/auth/login', { email, password: input.password }),
     )
-    return { user: adaptUserProfile(raw), basicToken }
+    return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
   },
 
   async register(input: {
     fullName: string
     email: string
     password: string
-  }): Promise<{ user: User; basicToken: string }> {
+  }): Promise<{ user: User; accessToken: string }> {
     if (USE_MOCK) {
       await sleep(220)
       return {
@@ -131,18 +124,17 @@ export const api = {
           email: input.email.trim().toLowerCase(),
           username: input.email.split('@')[0],
         },
-        basicToken: encodeBasic(input.email.trim(), input.password),
+        accessToken: `mock-jwt-${Date.now()}`,
       }
     }
-    const raw = unwrap<Record<string, unknown>>(
+    const raw = unwrap<{ accessToken: string; user: Record<string, unknown> }>(
       await http.post('/auth/register', {
         fullName: input.fullName.trim(),
         email: input.email.trim().toLowerCase(),
         password: input.password,
       }),
     )
-    const user = adaptUserProfile(raw)
-    return { user, basicToken: encodeBasic(user.email, input.password) }
+    return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
   },
 
   async listCourses(params?: {
@@ -421,30 +413,99 @@ export const api = {
     userId: string
     lessonId?: string
     submissionId?: string
-  }): Promise<{ id: string }> {
+  }): Promise<StudySession> {
     if (USE_MOCK) {
       await sleep(120)
-      return { id: crypto.randomUUID() }
+      return {
+        id: `mock-session-${Date.now()}`,
+        userId: payload.userId,
+        lessonId: payload.lessonId ?? null,
+        submissionId: payload.submissionId ?? null,
+        startedAt: new Date().toISOString(),
+        endedAt: null,
+        totalDurationSec: null,
+        focusedDurationSec: null,
+        focusScore: null,
+        distractionCount: 0,
+        eFaceScore: null,
+        sentimentLabel: null,
+        satisfactionIndex: null,
+      }
     }
-    return unwrap<{ id: string }>(await http.post('/sessions', payload))
+    return unwrap<StudySession>(await http.post('/sessions', payload))
   },
 
-  async sendAiAnalytics(payload: {
-    session_id: string
-    user_id?: string
-    e_face_score?: number
-    sentiment_label?: string
-    satisfaction_index?: number
-    focus_score?: number
-    distraction_count?: number
-    total_duration_sec?: number
-    focused_duration_sec?: number
-    ended_at?: string
-  }) {
+  async saveSessionEngagement(
+    sessionId: string,
+    payload: SessionEngagementPayload,
+  ): Promise<StudySession> {
     if (USE_MOCK) {
-      await sleep(120)
-      return payload
+      await sleep(100)
+      return {
+        id: sessionId,
+        userId: useAuthStore.getState().user?.id ?? 'mock-user',
+        lessonId: null,
+        submissionId: null,
+        startedAt: new Date().toISOString(),
+        endedAt: payload.endedAt ?? new Date().toISOString(),
+        totalDurationSec: payload.totalDurationSec ?? null,
+        focusedDurationSec: payload.focusedDurationSec ?? null,
+        focusScore: payload.focusScore ?? null,
+        distractionCount: payload.distractionCount ?? 0,
+        eFaceScore: payload.eFaceScore ?? null,
+        sentimentLabel: null,
+        satisfactionIndex: null,
+      }
     }
-    return unwrap<Record<string, unknown>>(await http.post('/sessions/ai-analytics', payload))
+    return unwrap<StudySession>(await http.post(`/sessions/${sessionId}/engagement`, payload))
+  },
+
+  async submitSessionFeedback(
+    sessionId: string,
+    payload: SessionFeedbackPayload,
+  ): Promise<SessionFeedbackResult> {
+    if (USE_MOCK) {
+      await sleep(180)
+      const eface = payload.eFaceScore ?? null
+      const stars = payload.stars ?? null
+      const parts: { w: number; v: number }[] = []
+      if (eface != null) parts.push({ w: 0.3, v: eface })
+      if (stars != null) parts.push({ w: 0.3, v: stars / 5 })
+      const totalW = parts.reduce((a, b) => a + b.w, 0)
+      const sindex =
+        totalW > 0
+          ? Math.round(((100 * parts.reduce((a, b) => a + b.w * b.v, 0)) / totalW) * 100) / 100
+          : 50
+      const level = sindex >= 70 ? 'SATISFIED' : sindex >= 40 ? 'NEUTRAL' : 'UNSATISFIED'
+      return {
+        sessionId,
+        sindex,
+        level,
+        eface,
+        etext: null,
+        stars,
+        sentimentLabel: null,
+        model: 'mock-local',
+        fallbackUsed: true,
+        session: {
+          id: sessionId,
+          userId: useAuthStore.getState().user?.id ?? 'mock-user',
+          lessonId: null,
+          submissionId: null,
+          startedAt: new Date().toISOString(),
+          endedAt: new Date().toISOString(),
+          totalDurationSec: null,
+          focusedDurationSec: null,
+          focusScore: null,
+          distractionCount: 0,
+          eFaceScore: eface,
+          sentimentLabel: level,
+          satisfactionIndex: Math.round((sindex / 100) * 10000) / 10000,
+        },
+      }
+    }
+    return unwrap<SessionFeedbackResult>(
+      await http.post(`/sessions/${sessionId}/feedback`, payload),
+    )
   },
 }

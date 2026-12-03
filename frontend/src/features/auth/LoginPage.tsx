@@ -44,8 +44,8 @@ export function LoginPage() {
 
   const login = useMutation({
     mutationFn: api.login,
-    onSuccess: ({ user, basicToken }) => {
-      setAuth(user, basicToken)
+    onSuccess: ({ user, accessToken }) => {
+      setAuth(user, accessToken)
       const roleHome = homePathForRole(user.role)
       const allowFrom =
         from &&

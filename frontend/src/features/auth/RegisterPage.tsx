@@ -40,8 +40,8 @@ export function RegisterPage() {
         email: v.email,
         password: v.password,
       }),
-    onSuccess: ({ user, basicToken }) => {
-      setAuth(user, basicToken)
+    onSuccess: ({ user, accessToken }) => {
+      setAuth(user, accessToken)
       toast.success('Đăng ký thành công', 'Chào mừng bạn đến với IELTS HUST!')
       navigate('/', { replace: true })
     },

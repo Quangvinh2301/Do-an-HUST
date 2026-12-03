@@ -1,4 +1,7 @@
 import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { KeyRound, LogOut } from 'lucide-react'
 import { PageTitle } from '@/components/PageHeading'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -21,7 +24,11 @@ interface ProfileForm {
 
 export function ProfilePage() {
   const user = useAuthStore((s) => s.user)
+  const accessToken = useAuthStore((s) => s.accessToken)
   const updateUser = useAuthStore((s) => s.updateUser)
+  const logout = useAuthStore((s) => s.logout)
+  const navigate = useNavigate()
+  const qc = useQueryClient()
 
   const { register, handleSubmit } = useForm<ProfileForm>({
     defaultValues: {
@@ -55,9 +62,28 @@ export function ProfilePage() {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-bold">{user?.fullName}</h2>
             <Badge tone="lavender">{user ? ROLE_LABEL[user.role] : 'Học viên'}</Badge>
+            {accessToken && (
+              <Badge tone="success-soft">
+                <KeyRound className="size-3.5" /> JWT Bearer đang hoạt động
+              </Badge>
+            )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{user?.email}</p>
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="text-danger hover:border-danger/40 hover:bg-danger-soft/50"
+          onClick={() => {
+            logout()
+            qc.clear()
+            toast.info('Đã đăng xuất', 'Phiên đăng nhập đã được kết thúc.')
+            navigate('/login', { replace: true })
+          }}
+        >
+          <LogOut className="size-4" /> Đăng xuất
+        </Button>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-6">
