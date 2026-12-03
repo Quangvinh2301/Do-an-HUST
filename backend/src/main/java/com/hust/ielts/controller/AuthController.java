@@ -1,18 +1,23 @@
 package com.hust.ielts.controller;
 
 import com.hust.ielts.common.BaseResponse;
+import com.hust.ielts.dto.request.LoginRequest;
 import com.hust.ielts.dto.request.RegisterRequest;
+import com.hust.ielts.dto.response.AuthResponse;
 import com.hust.ielts.dto.response.UserProfileResponse;
 import com.hust.ielts.entity.User;
 import com.hust.ielts.enums.Role;
 import com.hust.ielts.exception.ConflictException;
 import com.hust.ielts.exception.ResourceNotFoundException;
 import com.hust.ielts.repository.UserRepository;
+import com.hust.ielts.security.JwtService;
 import jakarta.validation.Valid;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,6 +36,23 @@ public class AuthController {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
+
+    @PostMapping("/login")
+    public ResponseEntity<BaseResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(email, request.getPassword()));
+
+        User user = userRepository.findByEmailAndActiveTrue(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+
+        String token = jwtService.generateToken(user);
+        AuthResponse body = new AuthResponse(
+                token, "Bearer", jwtService.getExpirationMs(), UserProfileResponse.from(user));
+        return ResponseEntity.ok(BaseResponse.ok(body, "Login successful"));
+    }
 
     @GetMapping("/me")
     public ResponseEntity<BaseResponse<UserProfileResponse>> me(@AuthenticationPrincipal UserDetails principal) {
@@ -40,7 +62,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<BaseResponse<UserProfileResponse>> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<BaseResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmail(email)) {
             throw new ConflictException("EMAIL_EXISTS", "Email đã được đăng ký");
@@ -54,7 +76,10 @@ public class AuthController {
         user.setActive(true);
 
         User saved = userRepository.save(user);
+        String token = jwtService.generateToken(saved);
+        AuthResponse body = new AuthResponse(
+                token, "Bearer", jwtService.getExpirationMs(), UserProfileResponse.from(saved));
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(BaseResponse.ok(UserProfileResponse.from(saved), "Registered successfully"));
+                .body(BaseResponse.ok(body, "Registered successfully"));
     }
 }
