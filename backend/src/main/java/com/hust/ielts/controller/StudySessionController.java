@@ -2,7 +2,10 @@ package com.hust.ielts.controller;
 
 import com.hust.ielts.common.BaseResponse;
 import com.hust.ielts.dto.request.AiAnalyticsPayload;
+import com.hust.ielts.dto.request.SessionEngagementRequest;
+import com.hust.ielts.dto.request.SessionFeedbackRequest;
 import com.hust.ielts.dto.request.StartSessionRequest;
+import com.hust.ielts.dto.response.SessionFeedbackResponse;
 import com.hust.ielts.dto.response.StudySessionResponse;
 import com.hust.ielts.service.StudySessionService;
 import jakarta.validation.Valid;
@@ -10,6 +13,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,5 +47,23 @@ public class StudySessionController {
             @Valid @RequestBody AiAnalyticsPayload payload) {
         StudySessionResponse updated = studySessionService.applyAiAnalytics(payload);
         return ResponseEntity.ok(BaseResponse.ok(updated, "AI analytics recorded"));
+    }
+
+    @PostMapping("/{id}/engagement")
+    public ResponseEntity<BaseResponse<StudySessionResponse>> recordEngagement(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody SessionEngagementRequest request) {
+        StudySessionResponse updated = studySessionService.recordEngagement(id, principal.getUsername(), request);
+        return ResponseEntity.ok(BaseResponse.ok(updated, "Session engagement recorded"));
+    }
+
+    @PostMapping("/{id}/feedback")
+    public ResponseEntity<BaseResponse<SessionFeedbackResponse>> submitFeedback(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal,
+            @Valid @RequestBody SessionFeedbackRequest request) {
+        SessionFeedbackResponse response = studySessionService.submitFeedback(id, principal.getUsername(), request);
+        return ResponseEntity.ok(BaseResponse.ok(response, "Session feedback recorded"));
     }
 }
