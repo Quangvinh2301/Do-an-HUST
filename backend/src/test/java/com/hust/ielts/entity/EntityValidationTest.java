@@ -9,6 +9,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
@@ -182,6 +183,15 @@ class EntityValidationTest {
         validEvent.setConfidence(new BigDecimal("0.9200"));
         validEvent.setSnapshotUrl("https://cdn.example.com/snap.jpg");
         assertTrue(validator.validate(validEvent).isEmpty());
+    }
+
+    @Test
+    void questionAnswerAcceptsFileUriMediaUrl() {
+        QuestionAnswer qa = new QuestionAnswer();
+        qa.setSubmission(new UserSubmission());
+        qa.setQuestion(new Question());
+        qa.setMediaUrl(Path.of("ielts-speaking", "sample.webm").toAbsolutePath().toUri().toString());
+        assertTrue(validator.validate(qa).isEmpty());
     }
 
     private <T> boolean hasProperty(Set<ConstraintViolation<T>> violations, String property) {

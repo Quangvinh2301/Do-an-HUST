@@ -72,7 +72,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
                 assessment.grading().getOverallBand(),
                 assessment.grading().getSummary(),
                 assessment.asr().transcript(),
-                savedAudioPath.toString(),
+                savedAudioPath.toUri().toString(),
                 meta
         );
 

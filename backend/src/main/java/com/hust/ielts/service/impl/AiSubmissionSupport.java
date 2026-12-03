@@ -66,8 +66,12 @@ public class AiSubmissionSupport {
 
             List<UserSubmission> previous = userSubmissionRepository
                     .findByUserIdAndExerciseIdOrderByAttemptNumberDesc(student.getId(), exerciseId);
+            long countedAttempts = previous.stream()
+                    .filter(s -> s.getStatus() == SubmissionStatus.GRADED
+                            || s.getStatus() == SubmissionStatus.SUBMITTED)
+                    .count();
             if (exercise.getMaxAttempts() != null && exercise.getMaxAttempts() > 0
-                    && previous.size() >= exercise.getMaxAttempts()) {
+                    && countedAttempts >= exercise.getMaxAttempts()) {
                 throw new ConflictException("MAX_ATTEMPTS_REACHED",
                         "Maximum attempts (" + exercise.getMaxAttempts() + ") reached for this exercise");
             }
