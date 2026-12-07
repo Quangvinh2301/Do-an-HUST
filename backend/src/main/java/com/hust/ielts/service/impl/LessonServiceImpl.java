@@ -25,12 +25,11 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 @Transactional
 public class LessonServiceImpl implements LessonService {
 
@@ -43,6 +42,39 @@ public class LessonServiceImpl implements LessonService {
     private final ExerciseRepository exerciseRepository;
     private final CourseAccessService courseAccessService;
     private final ExerciseSummarySupport exerciseSummarySupport;
+    private final CourseProgressCalculator courseProgressCalculator;
+
+    public LessonServiceImpl(
+            LessonRepository lessonRepository,
+            SectionRepository sectionRepository,
+            LessonProgressRepository lessonProgressRepository,
+            EnrollmentRepository enrollmentRepository,
+            ExerciseRepository exerciseRepository,
+            CourseAccessService courseAccessService,
+            ExerciseSummarySupport exerciseSummarySupport) {
+        this(lessonRepository, sectionRepository, lessonProgressRepository, enrollmentRepository,
+                exerciseRepository, courseAccessService, exerciseSummarySupport, null);
+    }
+
+    @Autowired
+    public LessonServiceImpl(
+            LessonRepository lessonRepository,
+            SectionRepository sectionRepository,
+            LessonProgressRepository lessonProgressRepository,
+            EnrollmentRepository enrollmentRepository,
+            ExerciseRepository exerciseRepository,
+            CourseAccessService courseAccessService,
+            ExerciseSummarySupport exerciseSummarySupport,
+            CourseProgressCalculator courseProgressCalculator) {
+        this.lessonRepository = lessonRepository;
+        this.sectionRepository = sectionRepository;
+        this.lessonProgressRepository = lessonProgressRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.exerciseRepository = exerciseRepository;
+        this.courseAccessService = courseAccessService;
+        this.exerciseSummarySupport = exerciseSummarySupport;
+        this.courseProgressCalculator = courseProgressCalculator;
+    }
 
     @Override
     public LessonResponse create(UUID sectionId, CreateLessonRequest request) {
@@ -129,17 +161,22 @@ public class LessonServiceImpl implements LessonService {
 
         LessonProgress saved = lessonProgressRepository.saveAndFlush(progress);
 
-        long totalLessons = lessonRepository.countBySectionCourseId(courseId);
-        BigDecimal courseProgress = BigDecimal.ZERO;
-        if (totalLessons > 0) {
-            long completedLessons = lessonProgressRepository.countByUserIdAndLessonSectionCourseIdAndStatus(
-                    student.getId(), courseId, LessonProgressStatus.COMPLETED);
-            courseProgress = BigDecimal.valueOf(completedLessons)
-                    .multiply(HUNDRED)
-                    .divide(BigDecimal.valueOf(totalLessons), 2, RoundingMode.HALF_UP);
+        BigDecimal courseProgress;
+        if (courseProgressCalculator != null) {
+            courseProgress = courseProgressCalculator.recalculateAndSave(student.getId(), enrollment);
+        } else {
+            long totalLessons = lessonRepository.countBySectionCourseId(courseId);
+            courseProgress = BigDecimal.ZERO;
+            if (totalLessons > 0) {
+                long completedLessons = lessonProgressRepository.countByUserIdAndLessonSectionCourseIdAndStatus(
+                        student.getId(), courseId, LessonProgressStatus.COMPLETED);
+                courseProgress = BigDecimal.valueOf(completedLessons)
+                        .multiply(HUNDRED)
+                        .divide(BigDecimal.valueOf(totalLessons), 2, RoundingMode.HALF_UP);
+            }
+            enrollment.setProgressPercentage(courseProgress);
+            enrollmentRepository.save(enrollment);
         }
-        enrollment.setProgressPercentage(courseProgress);
-        enrollmentRepository.save(enrollment);
 
         return LessonProgressResponse.from(saved, courseProgress);
     }

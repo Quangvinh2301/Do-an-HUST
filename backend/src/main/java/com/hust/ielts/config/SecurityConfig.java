@@ -62,9 +62,11 @@ public class SecurityConfig {
                         "/api/v1/exercises/*/submit",
                         "/api/v1/exercises/*/submit/writing",
                         "/api/v1/exercises/*/submit/speaking",
-                        "/api/v1/courses/*/final-exam/start").hasRole("STUDENT")
+                        "/api/v1/courses/*/final-exam/start",
+                        "/api/v1/flashcard-decks/personal").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.PUT, "/api/v1/lessons/*/progress").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.POST, "/api/v1/exercises").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers("/api/v1/manage/flashcard-decks/**").hasAnyRole("TEACHER", "ADMIN")
                 .anyRequest().authenticated()
         )
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
