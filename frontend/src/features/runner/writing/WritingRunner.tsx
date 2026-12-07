@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, Clock, Loader2, Moon, PenLine, Sun, X } from 'lucide-react'
+import type { AiTrackingSummary } from '@/components/ai/AiEngagementWidget'
 import { LogoMark } from '@/components/Logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -42,9 +43,11 @@ function GradingOverlay({ label }: { label: string }) {
 export function WritingRunner({
   exercise,
   onExit,
+  onBeforeSubmit,
 }: {
   exercise: ExercisePractice
   onExit: () => void
+  onBeforeSubmit?: () => Promise<AiTrackingSummary | null>
 }) {
   const navigate = useNavigate()
   const session = useSessionStore((s) => s.sessions[exercise.id])
@@ -64,8 +67,9 @@ export function WritingRunner({
     exercise.questionGroups[0]?.questions[0]?.questionText ||
     exercise.title
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     setConfirmOpen(false)
+    const aiReport = onBeforeSubmit ? await onBeforeSubmit() : null
     submit.mutate(
       {
         exerciseId: exercise.id,
@@ -75,7 +79,14 @@ export function WritingRunner({
       {
         onSuccess: ({ submissionId }) => {
           clear(exercise.id)
-          navigate(`/submissions/${submissionId}`, { replace: true })
+          if (aiReport) {
+            try {
+              sessionStorage.setItem(`ai_report_${submissionId}`, JSON.stringify(aiReport))
+            } catch {
+              // ignore
+            }
+          }
+          navigate(`/submissions/${submissionId}`, { replace: true, state: { aiReport } })
         },
       },
     )

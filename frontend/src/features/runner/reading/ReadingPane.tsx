@@ -23,7 +23,7 @@ export function ReadingPane({
   tool: ReadingTool
 }) {
   const [pendingNote, setPendingNote] = useState<PendingNote | null>(null)
-  const [lookupAt, setLookupAt] = useState<{ word: string; x: number; y: number } | null>(null)
+  const [lookupAt, setLookupAt] = useState<{ word: string; contextSentence?: string; x: number; y: number } | null>(null)
 
   const handleMouseUp = (paragraphIdx: number, container: HTMLElement) => {
     const sel = window.getSelection()
@@ -34,7 +34,7 @@ export function ReadingPane({
 
     if (tool === 'lookup') {
       const rect = range.getBoundingClientRect()
-      setLookupAt({ word: text.split(/\s+/)[0], x: rect.left + rect.width / 2, y: rect.bottom })
+      setLookupAt({ word: text.slice(0, 80), contextSentence: content.paragraphs[paragraphIdx], x: rect.left + rect.width / 2, y: rect.bottom })
       sel.removeAllRanges()
       return
     }
@@ -134,6 +134,7 @@ export function ReadingPane({
       {lookupAt && (
         <LookupPopup
           word={lookupAt.word}
+          contextSentence={lookupAt.contextSentence}
           x={lookupAt.x}
           y={lookupAt.y}
           onClose={() => setLookupAt(null)}

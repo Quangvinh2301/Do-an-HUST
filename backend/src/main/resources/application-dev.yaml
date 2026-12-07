@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/ielts_hust}
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/ielts_db}
     username: ${DB_USERNAME:ielts_user}
     password: ${DB_PASSWORD:ielts_pass}
     driver-class-name: org.postgresql.Driver

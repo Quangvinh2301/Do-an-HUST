@@ -488,3 +488,37 @@ export interface SessionFeedbackResult {
   fallbackUsed: boolean
   session: StudySession
 }
+
+export type VocabEntryType = 'WORD' | 'IDIOM' | 'PHRASAL_VERB' | 'COLLOCATION' | 'PHRASE'
+
+export interface VocabLookupItem {
+  id: string
+  queryTerm: string
+  normalizedTerm: string
+  entryType: VocabEntryType
+  phonetic: string | null
+  partOfSpeech: string | null
+  meaningVi: string
+  usageNote: string | null
+  exampleEn: string | null
+  contextSentence: string | null
+  lookupCount: number
+  lastLookedUpAt: string
+  cached?: boolean
+}
+
+export interface VocabLookupPayload {
+  term: string
+  contextSentence?: string | null
+  studySessionId?: string | null
+  lessonId?: string | null
+  exerciseId?: string | null
+}
+
+export interface VocabSummary {
+  date: string
+  totalEntries: number
+  idiomCount: number
+  wordCount: number
+  items: VocabLookupItem[]
+}

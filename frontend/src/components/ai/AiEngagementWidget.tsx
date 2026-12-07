@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
@@ -117,21 +117,43 @@ interface SatisfactionDisplay {
   savedToDb: boolean
 }
 
-export function AiEngagementWidget({
-  variant = 'card',
-  lessonId,
-  contentType = 'VIDEO',
-  lessonVideo = null,
-  initialAi = null,
-  defaultExpanded,
-}: {
+export interface AiTrackingSummary {
+  focusScore: number | null
+  distractions: number
+  totalDurationSec: number
+  focusedDurationSec: number
+  eface: number | null
+  sindex: number | null
+  level: string
+  savedToDb: boolean
+}
+
+export interface AiEngagementWidgetHandle {
+  finishTracking: () => Promise<AiTrackingSummary | null>
+}
+
+export interface AiEngagementWidgetProps {
   variant?: 'card' | 'floating'
   lessonId?: string
   contentType?: ContentType
   lessonVideo?: HTMLVideoElement | null
   initialAi?: InitialAiSession | null
   defaultExpanded?: boolean
-}) {
+}
+
+export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagementWidgetProps>(
+  function AiEngagementWidget(
+    {
+      variant = 'card',
+      lessonId,
+      contentType = 'VIDEO',
+      lessonVideo = null,
+      initialAi = null,
+      defaultExpanded,
+    },
+    ref,
+  ) {
+    const finishedSummaryRef = useRef<AiTrackingSummary | null>(null)
   const user = useAuthStore((s) => s.user)
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null)
   const engineRef = useRef<EngagementEngine | null>(null)
@@ -354,15 +376,125 @@ export function AiEngagementWidget({
     }
   }, [bindAndStartEngine, lessonId, user?.id])
 
+  const stopAllTracks = useCallback(() => {
+    const src = cameraVideoRef.current?.srcObject as MediaStream | null
+    src?.getTracks().forEach((t) => t.stop())
+    if (cameraVideoRef.current) {
+      cameraVideoRef.current.srcObject = null
+    }
+    initialAi?.stream.getTracks().forEach((t) => t.stop())
+  }, [initialAi])
+
   const stopAndOpenFeedback = useCallback(() => {
     const summary = engineRef.current?.stop() ?? null
     engineRef.current = null
+    stopAllTracks()
     setTracking(false)
     setAlertBanner(null)
     setLowStreak(0)
     summaryRef.current = summary
     setFbOpen(true)
-  }, [])
+  }, [stopAllTracks])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      finishTracking: async () => {
+        if (finishedSummaryRef.current) return finishedSummaryRef.current
+        if (!engineRef.current && !tracking && !sessionIdRef.current) return null
+
+        const summary = engineRef.current?.stop() ?? summaryRef.current ?? null
+        engineRef.current = null
+        stopAllTracks()
+        setTracking(false)
+        setAlertBanner(null)
+        setLowStreak(0)
+        summaryRef.current = summary
+
+        const ws = summary?.windows ?? []
+        const efaceRaw = summary?.eface ?? computeEface(ws)
+        const eface = efaceRaw != null ? Number(clamp(efaceRaw, 0, 1).toFixed(4)) : null
+        const totalDur = Math.max(summary?.durationSec ?? 0, totalSecRef.current)
+        const focusedDur = Math.min(totalDur, focusedSecRef.current)
+        const avgFocusRaw = summary?.avgAscore ?? focusScoreRef.current
+        const avgFocus =
+          avgFocusRaw != null ? Number(clamp(avgFocusRaw, 0, 100).toFixed(2)) : null
+        const distCount = distractionsRef.current
+
+        const expressionWindows = ws
+          .filter((x) => x.valenceMean != null)
+          .map((x) => ({
+            valence_mean: x.valenceMean ?? null,
+            frames: x.frames ?? 0,
+            face_present_ratio: x.facePresentRatio ?? null,
+            expression: x.expression ?? null,
+          }))
+
+        const focusTimeline = ws.map((x) => ({
+          index: x.index,
+          started_at: x.startedAt,
+          ended_at: x.endedAt,
+          ascore: x.ascore,
+          level: x.level,
+          mode: x.mode,
+          s_pose: x.sPose,
+          s_eye: x.sEye,
+          s_behavior: x.sBehavior,
+          valence_mean: x.valenceMean,
+        }))
+
+        let savedToDb = false
+        let sindex: number | null = null
+        if (sessionIdRef.current) {
+          try {
+            await api.saveSessionEngagement(sessionIdRef.current, {
+              totalDurationSec: totalDur,
+              focusedDurationSec: focusedDur,
+              focusScore: avgFocus,
+              distractionCount: distCount,
+              eFaceScore: eface,
+              endedAt: toLocalIsoDateTime(new Date()),
+              focusTimeline,
+              events: eventsRef.current,
+            })
+            savedToDb = true
+            if (eface != null || expressionWindows.length > 0) {
+              const fb = await api.submitSessionFeedback(sessionIdRef.current, {
+                stars: null,
+                comment: null,
+                eFaceScore: eface,
+                expressionWindows,
+              })
+              sindex = fb.sindex ?? null
+            }
+          } catch {
+            // Ignore network error so submission proceeds
+          }
+        }
+
+        const out: AiTrackingSummary = {
+          focusScore: avgFocus,
+          distractions: distCount,
+          totalDurationSec: totalDur,
+          focusedDurationSec: focusedDur,
+          eface,
+          sindex,
+          level:
+            avgFocus == null
+              ? focusLevel
+              : avgFocus >= 70
+                ? 'HIGH'
+                : avgFocus >= 40
+                  ? 'MEDIUM'
+                  : 'DISTRACTED',
+          savedToDb,
+        }
+        finishedSummaryRef.current = out
+        return out
+      },
+    }),
+    [focusLevel, stopAllTracks, tracking],
+  )
 
   const handleAcknowledgeAlert = useCallback(() => {
     setAlertBanner(null)
@@ -754,4 +886,4 @@ export function AiEngagementWidget({
       </Dialog>
     </>
   )
-}
+})

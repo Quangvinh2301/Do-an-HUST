@@ -1,6 +1,10 @@
-import { Link, useParams } from 'react-router-dom'
+import { SessionVocabSummaryCard } from '@/components/vocab/SessionVocabSummaryCard'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import {
+  Activity,
+  AlertTriangle,
   ArrowLeft,
+  Camera,
   Award,
   CheckCircle2,
   Clock,
@@ -10,6 +14,7 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react'
+import type { AiTrackingSummary } from '@/components/ai/AiEngagementWidget'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ErrorState, PageLoader } from '@/components/ui/states'
@@ -18,6 +23,7 @@ import { estimateBand, formatBand } from '@/lib/band'
 import { useSubmission } from '@/lib/queries'
 import {
   EXERCISE_TYPE_LABEL,
+  formatClock,
   formatDateTime,
   formatDuration,
   percent,
@@ -45,8 +51,86 @@ function Metric({
   )
 }
 
+
+function AiFocusReportCard({ report }: { report: AiTrackingSummary }) {
+  const levelText =
+    report.level === 'HIGH'
+      ? 'Tập trung cao'
+      : report.level === 'DISTRACTED'
+        ? 'Mất tập trung'
+        : 'Trung bình'
+  const levelTone =
+    report.level === 'HIGH'
+      ? 'success-soft'
+      : report.level === 'DISTRACTED'
+        ? 'danger'
+        : 'warning'
+
+  return (
+    <div className="card space-y-4 p-6 lg:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Camera className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold">Kết quả AI Giám sát tập trung</h2>
+            <p className="text-xs text-muted-foreground">
+              Camera đã tự động tắt khi nộp bài
+              {report.savedToDb ? ' · Đã lưu dữ liệu phiên học' : ''}
+            </p>
+          </div>
+        </div>
+        <Badge tone={levelTone}>{levelText}</Badge>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Metric
+          icon={Target}
+          label="Độ tập trung TB"
+          value={report.focusScore != null ? `${report.focusScore.toFixed(1)}%` : '--'}
+        />
+        <Metric
+          icon={Clock}
+          label="Thời gian tập trung"
+          value={`${formatClock(report.focusedDurationSec)} / ${formatClock(report.totalDurationSec)}`}
+        />
+        <Metric
+          icon={AlertTriangle}
+          label="Số lần sao nhãng"
+          value={`${report.distractions} lần`}
+        />
+        <Metric
+          icon={Activity}
+          label={report.sindex != null ? 'Chỉ số hài lòng (S-Index)' : 'Biểu cảm (E_face)'}
+          value={
+            report.sindex != null
+              ? `${report.sindex.toFixed(1)}/100`
+              : report.eface != null
+                ? report.eface.toFixed(2)
+                : '--'
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
 export function ResultPage() {
   const { submissionId } = useParams()
+  const location = useLocation()
+  const stateAiReport =
+    (location.state as { aiReport?: AiTrackingSummary | null } | null)?.aiReport ?? null
+  let cachedAiReport: AiTrackingSummary | null = null
+  if (!stateAiReport && submissionId) {
+    try {
+      const raw = sessionStorage.getItem(`ai_report_${submissionId}`)
+      if (raw) cachedAiReport = JSON.parse(raw) as AiTrackingSummary
+    } catch {
+      cachedAiReport = null
+    }
+  }
+  const aiReport = stateAiReport ?? cachedAiReport
   const { data: sub, isLoading, error, refetch } = useSubmission(submissionId)
 
   if (isLoading) return <PageLoader />
@@ -54,8 +138,22 @@ export function ResultPage() {
     return <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />
   }
 
-  if (sub.skillType === 'WRITING') return <WritingResultPage sub={sub} />
-  if (sub.skillType === 'SPEAKING') return <SpeakingResultPage sub={sub} />
+  if (sub.skillType === 'WRITING') {
+    return (
+      <div className="space-y-6">
+        <WritingResultPage sub={sub} />
+        {aiReport && <AiFocusReportCard report={aiReport} />}
+      </div>
+    )
+  }
+  if (sub.skillType === 'SPEAKING') {
+    return (
+      <div className="space-y-6">
+        <SpeakingResultPage sub={sub} />
+        {aiReport && <AiFocusReportCard report={aiReport} />}
+      </div>
+    )
+  }
 
   const correct = sub.score ?? 0
   const total = sub.maxScore ?? Math.max(1, sub.answers.length)
@@ -109,6 +207,8 @@ export function ResultPage() {
         </div>
       </div>
 
+      {aiReport && <AiFocusReportCard report={aiReport} />}
+
       {sub.answers.length > 0 && (
         <div className="card overflow-hidden">
           <div className="border-b px-5 py-4">
@@ -147,6 +247,8 @@ export function ResultPage() {
           </ul>
         </div>
       )}
+    
+      <SessionVocabSummaryCard highlightBanner />
     </div>
   )
 }

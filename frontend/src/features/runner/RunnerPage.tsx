@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, Camera, Clock, ShieldAlert } from 'lucide-react'
 import {
   AiEngagementWidget,
+  type AiEngagementWidgetHandle,
+  type AiTrackingSummary,
   loadLandmarker,
   type InitialAiSession,
 } from '@/components/ai/AiEngagementWidget'
 import { Button } from '@/components/ui/button'
+import { VocabChatWidget } from '@/components/vocab/VocabChatWidget'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ErrorState, PageLoader } from '@/components/ui/states'
 import { api, errorMessage } from '@/lib/api'
@@ -54,9 +57,11 @@ function normalizeObjectiveAnswers(exercise: ExercisePractice, rawAnswers: Answe
 function ObjectiveRunner({
   exercise,
   onExit,
+  onBeforeSubmit,
 }: {
   exercise: ExercisePractice
   onExit: () => void
+  onBeforeSubmit?: () => Promise<AiTrackingSummary | null>
 }) {
   const navigate = useNavigate()
   const session = useSessionStore((s) => s.sessions[exercise.id])
@@ -64,8 +69,9 @@ function ObjectiveRunner({
   const [confirmOpen, setConfirmOpen] = useState(false)
   const submit = useSubmitObjective()
 
-  const finish = () => {
+  const finish = async () => {
     setConfirmOpen(false)
+    const aiReport = onBeforeSubmit ? await onBeforeSubmit() : null
     const cur = useSessionStore.getState().sessions[exercise.id]
     submit.mutate(
       {
@@ -76,7 +82,14 @@ function ObjectiveRunner({
       {
         onSuccess: ({ submissionId }) => {
           clear(exercise.id)
-          navigate(`/submissions/${submissionId}`, { replace: true })
+          if (aiReport) {
+            try {
+              sessionStorage.setItem(`ai_report_${submissionId}`, JSON.stringify(aiReport))
+            } catch {
+              // ignore
+            }
+          }
+          navigate(`/submissions/${submissionId}`, { replace: true, state: { aiReport } })
         },
       },
     )
@@ -184,6 +197,8 @@ export function RunnerPage() {
   const [gateLoading, setGateLoading] = useState(false)
   const [gateError, setGateError] = useState<string | null>(null)
   const [examAiInit, setExamAiInit] = useState<InitialAiSession | null>(null)
+  const aiWidgetRef = useRef<AiEngagementWidgetHandle | null>(null)
+  const finishAiBeforeSubmit = async () => (await aiWidgetRef.current?.finishTracking()) ?? null
 
   useEffect(() => {
     setStarted(examStartedFromNav)
@@ -221,23 +236,6 @@ export function RunnerPage() {
     }
   }
 
-  const handleStartWithoutCamera = async () => {
-    setGateLoading(true)
-    setGateError(null)
-    try {
-      await ensureFinalExamStarted()
-      setExamAiInit(null)
-      setGateOpen(false)
-      setStarted(true)
-    } catch (err) {
-      const msg = errorMessage(err)
-      setGateError(msg)
-      toast.error('Chưa thể bắt đầu bài thi', msg)
-    } finally {
-      setGateLoading(false)
-    }
-  }
-
   const handleConfirmCameraAndStart = async () => {
     if (!user?.id) {
       setGateError('Bị từ chối: Bạn cần đăng nhập trước khi vào làm bài.')
@@ -266,7 +264,7 @@ export function RunnerPage() {
     } catch (err) {
       stream?.getTracks().forEach((t) => t.stop())
       const msg = errorMessage(err)
-      setGateError(`Không thể bắt đầu với Camera AI (${msg}). Bạn vẫn có thể chọn làm bài không dùng Camera.`)
+      setGateError(`Không thể bắt đầu làm bài vì chưa bật được Camera AI (${msg}). Vui lòng kết nối webcam, cấp quyền truy cập và thử lại.`)
       toast.error('Không thể bật Camera AI', msg)
     } finally {
       setGateLoading(false)
@@ -296,12 +294,10 @@ export function RunnerPage() {
         >
           <DialogContent>
             <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-              <Camera className="size-5 text-primary" /> Giám sát tập trung (tùy chọn Camera AI)
+              <Camera className="size-5 text-primary" /> Yêu cầu bật Camera AI để làm bài
             </DialogTitle>
             <p className="mt-2 text-sm text-muted-foreground">
-              Bạn có thể bật Camera AI để ghi nhận mức độ tập trung trong quá trình làm bài (ảnh chỉ
-              xử lý cục bộ trên trình duyệt), hoặc chọn làm bài không dùng Camera nếu thiết bị
-              không có webcam.
+              Bạn bắt buộc phải bật Camera AI để ghi nhận mức độ tập trung trong quá trình làm bài (hình ảnh chỉ xử lý cục bộ trên trình duyệt). Nếu thiết bị chưa có hoặc chưa cấp quyền webcam, bạn sẽ không thể vào làm bài.
             </p>
 
             {gateError && (
@@ -318,12 +314,12 @@ export function RunnerPage() {
               <Button
                 variant="outline"
                 disabled={gateLoading}
-                onClick={handleStartWithoutCamera}
+                onClick={() => setGateOpen(false)}
               >
-                Làm bài không dùng Camera
+                Hủy
               </Button>
               <Button loading={gateLoading} onClick={handleConfirmCameraAndStart}>
-                <Camera className="size-4" /> Bật Camera AI &amp; Vào làm bài
+                <Camera className="size-4" /> Bật Camera AI & Vào làm bài
               </Button>
             </div>
           </DialogContent>
@@ -340,15 +336,16 @@ export function RunnerPage() {
   return (
     <>
       {exercise.skillType === 'WRITING' ? (
-        <WritingRunner exercise={exercise} onExit={requestExit} />
+        <WritingRunner exercise={exercise} onExit={requestExit} onBeforeSubmit={finishAiBeforeSubmit} />
       ) : exercise.skillType === 'SPEAKING' ? (
-        <SpeakingRunner exercise={exercise} onExit={requestExit} />
+        <SpeakingRunner exercise={exercise} onExit={requestExit} onBeforeSubmit={finishAiBeforeSubmit} />
       ) : exercise.exerciseType === 'QUIZ' ? (
         <QuizRunner
           exercise={exercise}
           onExit={requestExit}
           finishing={submitObj.isPending}
-          onFinish={() => {
+          onFinish={async () => {
+            const aiReport = await finishAiBeforeSubmit()
             const cur = useSessionStore.getState().sessions[exercise.id]
             submitObj.mutate(
               {
@@ -359,7 +356,14 @@ export function RunnerPage() {
               {
                 onSuccess: ({ submissionId }) => {
                   clear(exercise.id)
-                  navigate(`/submissions/${submissionId}`, { replace: true })
+                  if (aiReport) {
+                    try {
+                      sessionStorage.setItem(`ai_report_${submissionId}`, JSON.stringify(aiReport))
+                    } catch {
+                      // ignore
+                    }
+                  }
+                  navigate(`/submissions/${submissionId}`, { replace: true, state: { aiReport } })
                 },
                 onError: (err) => {
                   toast.error('Không nộp được bài Quiz', errorMessage(err))
@@ -369,17 +373,20 @@ export function RunnerPage() {
           }}
         />
       ) : (
-        <ObjectiveRunner exercise={exercise} onExit={requestExit} />
+        <ObjectiveRunner exercise={exercise} onExit={requestExit} onBeforeSubmit={finishAiBeforeSubmit} />
       )}
 
       {examAiInit && (
         <AiEngagementWidget
+          ref={aiWidgetRef}
           variant="floating"
           contentType={exercise.exerciseType === 'FINAL_EXAM' ? 'TEST' : 'PRACTICE'}
           initialAi={examAiInit}
           defaultExpanded={true}
         />
       )}
+
+      <VocabChatWidget exerciseId={exercise.id} />
 
       <ExitConfirmDialog
         open={exitOpen}

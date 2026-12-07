@@ -1,3 +1,4 @@
+import { VocabChatWidget } from '@/components/vocab/VocabChatWidget'
 import { useState } from 'react'
 import { AiEngagementWidget } from '@/components/ai/AiEngagementWidget'
 import { Link, useParams } from 'react-router-dom'
@@ -153,6 +154,8 @@ export function LessonPage() {
           </Button>
         )}
       </div>
+    
+      <VocabChatWidget lessonId={lesson.id} />
     </div>
   )
 }

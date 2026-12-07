@@ -12,6 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+import type { AiTrackingSummary } from '@/components/ai/AiEngagementWidget'
 import { LogoMark } from '@/components/Logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -25,9 +26,11 @@ import { useRunnerTimer } from '../test/useRunnerTimer'
 export function SpeakingRunner({
   exercise,
   onExit,
+  onBeforeSubmit,
 }: {
   exercise: ExercisePractice
   onExit: () => void
+  onBeforeSubmit?: () => Promise<AiTrackingSummary | null>
 }) {
   const navigate = useNavigate()
   const { dark, toggleDark } = useSettingsStore()
@@ -101,7 +104,8 @@ export function SpeakingRunner({
     setRecordSec(60)
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    const aiReport = onBeforeSubmit ? await onBeforeSubmit() : null
     const payloadBlob = audioBlob ?? new Blob(['demo-speaking'], { type: 'audio/webm' })
     submit.mutate(
       {
@@ -111,7 +115,14 @@ export function SpeakingRunner({
       },
       {
         onSuccess: ({ submissionId }) => {
-          navigate(`/submissions/${submissionId}`, { replace: true })
+          if (aiReport) {
+            try {
+              sessionStorage.setItem(`ai_report_${submissionId}`, JSON.stringify(aiReport))
+            } catch {
+              // ignore
+            }
+          }
+          navigate(`/submissions/${submissionId}`, { replace: true, state: { aiReport } })
         },
       },
     )

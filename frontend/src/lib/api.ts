@@ -40,6 +40,9 @@ import type {
   SubmissionDetail,
   SubmissionSummary,
   User,
+  VocabLookupItem,
+  VocabLookupPayload,
+  VocabSummary,
 } from './types'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
@@ -507,5 +510,69 @@ export const api = {
     return unwrap<SessionFeedbackResult>(
       await http.post(`/sessions/${sessionId}/feedback`, payload),
     )
+  },
+
+  async lookupVocab(payload: VocabLookupPayload): Promise<VocabLookupItem> {
+    if (USE_MOCK) {
+      await sleep(150)
+      const now = new Date().toISOString()
+      const norm = payload.term.trim().toLowerCase()
+      const item: VocabLookupItem = {
+        id: `mock-vocab-${Date.now()}`,
+        queryTerm: payload.term.trim(),
+        normalizedTerm: norm,
+        entryType: norm.includes(' ') ? 'IDIOM' : 'WORD',
+        phonetic: '',
+        partOfSpeech: norm.includes(' ') ? 'idiom' : 'noun',
+        meaningVi: `Ngh\u0129a m\u1eabu cho "${payload.term.trim()}" (ch\u1ebf \u0111\u1ed9 mock)`,
+        usageNote: 'B\u1eadt Backend + Gemini \u0111\u1ec3 tra ngh\u0129a chu\u1ea9n IELTS.',
+        exampleEn: `Practice using "${payload.term.trim()}" in an IELTS sentence.`,
+        contextSentence: payload.contextSentence ?? null,
+        lookupCount: 1,
+        lastLookedUpAt: now,
+        cached: false,
+      }
+      const key = 'mock_vocab_today'
+      const cur: VocabLookupItem[] = JSON.parse(sessionStorage.getItem(key) || '[]')
+      const idx = cur.findIndex((x) => x.normalizedTerm === norm)
+      if (idx >= 0) {
+        cur[idx].lookupCount += 1
+        cur[idx].lastLookedUpAt = now
+        sessionStorage.setItem(key, JSON.stringify(cur))
+        return { ...cur[idx], cached: true }
+      }
+      sessionStorage.setItem(key, JSON.stringify([item, ...cur]))
+      return item
+    }
+    return unwrap<VocabLookupItem>(await http.post('/vocab/lookup', payload))
+  },
+
+  async getVocabSummary(params?: {
+    studySessionId?: string | null
+    date?: string
+  }): Promise<VocabSummary> {
+    if (USE_MOCK) {
+      await sleep(100)
+      const items: VocabLookupItem[] = JSON.parse(sessionStorage.getItem('mock_vocab_today') || '[]')
+      const idiomCount = items.filter((i) => i.entryType !== 'WORD').length
+      return {
+        date: new Date().toISOString().slice(0, 10),
+        totalEntries: items.length,
+        idiomCount,
+        wordCount: items.length - idiomCount,
+        items,
+      }
+    }
+    return unwrap<VocabSummary>(await http.get('/vocab/summary', { params }))
+  },
+
+  async deleteVocabLookup(id: string): Promise<void> {
+    if (USE_MOCK) {
+      const key = 'mock_vocab_today'
+      const cur: VocabLookupItem[] = JSON.parse(sessionStorage.getItem(key) || '[]')
+      sessionStorage.setItem(key, JSON.stringify(cur.filter((x) => x.id !== id)))
+      return
+    }
+    await http.delete(`/vocab/${id}`)
   },
 }
