@@ -29,19 +29,33 @@ export function OverviewPage() {
       <CoursePageHeader title="Tổng quan giai đoạn">
         {nextLesson && (
           <Button asChild>
-            <Link to={`../lessons/${nextLesson.id}`}>
+            <Link to={`/learn/${course.id}/${section.id}/lessons/${nextLesson.id}`}>
               <PlayCircle /> {completedLessons > 0 ? 'Tiếp tục học' : 'Bắt đầu học'}
             </Link>
           </Button>
         )}
       </CoursePageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card flex flex-col items-center gap-3 p-5 text-center">
           <ProgressRing value={lessonPct} subtitle={`${completedLessons}/${lessons.length} bài`} />
           <div>
             <p className="font-bold">Tiến độ bài học</p>
             <p className="text-xs text-muted-foreground">Hoàn thành bài giảng & tài liệu</p>
+          </div>
+        </div>
+
+        <div className="card flex flex-col items-center gap-3 p-5 text-center">
+          <ProgressRing
+            value={percent(
+              course.completedFlashcardDecks ?? 0,
+              course.totalFlashcardDecks ?? 0,
+            )}
+            subtitle={`${course.completedFlashcardDecks ?? 0}/${course.totalFlashcardDecks ?? 0} bộ thẻ`}
+          />
+          <div>
+            <p className="font-bold">Flashcard khóa học</p>
+            <p className="text-xs text-muted-foreground">Hoàn thành bộ thẻ bắt buộc</p>
           </div>
         </div>
 
@@ -60,7 +74,7 @@ export function OverviewPage() {
           />
           <div>
             <p className="font-bold">Tiến độ khóa học</p>
-            <p className="text-xs text-muted-foreground">Đạt chuẩn mở khóa Final Exam</p>
+            <p className="text-xs text-muted-foreground">Bài học + Flashcard bắt buộc</p>
           </div>
         </div>
       </div>
@@ -108,7 +122,7 @@ export function OverviewPage() {
                   {l.title}
                 </span>
                 <Button variant="ghost" size="sm" asChild>
-                  <Link to={`../lessons/${l.id}`}>Vào học</Link>
+                  <Link to={`/learn/${course.id}/${section.id}/lessons/${l.id}`}>Vào học</Link>
                 </Button>
               </li>
             ))}
