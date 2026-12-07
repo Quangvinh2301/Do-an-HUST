@@ -6,9 +6,14 @@ import type {
   CreateExercisePayload,
   CreateLessonPayload,
   CreateSectionPayload,
+  DeckScope,
   DifficultyLevel,
+  FlashcardQuizType,
+  FlashcardRating,
   LessonProgressStatus,
   Role,
+  SaveFlashcardDeckPayload,
+  SaveFlashcardPayload,
 } from './types'
 
 export const queryKeys = {
@@ -24,6 +29,15 @@ export const queryKeys = {
   submission: (id?: string) => ['submission', id] as const,
   finalExam: (courseId?: string) => ['final-exam', courseId] as const,
   adminUsers: ['admin-users'] as const,
+  flashcardTopics: ['flashcard-topics'] as const,
+  flashcardDecks: (params?: { tab?: 'system' | 'my'; topic?: string; difficulty?: DifficultyLevel }) =>
+    ['flashcard-decks', params] as const,
+  courseFlashcards: (courseId?: string, sectionId?: string) =>
+    ['course-flashcards', courseId, sectionId] as const,
+  flashcardDeckDetail: (deckId?: string) => ['flashcard-deck', deckId] as const,
+  flashcardQuiz: (deckId?: string) => ['flashcard-quiz', deckId] as const,
+  manageFlashcards: (params?: { scope?: DeckScope; courseId?: string }) =>
+    ['manage-flashcards', params] as const,
 }
 
 export function useCourses(params?: { difficultyLevel?: DifficultyLevel; keyword?: string }) {
@@ -264,5 +278,224 @@ export function useToggleUserActive() {
   return useMutation({
     mutationFn: (userId: string) => api.toggleUserActive(userId),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.adminUsers }),
+  })
+}
+
+export function useFlashcardTopics() {
+  return useQuery({
+    queryKey: queryKeys.flashcardTopics,
+    queryFn: () => api.listFlashcardTopics(),
+  })
+}
+
+export function useFlashcardDecks(params?: {
+  tab?: 'system' | 'my'
+  topic?: string
+  difficulty?: DifficultyLevel
+}) {
+  return useQuery({
+    queryKey: queryKeys.flashcardDecks(params),
+    queryFn: () => api.listFlashcardDecks(params),
+  })
+}
+
+export function useCourseFlashcardDecks(courseId?: string, sectionId?: string) {
+  return useQuery({
+    queryKey: queryKeys.courseFlashcards(courseId, sectionId),
+    queryFn: () => api.listCourseFlashcardDecks(courseId!, sectionId),
+    enabled: Boolean(courseId),
+  })
+}
+
+export function useFlashcardDeckDetail(deckId?: string) {
+  return useQuery({
+    queryKey: queryKeys.flashcardDeckDetail(deckId),
+    queryFn: () => api.getFlashcardDeckDetail(deckId!),
+    enabled: Boolean(deckId),
+  })
+}
+
+export function useRateFlashcard(deckId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ cardId, rating }: { cardId: string; rating: FlashcardRating }) =>
+      api.rateFlashcard(deckId, cardId, rating),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+      qc.invalidateQueries({ queryKey: ['flashcard-decks'] })
+      qc.invalidateQueries({ queryKey: ['course-flashcards'] })
+    },
+  })
+}
+
+export function useSubmitFlashcardQuiz(deckId: string, courseId?: string | null) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (items: { cardId: string; questionType: FlashcardQuizType; answer: string }[]) =>
+      api.submitFlashcardQuiz(deckId, items),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+      qc.invalidateQueries({ queryKey: ['flashcard-decks'] })
+      qc.invalidateQueries({ queryKey: ['course-flashcards'] })
+      if (courseId) {
+        qc.invalidateQueries({ queryKey: queryKeys.courseDetail(courseId) })
+      } else {
+        qc.invalidateQueries({ queryKey: ['course-detail'] })
+      }
+      qc.invalidateQueries({ queryKey: queryKeys.myCourses })
+    },
+  })
+}
+
+export function useCreatePersonalDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveFlashcardDeckPayload) => api.createPersonalDeck(payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['flashcard-decks'] }),
+  })
+}
+
+export function useUpdatePersonalDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ deckId, payload }: { deckId: string; payload: SaveFlashcardDeckPayload }) =>
+      api.updatePersonalDeck(deckId, payload),
+    onSuccess: (_, { deckId }) => {
+      qc.invalidateQueries({ queryKey: ['flashcard-decks'] })
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+    },
+  })
+}
+
+export function useDeletePersonalDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (deckId: string) => api.deletePersonalDeck(deckId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['flashcard-decks'] }),
+  })
+}
+
+export function useCreatePersonalCard(deckId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveFlashcardPayload) => api.createPersonalCard(deckId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+      qc.invalidateQueries({ queryKey: ['flashcard-decks'] })
+    },
+  })
+}
+
+export function useUpdatePersonalCard(deckId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ cardId, payload }: { cardId: string; payload: SaveFlashcardPayload }) =>
+      api.updatePersonalCard(deckId, cardId, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) }),
+  })
+}
+
+export function useDeletePersonalCard(deckId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (cardId: string) => api.deletePersonalCard(deckId, cardId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+      qc.invalidateQueries({ queryKey: ['flashcard-decks'] })
+    },
+  })
+}
+
+export function useManageFlashcardDecks(params?: { scope?: DeckScope; courseId?: string }) {
+  return useQuery({
+    queryKey: queryKeys.manageFlashcards(params),
+    queryFn: () => api.listManageFlashcardDecks(params),
+  })
+}
+
+export function useCreateManageDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveFlashcardDeckPayload) => api.createManageDeck(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['manage-flashcards'] })
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardTopics })
+      qc.invalidateQueries({ queryKey: ['flashcard-decks'] })
+      qc.invalidateQueries({ queryKey: ['course-flashcards'] })
+      qc.invalidateQueries({ queryKey: ['course-detail'] })
+    },
+  })
+}
+
+export function useUpdateManageDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ deckId, payload }: { deckId: string; payload: SaveFlashcardDeckPayload }) =>
+      api.updateManageDeck(deckId, payload),
+    onSuccess: (_, { deckId }) => {
+      qc.invalidateQueries({ queryKey: ['manage-flashcards'] })
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardTopics })
+      qc.invalidateQueries({ queryKey: ['course-flashcards'] })
+      qc.invalidateQueries({ queryKey: ['course-detail'] })
+    },
+  })
+}
+
+export function useDeleteManageDeck() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (deckId: string) => api.deleteManageDeck(deckId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['manage-flashcards'] })
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardTopics })
+      qc.invalidateQueries({ queryKey: ['course-flashcards'] })
+      qc.invalidateQueries({ queryKey: ['course-detail'] })
+    },
+  })
+}
+
+export function useCreateManageCard(deckId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SaveFlashcardPayload) => api.createManageCard(deckId, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+      qc.invalidateQueries({ queryKey: ['manage-flashcards'] })
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardTopics })
+    },
+  })
+}
+
+export function useBulkCreateManageCards(deckId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (cards: SaveFlashcardPayload[]) => api.bulkCreateManageCards(deckId, cards),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+      qc.invalidateQueries({ queryKey: ['manage-flashcards'] })
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardTopics })
+    },
+  })
+}
+
+export function useUpdateManageCard(deckId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ cardId, payload }: { cardId: string; payload: SaveFlashcardPayload }) =>
+      api.updateManageCard(deckId, cardId, payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) }),
+  })
+}
+
+export function useDeleteManageCard(deckId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (cardId: string) => api.deleteManageCard(deckId, cardId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
+      qc.invalidateQueries({ queryKey: ['manage-flashcards'] })
+      qc.invalidateQueries({ queryKey: queryKeys.flashcardTopics })
+    },
   })
 }

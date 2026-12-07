@@ -1,6 +1,10 @@
 import { useState } from 'react'
-import { BookOpen, Loader2, X } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { BookmarkPlus, BookOpen, Check, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { api, errorMessage } from '@/lib/api'
+import { useAuthStore } from '@/stores/auth'
+import { toast } from '@/stores/toast'
 
 const MINI_DICT: Record<string, { phonetic: string; pos: string; meaning: string }> = {
   urban: { phonetic: '/ˈɜː.bən/', pos: 'adj', meaning: 'thuộc về đô thị, thành phố' },
@@ -26,8 +30,42 @@ export function LookupPopup({
   onClose: () => void
 }) {
   const [loading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const user = useAuthStore((s) => s.user)
+  const qc = useQueryClient()
   const clean = word.trim().toLowerCase().replace(/[^a-z-]/g, '')
   const entry = MINI_DICT[clean]
+
+  const handleSaveFlashcard = async () => {
+    const frontText = clean || word.trim()
+    if (!frontText || saving || saved) return
+    setSaving(true)
+    try {
+      const myDecks = await api.listFlashcardDecks({ tab: 'my' })
+      let targetDeck = myDecks[0]
+      if (!targetDeck) {
+        targetDeck = await api.createPersonalDeck({
+          title: 'Từ vựng Reading cá nhân',
+          topic: 'Academic Reading',
+          difficultyLevel: 'INTERMEDIATE',
+        })
+      }
+      await api.createPersonalCard(targetDeck.id, {
+        frontText,
+        phonetic: entry?.phonetic ?? null,
+        partOfSpeech: entry?.pos ?? null,
+        backMeaning: entry?.meaning ?? 'Từ vựng học thuật cần ôn tập',
+      })
+      void qc.invalidateQueries({ queryKey: ['flashcards'] })
+      setSaved(true)
+      toast.success(`Đã lưu "${frontText}" vào bộ thẻ "${targetDeck.title}"`)
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <div
@@ -61,6 +99,27 @@ export function LookupPopup({
         <p className="mt-2 text-xs text-muted-foreground">
           Từ vựng học thuật: <b>{word}</b>. Hãy chú ý ngữ cảnh trong đoạn văn để suy đoán nghĩa.
         </p>
+      )}
+      {user?.role === 'STUDENT' && (
+        <div className="mt-3 border-t pt-2.5">
+          <Button
+            type="button"
+            size="sm"
+            variant={saved ? 'outline' : 'lavender'}
+            className="w-full"
+            disabled={saving || saved}
+            onClick={handleSaveFlashcard}
+          >
+            {saving ? (
+              <Loader2 className="animate-spin" />
+            ) : saved ? (
+              <Check className="text-success" />
+            ) : (
+              <BookmarkPlus />
+            )}
+            {saved ? 'Đã lưu vào Flashcard' : 'Lưu vào Flashcard'}
+          </Button>
+        </div>
       )}
     </div>
   )

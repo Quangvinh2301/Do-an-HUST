@@ -139,6 +139,8 @@ export function adaptCourseDetail(raw: RawRecord): CourseDetail {
     publishedAt: raw.publishedAt ?? null,
     enrolled: Boolean(raw.enrolled),
     enrollment: enroll,
+    completedFlashcardDecks: num(raw.completedFlashcardDecks, 0),
+    totalFlashcardDecks: num(raw.totalFlashcardDecks, 0),
     sections,
   }
 }
