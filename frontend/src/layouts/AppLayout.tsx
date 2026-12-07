@@ -5,6 +5,7 @@ import {
   Bell,
   BookOpen,
   ClipboardList,
+  Layers,
   Menu,
   Search,
   UserRound,
@@ -22,6 +23,7 @@ import { ThemeToggle, UserMenu } from './UserMenu'
 const NAV = [
   { to: '/', label: 'Bảng điều khiển', icon: ClipboardList, end: true },
   { to: '/courses', label: 'Khóa học IELTS', icon: BookOpen },
+  { to: '/flashcards', label: 'Flashcards', icon: Layers },
   { to: '/history', label: 'Tiến độ & Lịch sử', icon: BarChart3 },
   { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
 ]

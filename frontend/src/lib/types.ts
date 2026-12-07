@@ -114,6 +114,8 @@ export interface CourseDetail {
     enrollmentDate: string
     completionDate: string | null
   } | null
+  completedFlashcardDecks?: number
+  totalFlashcardDecks?: number
   sections: SectionWithLessons[]
 }
 
@@ -487,6 +489,126 @@ export interface SessionFeedbackResult {
   model: string
   fallbackUsed: boolean
   session: StudySession
+}
+
+export type DeckScope = 'SYSTEM' | 'COURSE' | 'PERSONAL'
+export type FlashcardMastery = 'NEW' | 'LEARNING' | 'REVIEW' | 'MASTERED'
+export type FlashcardRating = 'AGAIN' | 'HARD' | 'GOOD' | 'EASY'
+export type FlashcardQuizType = 'PRONUNCIATION_MC' | 'FILL_BLANK'
+
+export interface FlashcardTopicSummary {
+  topic: string
+  deckCount: number
+  cardCount: number
+}
+
+export interface FlashcardDeckSummary {
+  id: string
+  title: string
+  description: string | null
+  topic: string
+  difficultyLevel: DifficultyLevel | null
+  scope: DeckScope
+  ownerId: string
+  ownerName: string
+  courseId: string | null
+  sectionId: string | null
+  passThreshold: number
+  mandatory: boolean
+  published: boolean
+  ordering: number
+  cardCount: number
+  studiedCards: number
+  masteredCards: number
+  completed: boolean
+  bestScorePct: number | null
+}
+
+export interface FlashcardItem {
+  id: string
+  deckId: string
+  frontText: string
+  phonetic: string | null
+  partOfSpeech: string | null
+  backMeaning: string
+  exampleSentence: string | null
+  ordering: number
+  masteryStatus: FlashcardMastery
+  boxLevel: number
+  reviewCount: number
+}
+
+export interface FlashcardDeckDetail {
+  deck: FlashcardDeckSummary
+  cards: FlashcardItem[]
+}
+
+export interface FlashcardQuizOption {
+  optionKey: string
+  label: string
+  speakWord: string
+}
+
+export interface FlashcardQuizQuestion {
+  cardId: string
+  questionType: FlashcardQuizType
+  prompt: string
+  maskedSentence: string | null
+  vietnameseHint: string | null
+  posHint: string | null
+  phoneticHint: string | null
+  options: FlashcardQuizOption[]
+}
+
+export interface FlashcardQuiz {
+  deckId: string
+  deckTitle: string
+  passThreshold: number
+  questions: FlashcardQuizQuestion[]
+}
+
+export interface FlashcardQuizResult {
+  deckId: string
+  correctCount: number
+  totalQuestions: number
+  scorePct: number
+  passThreshold: number
+  passed: boolean
+  deckCompleted: boolean
+  courseProgressPercentage: number | null
+  details: {
+    cardId: string
+    questionType: FlashcardQuizType
+    word: string
+    phonetic: string | null
+    backMeaning: string
+    correct: boolean
+    userAnswer: string
+    correctAnswer: string
+  }[]
+}
+
+export interface SaveFlashcardDeckPayload {
+  title: string
+  description?: string | null
+  topic?: string | null
+  difficultyLevel?: DifficultyLevel | null
+  scope?: DeckScope
+  courseId?: string | null
+  sectionId?: string | null
+  passThreshold?: number
+  mandatory?: boolean
+  published?: boolean
+  ordering?: number
+}
+
+export interface SaveFlashcardPayload {
+  frontText: string
+  phonetic?: string | null
+  partOfSpeech?: string | null
+  backMeaning: string
+  exampleSentence?: string | null
+  ordering?: number
 }
 
 export type VocabEntryType = 'WORD' | 'IDIOM' | 'PHRASAL_VERB' | 'COLLOCATION' | 'PHRASE'

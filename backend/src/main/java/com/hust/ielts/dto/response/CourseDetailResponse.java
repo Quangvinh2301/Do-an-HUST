@@ -30,6 +30,8 @@ public class CourseDetailResponse {
     private LocalDateTime publishedAt;
     private boolean enrolled;
     private EnrollmentResponse enrollment;
+    private long completedFlashcardDecks;
+    private long totalFlashcardDecks;
     private List<SectionWithLessonsResponse> sections;
 
     @Getter

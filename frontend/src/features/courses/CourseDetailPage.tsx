@@ -1,27 +1,26 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  CheckCircle2,
   Clock,
-  FileText,
   GraduationCap,
   Layers,
-  PlayCircle,
   UserCheck,
 } from 'lucide-react'
+import { ChapterAccordionList } from '@/features/learning/ChapterAccordionList'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ProgressBar } from '@/components/ui/progress'
 import { ErrorState, PageLoader } from '@/components/ui/states'
 import { errorMessage } from '@/lib/api'
-import { useCourseDetail, useEnrollCourse } from '@/lib/queries'
-import { DIFFICULTY_LABEL, LESSON_TYPE_LABEL, PROGRESS_LABEL, SKILL_LABEL } from '@/lib/utils'
+import { useCourseDetail, useEnrollCourse, useExercises } from '@/lib/queries'
+import { DIFFICULTY_LABEL } from '@/lib/utils'
 import { toast } from '@/stores/toast'
 
 export function CourseDetailPage() {
   const { courseId } = useParams()
   const navigate = useNavigate()
   const { data: course, isLoading, error, refetch } = useCourseDetail(courseId)
+  const exercises = useExercises({ courseId })
   const enroll = useEnrollCourse()
 
   if (isLoading) return <PageLoader />
@@ -117,67 +116,15 @@ export function CourseDetailPage() {
             Khóa học hiện chưa có giai đoạn nào.
           </div>
         ) : (
-          course.sections
-            .slice()
-            .sort((a, b) => a.ordering - b.ordering)
-            .map((sec) => (
-              <section key={sec.id} className="card overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-5 py-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone="primary">Giai đoạn {sec.ordering}</Badge>
-                      {sec.skillType && <Badge tone="lavender">{SKILL_LABEL[sec.skillType]}</Badge>}
-                    </div>
-                    <h3 className="mt-1.5 text-base font-bold">{sec.title}</h3>
-                    {sec.description && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">{sec.description}</p>
-                    )}
-                  </div>
-                  {course.enrolled && (
-                    <Button variant="lavender" size="sm" asChild>
-                      <Link to={`/learn/${course.id}/${sec.id}/overview`}>Mở giai đoạn</Link>
-                    </Button>
-                  )}
-                </div>
-
-                <ul className="divide-y">
-                  {sec.lessons
-                    .slice()
-                    .sort((a, b) => a.ordering - b.ordering)
-                    .map((les) => (
-                      <li key={les.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
-                        <div className="flex min-w-0 items-center gap-3">
-                          {les.lessonType === 'VIDEO' ? (
-                            <PlayCircle className="size-5 shrink-0 text-primary" />
-                          ) : (
-                            <FileText className="size-5 shrink-0 text-info" />
-                          )}
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold">{les.title}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {LESSON_TYPE_LABEL[les.lessonType]}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {les.progressStatus === 'COMPLETED' ? (
-                            <Badge tone="success-soft">
-                              <CheckCircle2 className="size-3" /> {PROGRESS_LABEL[les.progressStatus]}
-                            </Badge>
-                          ) : (
-                            <Badge tone="muted">{PROGRESS_LABEL[les.progressStatus]}</Badge>
-                          )}
-                          {course.enrolled && (
-                            <Button variant="ghost" size="sm" asChild>
-                              <Link to={`/learn/${course.id}/${sec.id}/lessons/${les.id}`}>Học</Link>
-                            </Button>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                </ul>
-              </section>
-            ))
+          <ChapterAccordionList
+            course={course}
+            exercises={exercises.data}
+            defaultExpandedIds={firstSection ? [firstSection.id] : []}
+            enrolled={Boolean(course.enrolled)}
+            onRequireEnroll={() =>
+              toast.info('Vui lòng đăng ký khóa học để bắt đầu vào học.')
+            }
+          />
         )}
       </div>
     </div>

@@ -4,6 +4,7 @@ import {
   ChevronDown,
   GraduationCap,
   Info,
+  Layers,
   LayoutDashboard,
   ListChecks,
   ListTree,
@@ -29,12 +30,13 @@ const GROUPS = [
     title: null,
     items: [
       { to: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
-      { to: 'syllabus', label: 'Lộ trình bài học', hint: 'Bài giảng & tài liệu', icon: ListTree },
+      { to: 'syllabus', label: 'Bài học', hint: 'Chương trình & bài giảng', icon: ListTree },
     ],
   },
   {
     title: 'Luyện tập & Kiểm tra',
     items: [
+      { to: 'flashcards', label: 'Flashcards khóa học', icon: Layers },
       { to: 'exercises', label: 'Bài luyện tập', icon: ListChecks },
       { to: 'final-test', label: 'Thi cuối khóa', hint: 'Final Exam', icon: GraduationCap },
     ],

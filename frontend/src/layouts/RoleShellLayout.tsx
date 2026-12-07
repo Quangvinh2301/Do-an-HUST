@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   BookOpen,
   FilePlus2,
+  Layers,
   LayoutDashboard,
   type LucideIcon,
   Menu,
@@ -25,12 +26,14 @@ export interface RoleNavItem {
 const TEACHER_NAV: RoleNavItem[] = [
   { to: '/teacher', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/teacher/courses', label: 'Quản lý khóa học', icon: BookOpen },
+  { to: '/teacher/flashcards', label: 'Quản lý Flashcards', icon: Layers },
   { to: '/teacher/exercises/new', label: 'Soạn bài tập mới', icon: FilePlus2 },
 ]
 
 const ADMIN_NAV: RoleNavItem[] = [
   { to: '/admin', label: 'Tổng quan hệ thống', icon: LayoutDashboard, end: true },
   { to: '/admin/courses', label: 'Quản lý khóa học', icon: BookOpen },
+  { to: '/admin/flashcards', label: 'Quản lý Flashcards', icon: Layers },
   { to: '/admin/users', label: 'Giảng viên & Học viên', icon: Users },
 ]
 

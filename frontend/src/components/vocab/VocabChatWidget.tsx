@@ -124,7 +124,7 @@ export function VocabChatWidget({
   const [bubblePos, setBubblePos] = useState<{ x: number; y: number }>(() => {
     if (typeof window === 'undefined') return { x: 1000, y: 260 }
     const defaultX = Math.max(12, window.innerWidth - 92)
-    const defaultY = exerciseId
+    const defaultY = exerciseId || lessonId
       ? Math.max(16, window.innerHeight - 530)
       : Math.max(16, window.innerHeight - 108)
     return { x: defaultX, y: defaultY }

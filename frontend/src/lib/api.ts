@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { DEMO_ACCOUNTS, mockDb } from '@/mocks/mockDb'
+import { mockFlashcards } from '@/mocks/mockFlashcards'
 import { useAuthStore } from '@/stores/auth'
 import {
   adaptCourse,
@@ -23,16 +24,27 @@ import type {
   CreateExercisePayload,
   CreateLessonPayload,
   CreateSectionPayload,
+  DeckScope,
   DifficultyLevel,
   ExercisePractice,
   ExerciseSummary,
   FinalExamSession,
   FinalExamStatus,
+  FlashcardDeckDetail,
+  FlashcardDeckSummary,
+  FlashcardItem,
+  FlashcardQuiz,
+  FlashcardQuizResult,
+  FlashcardQuizType,
+  FlashcardRating,
+  FlashcardTopicSummary,
   LessonDetail,
   LessonProgress,
   LessonProgressStatus,
   MyCourse,
   Role,
+  SaveFlashcardDeckPayload,
+  SaveFlashcardPayload,
   SessionEngagementPayload,
   SessionFeedbackPayload,
   SessionFeedbackResult,
@@ -512,6 +524,235 @@ export const api = {
     )
   },
 
+  // Flashcards: topics, personal & course learning + quiz completion
+  async listFlashcardTopics(): Promise<FlashcardTopicSummary[]> {
+    if (USE_MOCK) {
+      await sleep(100)
+      return mockFlashcards.listTopics()
+    }
+    return unwrap<FlashcardTopicSummary[]>(await http.get('/flashcard-decks/topics'))
+  },
+
+  async listFlashcardDecks(params?: {
+    tab?: 'system' | 'my'
+    topic?: string
+    difficulty?: DifficultyLevel
+  }): Promise<FlashcardDeckSummary[]> {
+    if (USE_MOCK) {
+      await sleep(140)
+      return mockFlashcards.listDecks(params?.tab ?? 'system', params?.topic, params?.difficulty)
+    }
+    return unwrap<FlashcardDeckSummary[]>(await http.get('/flashcard-decks', { params }))
+  },
+
+  async listCourseFlashcardDecks(
+    courseId: string,
+    sectionId?: string,
+  ): Promise<FlashcardDeckSummary[]> {
+    if (USE_MOCK) {
+      await sleep(140)
+      return mockFlashcards.listCourseDecks(courseId, sectionId)
+    }
+    return unwrap<FlashcardDeckSummary[]>(
+      await http.get(`/courses/${courseId}/flashcard-decks`, {
+        params: sectionId ? { sectionId } : undefined,
+      }),
+    )
+  },
+
+  async getFlashcardDeckDetail(deckId: string): Promise<FlashcardDeckDetail> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockFlashcards.getDeckDetail(deckId)
+    }
+    return unwrap<FlashcardDeckDetail>(await http.get(`/flashcard-decks/${deckId}`))
+  },
+
+  async rateFlashcard(
+    deckId: string,
+    cardId: string,
+    rating: FlashcardRating,
+  ): Promise<FlashcardItem> {
+    if (USE_MOCK) {
+      await sleep(80)
+      return mockFlashcards.rateCard(deckId, cardId, rating)
+    }
+    return unwrap<FlashcardItem>(
+      await http.post(`/flashcard-decks/${deckId}/cards/${cardId}/review`, { rating }),
+    )
+  },
+
+  async generateFlashcardQuiz(deckId: string): Promise<FlashcardQuiz> {
+    if (USE_MOCK) {
+      await sleep(140)
+      return mockFlashcards.generateQuiz(deckId)
+    }
+    return unwrap<FlashcardQuiz>(await http.get(`/flashcard-decks/${deckId}/quiz`))
+  },
+
+  async submitFlashcardQuiz(
+    deckId: string,
+    items: { cardId: string; questionType: FlashcardQuizType; answer: string }[],
+  ): Promise<FlashcardQuizResult> {
+    if (USE_MOCK) {
+      await sleep(180)
+      return mockFlashcards.submitQuiz(deckId, items)
+    }
+    return unwrap<FlashcardQuizResult>(
+      await http.post(`/flashcard-decks/${deckId}/quiz/submit`, { items }),
+    )
+  },
+
+  async createPersonalDeck(payload: SaveFlashcardDeckPayload): Promise<FlashcardDeckSummary> {
+    if (USE_MOCK) {
+      await sleep(140)
+      return mockFlashcards.createDeck(payload, 'PERSONAL')
+    }
+    return unwrap<FlashcardDeckSummary>(await http.post('/flashcard-decks/personal', payload))
+  },
+
+  async updatePersonalDeck(
+    deckId: string,
+    payload: SaveFlashcardDeckPayload,
+  ): Promise<FlashcardDeckSummary> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockFlashcards.updateDeck(deckId, payload)
+    }
+    return unwrap<FlashcardDeckSummary>(await http.put(`/flashcard-decks/${deckId}`, payload))
+  },
+
+  async deletePersonalDeck(deckId: string): Promise<void> {
+    if (USE_MOCK) {
+      await sleep(120)
+      mockFlashcards.deleteDeck(deckId)
+      return
+    }
+    await http.delete(`/flashcard-decks/${deckId}`)
+  },
+
+  async createPersonalCard(
+    deckId: string,
+    payload: SaveFlashcardPayload,
+  ): Promise<FlashcardItem> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockFlashcards.createCard(deckId, payload)
+    }
+    return unwrap<FlashcardItem>(await http.post(`/flashcard-decks/${deckId}/cards`, payload))
+  },
+
+  async updatePersonalCard(
+    deckId: string,
+    cardId: string,
+    payload: SaveFlashcardPayload,
+  ): Promise<FlashcardItem> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockFlashcards.updateCard(deckId, cardId, payload)
+    }
+    return unwrap<FlashcardItem>(
+      await http.put(`/flashcard-decks/${deckId}/cards/${cardId}`, payload),
+    )
+  },
+
+  async deletePersonalCard(deckId: string, cardId: string): Promise<void> {
+    if (USE_MOCK) {
+      await sleep(100)
+      mockFlashcards.deleteCard(deckId, cardId)
+      return
+    }
+    await http.delete(`/flashcard-decks/${deckId}/cards/${cardId}`)
+  },
+
+  // Teacher & Admin Flashcard Management
+  async listManageFlashcardDecks(params?: {
+    scope?: DeckScope
+    courseId?: string
+  }): Promise<FlashcardDeckSummary[]> {
+    if (USE_MOCK) {
+      await sleep(140)
+      return mockFlashcards.listManageDecks()
+    }
+    return unwrap<FlashcardDeckSummary[]>(await http.get('/manage/flashcard-decks', { params }))
+  },
+
+  async createManageDeck(payload: SaveFlashcardDeckPayload): Promise<FlashcardDeckSummary> {
+    if (USE_MOCK) {
+      await sleep(140)
+      return mockFlashcards.createDeck(payload, payload.scope === 'COURSE' ? 'COURSE' : 'SYSTEM')
+    }
+    return unwrap<FlashcardDeckSummary>(await http.post('/manage/flashcard-decks', payload))
+  },
+
+  async updateManageDeck(
+    deckId: string,
+    payload: SaveFlashcardDeckPayload,
+  ): Promise<FlashcardDeckSummary> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockFlashcards.updateDeck(deckId, payload)
+    }
+    return unwrap<FlashcardDeckSummary>(
+      await http.put(`/manage/flashcard-decks/${deckId}`, payload),
+    )
+  },
+
+  async deleteManageDeck(deckId: string): Promise<void> {
+    if (USE_MOCK) {
+      await sleep(120)
+      mockFlashcards.deleteDeck(deckId)
+      return
+    }
+    await http.delete(`/manage/flashcard-decks/${deckId}`)
+  },
+
+  async createManageCard(deckId: string, payload: SaveFlashcardPayload): Promise<FlashcardItem> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockFlashcards.createCard(deckId, payload)
+    }
+    return unwrap<FlashcardItem>(
+      await http.post(`/manage/flashcard-decks/${deckId}/cards`, payload),
+    )
+  },
+
+  async bulkCreateManageCards(
+    deckId: string,
+    cards: SaveFlashcardPayload[],
+  ): Promise<FlashcardItem[]> {
+    if (USE_MOCK) {
+      await sleep(160)
+      return cards.map((c) => mockFlashcards.createCard(deckId, c))
+    }
+    return unwrap<FlashcardItem[]>(
+      await http.post(`/manage/flashcard-decks/${deckId}/cards/bulk`, { cards }),
+    )
+  },
+
+  async updateManageCard(
+    deckId: string,
+    cardId: string,
+    payload: SaveFlashcardPayload,
+  ): Promise<FlashcardItem> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockFlashcards.updateCard(deckId, cardId, payload)
+    }
+    return unwrap<FlashcardItem>(
+      await http.put(`/manage/flashcard-decks/${deckId}/cards/${cardId}`, payload),
+    )
+  },
+
+  async deleteManageCard(deckId: string, cardId: string): Promise<void> {
+    if (USE_MOCK) {
+      await sleep(100)
+      mockFlashcards.deleteCard(deckId, cardId)
+      return
+    }
+    await http.delete(`/manage/flashcard-decks/${deckId}/cards/${cardId}`)
+  },
+
   async lookupVocab(payload: VocabLookupPayload): Promise<VocabLookupItem> {
     if (USE_MOCK) {
       await sleep(150)
@@ -524,8 +765,8 @@ export const api = {
         entryType: norm.includes(' ') ? 'IDIOM' : 'WORD',
         phonetic: '',
         partOfSpeech: norm.includes(' ') ? 'idiom' : 'noun',
-        meaningVi: `Ngh\u0129a m\u1eabu cho "${payload.term.trim()}" (ch\u1ebf \u0111\u1ed9 mock)`,
-        usageNote: 'B\u1eadt Backend + Gemini \u0111\u1ec3 tra ngh\u0129a chu\u1ea9n IELTS.',
+        meaningVi: `Nghĩa mẫu cho "${payload.term.trim()}" (chế độ mock)`,
+        usageNote: 'Bật Backend + Gemini để tra nghĩa chuẩn IELTS.',
         exampleEn: `Practice using "${payload.term.trim()}" in an IELTS sentence.`,
         contextSentence: payload.contextSentence ?? null,
         lookupCount: 1,

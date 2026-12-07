@@ -7,6 +7,12 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
 import { CourseListPage } from '@/features/courses/CourseListPage'
+import { CourseFlashcardsPage } from '@/features/flashcards/CourseFlashcardsPage'
+import { FlashcardHubPage } from '@/features/flashcards/FlashcardHubPage'
+import { FlashcardQuizPage } from '@/features/flashcards/FlashcardQuizPage'
+import { FlashcardStudyPage } from '@/features/flashcards/FlashcardStudyPage'
+import { ManageFlashcardDeckDetailPage } from '@/features/flashcards/ManageFlashcardDeckDetailPage'
+import { ManageFlashcardsPage } from '@/features/flashcards/ManageFlashcardsPage'
 import { HomePage } from '@/features/home/HomePage'
 import { CourseInfoPage } from '@/features/learning/CourseInfoPage'
 import { ExercisesPage } from '@/features/learning/ExercisesPage'
@@ -52,6 +58,8 @@ export const router = createBrowserRouter([
                   { path: '/', element: <HomePage /> },
                   { path: '/courses', element: <CourseListPage /> },
                   { path: '/courses/:courseId', element: <CourseDetailPage /> },
+                  { path: '/flashcards', element: <FlashcardHubPage /> },
+                  { path: '/flashcards/:deckId', element: <FlashcardStudyPage /> },
                   { path: '/history', element: <HistoryPage /> },
                   { path: '/profile', element: <ProfilePage /> },
                   { path: '/submissions/:submissionId', element: <ResultPage /> },
@@ -64,11 +72,19 @@ export const router = createBrowserRouter([
                   { index: true, element: <Navigate to="overview" replace /> },
                   { path: 'overview', element: <OverviewPage /> },
                   { path: 'syllabus', element: <SyllabusPage /> },
-                  { path: 'lessons/:lessonId', element: <LessonPage /> },
+                  { path: 'flashcards', element: <CourseFlashcardsPage /> },
                   { path: 'exercises', element: <ExercisesPage /> },
                   { path: 'final-test', element: <FinalTestPage /> },
                   { path: 'info', element: <CourseInfoPage /> },
                 ],
+              },
+              {
+                path: '/flashcards/:deckId/quiz',
+                element: <FlashcardQuizPage />,
+              },
+              {
+                path: '/learn/:courseId/:sectionId/lessons/:lessonId',
+                element: <LessonPage />,
               },
               { path: '/run/:exerciseId', element: <RunnerPage /> },
               { path: '/submissions/:submissionId/review', element: <ReviewPage /> },
@@ -84,6 +100,8 @@ export const router = createBrowserRouter([
                   { index: true, element: <TeacherDashboardPage /> },
                   { path: 'courses', element: <TeacherCoursesPage /> },
                   { path: 'courses/:courseId', element: <TeacherCourseDetailPage /> },
+                  { path: 'flashcards', element: <ManageFlashcardsPage /> },
+                  { path: 'flashcards/:deckId', element: <ManageFlashcardDeckDetailPage /> },
                   { path: 'exercises/new', element: <TeacherExerciseEditorPage /> },
                   { path: 'exercises/:exerciseId', element: <TeacherExerciseEditorPage /> },
                 ],
@@ -99,6 +117,8 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <AdminDashboardPage /> },
                   { path: 'courses', element: <AdminCoursesPage /> },
+                  { path: 'flashcards', element: <ManageFlashcardsPage /> },
+                  { path: 'flashcards/:deckId', element: <ManageFlashcardDeckDetailPage /> },
                   { path: 'users', element: <AdminUsersPage /> },
                 ],
               },

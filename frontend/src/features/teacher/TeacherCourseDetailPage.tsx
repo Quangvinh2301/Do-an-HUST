@@ -45,6 +45,11 @@ export function TeacherCourseDetailPage() {
           <Button variant="lavender" onClick={() => setSecOpen(true)}>
             <Plus /> Thêm giai đoạn
           </Button>
+          <Button asChild variant="outline">
+            <Link to={`/teacher/flashcards?courseId=${course.id}`}>
+              Flashcards khóa học
+            </Link>
+          </Button>
           <Button asChild>
             <Link to={`/teacher/exercises/new?courseId=${course.id}`}>
               <FilePlus2 /> Tạo bài tập

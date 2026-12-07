@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,7 +41,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 @Transactional
 public class CourseServiceImpl implements CourseService {
 
@@ -52,6 +51,39 @@ public class CourseServiceImpl implements CourseService {
     private final LessonRepository lessonRepository;
     private final LessonProgressRepository lessonProgressRepository;
     private final CourseAccessService courseAccessService;
+    private final CourseProgressCalculator courseProgressCalculator;
+
+    public CourseServiceImpl(
+            CourseRepository courseRepository,
+            UserRepository userRepository,
+            EnrollmentRepository enrollmentRepository,
+            SectionRepository sectionRepository,
+            LessonRepository lessonRepository,
+            LessonProgressRepository lessonProgressRepository,
+            CourseAccessService courseAccessService) {
+        this(courseRepository, userRepository, enrollmentRepository, sectionRepository,
+                lessonRepository, lessonProgressRepository, courseAccessService, null);
+    }
+
+    @Autowired
+    public CourseServiceImpl(
+            CourseRepository courseRepository,
+            UserRepository userRepository,
+            EnrollmentRepository enrollmentRepository,
+            SectionRepository sectionRepository,
+            LessonRepository lessonRepository,
+            LessonProgressRepository lessonProgressRepository,
+            CourseAccessService courseAccessService,
+            CourseProgressCalculator courseProgressCalculator) {
+        this.courseRepository = courseRepository;
+        this.userRepository = userRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.sectionRepository = sectionRepository;
+        this.lessonRepository = lessonRepository;
+        this.lessonProgressRepository = lessonProgressRepository;
+        this.courseAccessService = courseAccessService;
+        this.courseProgressCalculator = courseProgressCalculator;
+    }
 
     @Override
     public CourseResponse create(CreateCourseRequest request) {
@@ -151,6 +183,10 @@ public class CourseServiceImpl implements CourseService {
                 })
                 .toList();
 
+        CourseProgressCalculator.DeckStats deckStats = courseProgressCalculator != null
+                ? courseProgressCalculator.getCourseDeckStats(user != null ? user.getId() : null, courseId)
+                : new CourseProgressCalculator.DeckStats(0L, 0L, List.of());
+
         return new CourseDetailResponse(
                 course.getId(),
                 course.getTeacher().getId(),
@@ -164,6 +200,8 @@ public class CourseServiceImpl implements CourseService {
                 course.getPublishedAt(),
                 enrollmentOpt.isPresent(),
                 enrollmentOpt.map(e -> EnrollmentResponse.from(e, false)).orElse(null),
+                deckStats.completedDecks(),
+                deckStats.totalMandatoryDecks(),
                 sectionResponses
         );
     }
