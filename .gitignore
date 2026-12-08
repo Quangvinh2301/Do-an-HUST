@@ -71,3 +71,6 @@ data/processed/*
 *.mp4
 *.zip
 *.tar.gz
+
+.env
+*.env.local

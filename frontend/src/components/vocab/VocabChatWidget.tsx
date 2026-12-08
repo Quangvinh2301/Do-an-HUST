@@ -275,6 +275,14 @@ export function VocabChatWidget({
         <div
           style={{ left: panelPos.x, top: panelPos.y }}
           className="fixed z-50 flex h-[460px] max-h-[calc(100vh-24px)] w-[380px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-primary/25 bg-surface shadow-2xl"
+          onKeyDown={(e) => {
+            e.stopPropagation()
+            e.nativeEvent.stopImmediatePropagation()
+          }}
+          onKeyUp={(e) => {
+            e.stopPropagation()
+            e.nativeEvent.stopImmediatePropagation()
+          }}
         >
           <div
             onPointerDown={(e) => {
