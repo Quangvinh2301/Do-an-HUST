@@ -54,6 +54,9 @@ ENV/
 .mypy_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+*.db
+*.sqlite
+*.sqlite3
 ai/models/*
 !ai/models/.gitkeep
 
@@ -68,3 +71,6 @@ data/processed/*
 *.mp4
 *.zip
 *.tar.gz
+
+.env
+*.env.local

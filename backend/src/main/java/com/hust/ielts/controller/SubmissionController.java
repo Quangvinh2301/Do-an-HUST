@@ -1,0 +1,41 @@
+package com.hust.ielts.controller;
+
+import com.hust.ielts.common.BaseResponse;
+import com.hust.ielts.dto.response.SubmissionDetailResponse;
+import com.hust.ielts.dto.response.SubmissionSummaryResponse;
+import com.hust.ielts.service.SubmissionService;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@Validated
+@RestController
+@RequestMapping("/api/v1/submissions")
+@RequiredArgsConstructor
+public class SubmissionController {
+
+    private final SubmissionService submissionService;
+
+    @GetMapping("/me")
+    public ResponseEntity<BaseResponse<List<SubmissionSummaryResponse>>> getMySubmissions(
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(BaseResponse.ok(
+                submissionService.getMySubmissions(principal.getUsername())));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<BaseResponse<SubmissionDetailResponse>> getDetail(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(BaseResponse.ok(
+                submissionService.getSubmissionDetail(id, principal.getUsername())));
+    }
+}

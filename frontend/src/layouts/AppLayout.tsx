@@ -1,0 +1,225 @@
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import {
+  BarChart3,
+  Bell,
+  BookOpen,
+  ClipboardList,
+  Layers,
+  Menu,
+  Search,
+  UserRound,
+  X,
+} from 'lucide-react'
+import { Logo } from '@/components/Logo'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu'
+import { USE_MOCK } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { useSettingsStore } from '@/stores/settings'
+import { ThemeToggle, UserMenu } from './UserMenu'
+
+const NAV = [
+  { to: '/', label: 'Bảng điều khiển', icon: ClipboardList, end: true },
+  { to: '/courses', label: 'Khóa học IELTS', icon: BookOpen },
+  { to: '/flashcards', label: 'Flashcards', icon: Layers },
+  { to: '/history', label: 'Tiến độ & Lịch sử', icon: BarChart3 },
+  { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
+]
+
+function SideNav({
+  collapsed = false,
+  onNavigate,
+}: {
+  collapsed?: boolean
+  onNavigate?: () => void
+}) {
+  return (
+    <nav className="space-y-1.5 p-3" aria-label="Điều hướng chính">
+      {NAV.map(({ to, label, icon: Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={onNavigate}
+          title={collapsed ? label : undefined}
+          className={({ isActive }) =>
+            cn(
+              'flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-colors',
+              collapsed && 'justify-center px-2',
+              isActive
+                ? 'bg-nav-active-soft/70 font-semibold text-nav-active'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )
+          }
+        >
+          <Icon className="size-5 shrink-0" />
+          {!collapsed && <span className="truncate">{label}</span>}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+export function AppLayout() {
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const { sidebarCollapsed, toggleSidebar } = useSettingsStore()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [location.pathname])
+
+  const submitSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!query.trim()) return
+    navigate(`/courses?q=${encodeURIComponent(query.trim())}`)
+    setSearchOpen(false)
+  }
+
+  return (
+    <div className="min-h-full bg-background">
+      {/* Topbar inspired by the clean white IELTSedu header */}
+      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-surface px-4 shadow-[0_1px_8px_rgba(15,23,42,0.04)] lg:px-6">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Mở menu"
+          >
+            <Menu />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden text-muted-foreground lg:inline-flex"
+            onClick={toggleSidebar}
+            aria-label="Thu gọn/mở rộng thanh bên"
+          >
+            <Menu />
+          </Button>
+          <Logo />
+          {USE_MOCK && (
+            <Badge tone="lavender" className="hidden md:inline-flex">
+              Chế độ Demo
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          {searchOpen ? (
+            <form onSubmit={submitSearch} className="flex items-center gap-1.5">
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Tìm khóa học..."
+                className="h-9 w-40 rounded-xl border bg-muted/40 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setSearchOpen(false)}
+                aria-label="Đóng tìm kiếm"
+              >
+                <X />
+              </Button>
+            </form>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full text-muted-foreground hover:text-foreground"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Tìm kiếm khóa học"
+            >
+              <Search />
+            </Button>
+          )}
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative rounded-full text-muted-foreground hover:text-foreground"
+                aria-label="Thông báo"
+              >
+                <Bell />
+                <span className="absolute right-2 top-2 size-2 rounded-full bg-primary" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 p-4">
+              <p className="text-sm font-bold">Thông báo học tập</p>
+              <ul className="mt-3 space-y-2.5 text-xs text-muted-foreground">
+                <li className="rounded-xl bg-muted/60 p-2.5">
+                  Bài Writing Task 2 của bạn đã được AI chấm đạt{' '}
+                  <b className="text-primary">Band 7.0</b>.
+                </li>
+                <li className="rounded-xl bg-muted/60 p-2.5">
+                  Hoàn thành các bài học trong Giai đoạn 2 để mở khóa{' '}
+                  <b className="text-foreground">Final Exam</b>.
+                </li>
+              </ul>
+            </PopoverContent>
+          </Popover>
+
+          <ThemeToggle />
+          <div className="ml-1 border-l pl-2">
+            <UserMenu />
+          </div>
+        </div>
+      </header>
+
+      {/* Desktop sidebar */}
+      <aside
+        className={cn(
+          'fixed bottom-0 left-0 top-16 hidden border-r bg-surface transition-all duration-200 lg:block',
+          sidebarCollapsed ? 'w-20' : 'w-64',
+        )}
+      >
+        <SideNav collapsed={sidebarCollapsed} />
+      </aside>
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-slate-950/40" onClick={() => setMobileOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 bg-surface shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b px-4">
+              <Logo />
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Đóng menu"
+              >
+                <X />
+              </Button>
+            </div>
+            <SideNav onNavigate={() => setMobileOpen(false)} />
+          </aside>
+        </div>
+      )}
+
+      {/* Main canvas */}
+      <main
+        className={cn(
+          'px-4 py-6 transition-all duration-200 lg:px-8 lg:py-8',
+          sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64',
+        )}
+      >
+        <div className="mx-auto max-w-6xl">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,11 @@
+# --- Huấn luyện / đánh giá (chạy trên máy có GPU, Colab hoặc Kaggle) ---
+-r requirements.txt
+torch>=2.2
+datasets==2.21.0
+accelerate==0.33.0
+scikit-learn==1.5.1
+pandas==2.2.2
+matplotlib==3.9.2
+onnx==1.16.2
+pytest==8.3.2
+httpx==0.27.2
