@@ -7,6 +7,21 @@ spring:
     multipart:
       max-file-size: ${SPEAKING_MAX_FILE_SIZE:30MB}
       max-request-size: ${SPEAKING_MAX_REQUEST_SIZE:32MB}
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 
 server:
   port: ${BACKEND_PORT:8080}
@@ -38,3 +53,9 @@ app:
       url: ${ENGAGEMENT_AI_SERVICE_URL:http://127.0.0.1:8001}
       api-key: ${ENGAGEMENT_AI_API_KEY:}
       timeout-seconds: ${ENGAGEMENT_AI_TIMEOUT:15}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from-name: ${MAIL_FROM_NAME:IELTS HUST LMS}
+    frontend-url: ${FRONTEND_URL:http://localhost:5173}
+    dev-redirect-to: ${MAIL_DEV_REDIRECT_TO:}
+    deadline-reminder-enabled: ${MAIL_DEADLINE_REMINDER_ENABLED:true}
