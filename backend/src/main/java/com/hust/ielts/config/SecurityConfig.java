@@ -67,6 +67,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/v1/lessons/*/progress").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.POST, "/api/v1/exercises").hasAnyRole("TEACHER", "ADMIN")
                 .requestMatchers("/api/v1/manage/flashcard-decks/**").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers("/api/v1/manage/notifications/**").hasAnyRole("TEACHER", "ADMIN")
                 .anyRequest().authenticated()
         )
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

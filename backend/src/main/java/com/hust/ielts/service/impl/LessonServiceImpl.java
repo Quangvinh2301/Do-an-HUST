@@ -20,6 +20,7 @@ import com.hust.ielts.repository.LessonRepository;
 import com.hust.ielts.repository.SectionRepository;
 import com.hust.ielts.service.CourseAccessService;
 import com.hust.ielts.service.LessonService;
+import com.hust.ielts.service.notification.NotificationTriggerService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -43,6 +44,7 @@ public class LessonServiceImpl implements LessonService {
     private final CourseAccessService courseAccessService;
     private final ExerciseSummarySupport exerciseSummarySupport;
     private final CourseProgressCalculator courseProgressCalculator;
+    private final NotificationTriggerService notificationTriggerService;
 
     public LessonServiceImpl(
             LessonRepository lessonRepository,
@@ -53,7 +55,20 @@ public class LessonServiceImpl implements LessonService {
             CourseAccessService courseAccessService,
             ExerciseSummarySupport exerciseSummarySupport) {
         this(lessonRepository, sectionRepository, lessonProgressRepository, enrollmentRepository,
-                exerciseRepository, courseAccessService, exerciseSummarySupport, null);
+                exerciseRepository, courseAccessService, exerciseSummarySupport, null, null);
+    }
+
+    public LessonServiceImpl(
+            LessonRepository lessonRepository,
+            SectionRepository sectionRepository,
+            LessonProgressRepository lessonProgressRepository,
+            EnrollmentRepository enrollmentRepository,
+            ExerciseRepository exerciseRepository,
+            CourseAccessService courseAccessService,
+            ExerciseSummarySupport exerciseSummarySupport,
+            CourseProgressCalculator courseProgressCalculator) {
+        this(lessonRepository, sectionRepository, lessonProgressRepository, enrollmentRepository,
+                exerciseRepository, courseAccessService, exerciseSummarySupport, courseProgressCalculator, null);
     }
 
     @Autowired
@@ -65,7 +80,8 @@ public class LessonServiceImpl implements LessonService {
             ExerciseRepository exerciseRepository,
             CourseAccessService courseAccessService,
             ExerciseSummarySupport exerciseSummarySupport,
-            CourseProgressCalculator courseProgressCalculator) {
+            CourseProgressCalculator courseProgressCalculator,
+            NotificationTriggerService notificationTriggerService) {
         this.lessonRepository = lessonRepository;
         this.sectionRepository = sectionRepository;
         this.lessonProgressRepository = lessonProgressRepository;
@@ -74,6 +90,7 @@ public class LessonServiceImpl implements LessonService {
         this.courseAccessService = courseAccessService;
         this.exerciseSummarySupport = exerciseSummarySupport;
         this.courseProgressCalculator = courseProgressCalculator;
+        this.notificationTriggerService = notificationTriggerService;
     }
 
     @Override
@@ -176,6 +193,16 @@ public class LessonServiceImpl implements LessonService {
             }
             enrollment.setProgressPercentage(courseProgress);
             enrollmentRepository.save(enrollment);
+        }
+
+        if (notificationTriggerService != null && request.getStatus() == LessonProgressStatus.COMPLETED) {
+            long totalLessons = lessonRepository.countBySectionCourseId(courseId);
+            long completedLessons = lessonProgressRepository.countByUserIdAndLessonSectionCourseIdAndStatus(
+                    student.getId(), courseId, LessonProgressStatus.COMPLETED);
+            if (totalLessons > 0 && completedLessons >= totalLessons) {
+                notificationTriggerService.notifyFinalExamUnlocked(
+                        student, lesson.getSection().getCourse(), lesson.getSection().getId());
+            }
         }
 
         return LessonProgressResponse.from(saved, courseProgress);

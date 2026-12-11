@@ -30,6 +30,7 @@ import com.hust.ielts.service.ObjectiveSubmissionService;
 import com.hust.ielts.service.grading.BandConverter;
 import com.hust.ielts.service.grading.ObjectiveAnswerEvaluator;
 import com.hust.ielts.service.grading.ObjectiveAnswerEvaluator.Evaluation;
+import com.hust.ielts.service.notification.NotificationTriggerService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -42,13 +43,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionService {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
@@ -63,6 +63,45 @@ public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionServic
     private final FinalExamService finalExamService;
     private final ObjectiveAnswerEvaluator evaluator;
     private final BandConverter bandConverter;
+    private final NotificationTriggerService notificationTriggerService;
+
+    public ObjectiveSubmissionServiceImpl(
+            ExerciseRepository exerciseRepository,
+            QuestionRepository questionRepository,
+            QuestionOptionRepository questionOptionRepository,
+            UserSubmissionRepository userSubmissionRepository,
+            QuestionAnswerRepository questionAnswerRepository,
+            CourseAccessService courseAccessService,
+            FinalExamService finalExamService,
+            ObjectiveAnswerEvaluator evaluator,
+            BandConverter bandConverter) {
+        this(exerciseRepository, questionRepository, questionOptionRepository, userSubmissionRepository,
+                questionAnswerRepository, courseAccessService, finalExamService, evaluator, bandConverter, null);
+    }
+
+    @Autowired
+    public ObjectiveSubmissionServiceImpl(
+            ExerciseRepository exerciseRepository,
+            QuestionRepository questionRepository,
+            QuestionOptionRepository questionOptionRepository,
+            UserSubmissionRepository userSubmissionRepository,
+            QuestionAnswerRepository questionAnswerRepository,
+            CourseAccessService courseAccessService,
+            FinalExamService finalExamService,
+            ObjectiveAnswerEvaluator evaluator,
+            BandConverter bandConverter,
+            NotificationTriggerService notificationTriggerService) {
+        this.exerciseRepository = exerciseRepository;
+        this.questionRepository = questionRepository;
+        this.questionOptionRepository = questionOptionRepository;
+        this.userSubmissionRepository = userSubmissionRepository;
+        this.questionAnswerRepository = questionAnswerRepository;
+        this.courseAccessService = courseAccessService;
+        this.finalExamService = finalExamService;
+        this.evaluator = evaluator;
+        this.bandConverter = bandConverter;
+        this.notificationTriggerService = notificationTriggerService;
+    }
 
     @Override
     @Transactional
@@ -199,6 +238,15 @@ public class ObjectiveSubmissionServiceImpl implements ObjectiveSubmissionServic
                     finalExamSession, savedSubmission, percentage, bandScore);
         } else if (exercise.getPassingScore() != null) {
             passed = totalScore.compareTo(exercise.getPassingScore()) >= 0;
+        }
+
+        if (notificationTriggerService != null) {
+            if (finalExamSession != null) {
+                notificationTriggerService.notifyFinalExamResult(
+                        student, savedSubmission, bandScore, Boolean.TRUE.equals(passed));
+            } else {
+                notificationTriggerService.notifySubmissionGraded(student, savedSubmission, bandScore, null);
+            }
         }
 
         List<QuestionTypeStat> stats = statCounters.entrySet().stream()

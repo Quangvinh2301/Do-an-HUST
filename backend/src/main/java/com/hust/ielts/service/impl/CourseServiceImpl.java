@@ -24,6 +24,7 @@ import com.hust.ielts.repository.SectionRepository;
 import com.hust.ielts.repository.UserRepository;
 import com.hust.ielts.service.CourseAccessService;
 import com.hust.ielts.service.CourseService;
+import com.hust.ielts.service.notification.NotificationTriggerService;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -52,6 +53,7 @@ public class CourseServiceImpl implements CourseService {
     private final LessonProgressRepository lessonProgressRepository;
     private final CourseAccessService courseAccessService;
     private final CourseProgressCalculator courseProgressCalculator;
+    private final NotificationTriggerService notificationTriggerService;
 
     public CourseServiceImpl(
             CourseRepository courseRepository,
@@ -62,7 +64,20 @@ public class CourseServiceImpl implements CourseService {
             LessonProgressRepository lessonProgressRepository,
             CourseAccessService courseAccessService) {
         this(courseRepository, userRepository, enrollmentRepository, sectionRepository,
-                lessonRepository, lessonProgressRepository, courseAccessService, null);
+                lessonRepository, lessonProgressRepository, courseAccessService, null, null);
+    }
+
+    public CourseServiceImpl(
+            CourseRepository courseRepository,
+            UserRepository userRepository,
+            EnrollmentRepository enrollmentRepository,
+            SectionRepository sectionRepository,
+            LessonRepository lessonRepository,
+            LessonProgressRepository lessonProgressRepository,
+            CourseAccessService courseAccessService,
+            CourseProgressCalculator courseProgressCalculator) {
+        this(courseRepository, userRepository, enrollmentRepository, sectionRepository,
+                lessonRepository, lessonProgressRepository, courseAccessService, courseProgressCalculator, null);
     }
 
     @Autowired
@@ -74,7 +89,8 @@ public class CourseServiceImpl implements CourseService {
             LessonRepository lessonRepository,
             LessonProgressRepository lessonProgressRepository,
             CourseAccessService courseAccessService,
-            CourseProgressCalculator courseProgressCalculator) {
+            CourseProgressCalculator courseProgressCalculator,
+            NotificationTriggerService notificationTriggerService) {
         this.courseRepository = courseRepository;
         this.userRepository = userRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -83,6 +99,7 @@ public class CourseServiceImpl implements CourseService {
         this.lessonProgressRepository = lessonProgressRepository;
         this.courseAccessService = courseAccessService;
         this.courseProgressCalculator = courseProgressCalculator;
+        this.notificationTriggerService = notificationTriggerService;
     }
 
     @Override
@@ -225,7 +242,11 @@ public class CourseServiceImpl implements CourseService {
         enrollment.setEnrollmentDate(LocalDateTime.now());
 
         try {
-            return EnrollmentResponse.from(enrollmentRepository.saveAndFlush(enrollment), true);
+            Enrollment saved = enrollmentRepository.saveAndFlush(enrollment);
+            if (notificationTriggerService != null) {
+                notificationTriggerService.notifyCourseEnrolled(student, course);
+            }
+            return EnrollmentResponse.from(saved, true);
         } catch (DataIntegrityViolationException ex) {
             return enrollmentRepository.findByUserIdAndCourseId(student.getId(), courseId)
                     .map(e -> EnrollmentResponse.from(e, false))

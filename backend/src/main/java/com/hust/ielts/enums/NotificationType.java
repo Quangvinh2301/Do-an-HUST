@@ -1,0 +1,11 @@
+package com.hust.ielts.enums;
+
+public enum NotificationType {
+    COURSE_ENROLLED,
+    SUBMISSION_GRADED,
+    FINAL_EXAM_UNLOCKED,
+    FINAL_EXAM_RESULT,
+    DEADLINE_REMINDER,
+    TEACHER_ANNOUNCEMENT,
+    SYSTEM_ANNOUNCEMENT
+}

@@ -19,18 +19,18 @@ import com.hust.ielts.repository.QuestionRepository;
 import com.hust.ielts.repository.UserSubmissionRepository;
 import com.hust.ielts.service.CourseAccessService;
 import com.hust.ielts.service.FinalExamService;
+import com.hust.ielts.service.notification.NotificationTriggerService;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
-@RequiredArgsConstructor
 public class AiSubmissionSupport {
 
     private static final BigDecimal MAX_IELTS_BAND = BigDecimal.valueOf(9.0);
@@ -42,6 +42,39 @@ public class AiSubmissionSupport {
     private final CourseAccessService courseAccessService;
     private final FinalExamService finalExamService;
     private final TransactionTemplate transactionTemplate;
+    private final NotificationTriggerService notificationTriggerService;
+
+    public AiSubmissionSupport(
+            ExerciseRepository exerciseRepository,
+            QuestionRepository questionRepository,
+            UserSubmissionRepository userSubmissionRepository,
+            QuestionAnswerRepository questionAnswerRepository,
+            CourseAccessService courseAccessService,
+            FinalExamService finalExamService,
+            TransactionTemplate transactionTemplate) {
+        this(exerciseRepository, questionRepository, userSubmissionRepository, questionAnswerRepository,
+                courseAccessService, finalExamService, transactionTemplate, null);
+    }
+
+    @Autowired
+    public AiSubmissionSupport(
+            ExerciseRepository exerciseRepository,
+            QuestionRepository questionRepository,
+            UserSubmissionRepository userSubmissionRepository,
+            QuestionAnswerRepository questionAnswerRepository,
+            CourseAccessService courseAccessService,
+            FinalExamService finalExamService,
+            TransactionTemplate transactionTemplate,
+            NotificationTriggerService notificationTriggerService) {
+        this.exerciseRepository = exerciseRepository;
+        this.questionRepository = questionRepository;
+        this.userSubmissionRepository = userSubmissionRepository;
+        this.questionAnswerRepository = questionAnswerRepository;
+        this.courseAccessService = courseAccessService;
+        this.finalExamService = finalExamService;
+        this.transactionTemplate = transactionTemplate;
+        this.notificationTriggerService = notificationTriggerService;
+    }
 
     public PendingAiAttempt startAttempt(UUID exerciseId, String email, SkillType expectedSkill) {
         return transactionTemplate.execute(status -> {
@@ -145,6 +178,16 @@ public class AiSubmissionSupport {
                         session, savedSubmission, overallBand, overallBand);
             } else if (submission.getExercise().getPassingScore() != null) {
                 passed = overallBand.compareTo(submission.getExercise().getPassingScore()) >= 0;
+            }
+
+            if (notificationTriggerService != null) {
+                if (pending.finalExamSessionId() != null) {
+                    notificationTriggerService.notifyFinalExamResult(
+                            savedSubmission.getUser(), savedSubmission, overallBand, Boolean.TRUE.equals(passed));
+                } else {
+                    notificationTriggerService.notifySubmissionGraded(
+                            savedSubmission.getUser(), savedSubmission, overallBand, summary);
+                }
             }
 
             return new FinalizedAiAttempt(savedSubmission.getId(), passed, now);
