@@ -50,6 +50,11 @@ export function TeacherCourseDetailPage() {
               Flashcards khóa học
             </Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link to={`/teacher/notifications?courseId=${course.id}`}>
+              Gửi thông báo lớp
+            </Link>
+          </Button>
           <Button asChild>
             <Link to={`/teacher/exercises/new?courseId=${course.id}`}>
               <FilePlus2 /> Tạo bài tập

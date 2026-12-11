@@ -14,6 +14,8 @@ import type {
   Role,
   SaveFlashcardDeckPayload,
   SaveFlashcardPayload,
+  SendNotificationPayload,
+  UpdateNotificationPreferencesPayload,
 } from './types'
 
 export const queryKeys = {
@@ -38,6 +40,12 @@ export const queryKeys = {
   flashcardQuiz: (deckId?: string) => ['flashcard-quiz', deckId] as const,
   manageFlashcards: (params?: { scope?: DeckScope; courseId?: string }) =>
     ['manage-flashcards', params] as const,
+  notifications: (unreadOnly?: boolean) => ['notifications', unreadOnly] as const,
+  unreadNotifications: ['notifications-unread-count'] as const,
+  notificationPreferences: ['notification-preferences'] as const,
+  sentNotifications: ['sent-notifications'] as const,
+  manageCourseStudents: (courseId?: string) => ['manage-course-students', courseId] as const,
+  manageAllStudents: ['manage-all-students'] as const,
 }
 
 export function useCourses(params?: { difficultyLevel?: DifficultyLevel; keyword?: string }) {
@@ -496,6 +504,119 @@ export function useDeleteManageCard(deckId: string) {
       qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
       qc.invalidateQueries({ queryKey: ['manage-flashcards'] })
       qc.invalidateQueries({ queryKey: queryKeys.flashcardTopics })
+    },
+  })
+}
+
+export function useNotifications(unreadOnly?: boolean) {
+  return useQuery({
+    queryKey: queryKeys.notifications(unreadOnly),
+    queryFn: () => api.listNotifications({ unreadOnly }),
+    refetchInterval: 30_000,
+  })
+}
+
+export function useUnreadNotificationCount(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.unreadNotifications,
+    queryFn: () => api.getUnreadNotificationCount(),
+    enabled,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useMarkNotificationRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.markNotificationRead(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notifications'] })
+      qc.invalidateQueries({ queryKey: queryKeys.unreadNotifications })
+    },
+  })
+}
+
+export function useMarkAllNotificationsRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.markAllNotificationsRead(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notifications'] })
+      qc.invalidateQueries({ queryKey: queryKeys.unreadNotifications })
+    },
+  })
+}
+
+export function useDeleteNotification() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.deleteNotification(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['notifications'] })
+      qc.invalidateQueries({ queryKey: queryKeys.unreadNotifications })
+    },
+  })
+}
+
+export function useNotificationPreferences() {
+  return useQuery({
+    queryKey: queryKeys.notificationPreferences,
+    queryFn: () => api.getNotificationPreferences(),
+  })
+}
+
+export function useUpdateNotificationPreferences() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: UpdateNotificationPreferencesPayload) =>
+      api.updateNotificationPreferences(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notificationPreferences })
+    },
+  })
+}
+
+export function useSentNotifications() {
+  return useQuery({
+    queryKey: queryKeys.sentNotifications,
+    queryFn: () => api.listSentNotifications(),
+  })
+}
+
+export function useManageCourseStudents(courseId?: string) {
+  return useQuery({
+    queryKey: queryKeys.manageCourseStudents(courseId),
+    queryFn: () => api.listManageCourseStudents(courseId!),
+    enabled: Boolean(courseId),
+  })
+}
+
+export function useManageAllStudents(enabled = false) {
+  return useQuery({
+    queryKey: queryKeys.manageAllStudents,
+    queryFn: () => api.listManageAllStudents(),
+    enabled,
+  })
+}
+
+export function useSendNotification() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: SendNotificationPayload) => api.sendNotification(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.sentNotifications })
+      qc.invalidateQueries({ queryKey: ['notifications'] })
+      qc.invalidateQueries({ queryKey: queryKeys.unreadNotifications })
+    },
+  })
+}
+
+export function useRetryNotificationEmail() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (notificationId: string) => api.retryNotificationEmail(notificationId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.sentNotifications })
     },
   })
 }

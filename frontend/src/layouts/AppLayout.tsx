@@ -14,7 +14,7 @@ import {
 import { Logo } from '@/components/Logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { USE_MOCK } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useSettingsStore } from '@/stores/settings'
@@ -25,6 +25,7 @@ const NAV = [
   { to: '/courses', label: 'Khóa học IELTS', icon: BookOpen },
   { to: '/flashcards', label: 'Flashcards', icon: Layers },
   { to: '/history', label: 'Tiến độ & Lịch sử', icon: BarChart3 },
+  { to: '/notifications', label: 'Thông báo & Gmail', icon: Bell },
   { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
 ]
 
@@ -144,32 +145,7 @@ export function AppLayout() {
             </Button>
           )}
 
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative rounded-full text-muted-foreground hover:text-foreground"
-                aria-label="Thông báo"
-              >
-                <Bell />
-                <span className="absolute right-2 top-2 size-2 rounded-full bg-primary" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 p-4">
-              <p className="text-sm font-bold">Thông báo học tập</p>
-              <ul className="mt-3 space-y-2.5 text-xs text-muted-foreground">
-                <li className="rounded-xl bg-muted/60 p-2.5">
-                  Bài Writing Task 2 của bạn đã được AI chấm đạt{' '}
-                  <b className="text-primary">Band 7.0</b>.
-                </li>
-                <li className="rounded-xl bg-muted/60 p-2.5">
-                  Hoàn thành các bài học trong Giai đoạn 2 để mở khóa{' '}
-                  <b className="text-foreground">Final Exam</b>.
-                </li>
-              </ul>
-            </PopoverContent>
-          </Popover>
+          <NotificationBell viewAllTo="/notifications" />
 
           <ThemeToggle />
           <div className="ml-1 border-l pl-2">

@@ -610,3 +610,80 @@ export interface SaveFlashcardPayload {
   exampleSentence?: string | null
   ordering?: number
 }
+
+export type NotificationType =
+  | 'COURSE_ENROLLED'
+  | 'SUBMISSION_GRADED'
+  | 'FINAL_EXAM_UNLOCKED'
+  | 'FINAL_EXAM_RESULT'
+  | 'DEADLINE_REMINDER'
+  | 'TEACHER_ANNOUNCEMENT'
+  | 'SYSTEM_ANNOUNCEMENT'
+
+export type EmailStatus = 'NONE' | 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED'
+
+export type NotificationTargetScope =
+  | 'COURSE_STUDENTS'
+  | 'SPECIFIC_USERS'
+  | 'ALL_STUDENTS'
+
+export interface NotificationItem {
+  id: string
+  type: NotificationType
+  title: string
+  message: string
+  actionUrl: string | null
+  courseId: string | null
+  courseTitle: string | null
+  senderName: string
+  recipientName: string | null
+  recipientEmail: string | null
+  read: boolean
+  readAt: string | null
+  emailRequested: boolean
+  emailStatus: EmailStatus
+  emailSentAt: string | null
+  emailError: string | null
+  createdAt: string
+}
+
+export interface NotificationPreferences {
+  emailEnabled: boolean
+  emailOnGraded: boolean
+  emailOnAnnouncement: boolean
+  emailOnDeadline: boolean
+  emailOnEnrollment: boolean
+  mailServiceEnabled: boolean
+}
+
+export interface UpdateNotificationPreferencesPayload {
+  emailEnabled?: boolean
+  emailOnGraded?: boolean
+  emailOnAnnouncement?: boolean
+  emailOnDeadline?: boolean
+  emailOnEnrollment?: boolean
+}
+
+export interface SendNotificationPayload {
+  targetScope: NotificationTargetScope
+  courseId?: string | null
+  recipientIds?: string[]
+  title: string
+  message: string
+  actionUrl?: string | null
+  sendEmail: boolean
+}
+
+export interface SendNotificationResult {
+  recipientCount: number
+  emailsQueued: number
+  emailsSkipped: number
+  notifications: NotificationItem[]
+}
+
+export interface CourseStudentOption {
+  userId: string
+  fullName: string
+  email: string
+  progressPercentage: number | null
+}

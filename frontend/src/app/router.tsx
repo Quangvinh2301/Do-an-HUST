@@ -20,6 +20,8 @@ import { FinalTestPage } from '@/features/learning/FinalTestPage'
 import { LessonPage } from '@/features/learning/LessonPage'
 import { OverviewPage } from '@/features/learning/OverviewPage'
 import { SyllabusPage } from '@/features/learning/SyllabusPage'
+import { ManageNotificationsPage } from '@/features/notifications/ManageNotificationsPage'
+import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { NotFoundPage } from '@/features/NotFoundPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { RouteError } from '@/features/RouteError'
@@ -61,6 +63,7 @@ export const router = createBrowserRouter([
                   { path: '/flashcards', element: <FlashcardHubPage /> },
                   { path: '/flashcards/:deckId', element: <FlashcardStudyPage /> },
                   { path: '/history', element: <HistoryPage /> },
+                  { path: '/notifications', element: <NotificationsPage /> },
                   { path: '/profile', element: <ProfilePage /> },
                   { path: '/submissions/:submissionId', element: <ResultPage /> },
                 ],
@@ -102,6 +105,7 @@ export const router = createBrowserRouter([
                   { path: 'courses/:courseId', element: <TeacherCourseDetailPage /> },
                   { path: 'flashcards', element: <ManageFlashcardsPage /> },
                   { path: 'flashcards/:deckId', element: <ManageFlashcardDeckDetailPage /> },
+                  { path: 'notifications', element: <ManageNotificationsPage /> },
                   { path: 'exercises/new', element: <TeacherExerciseEditorPage /> },
                   { path: 'exercises/:exerciseId', element: <TeacherExerciseEditorPage /> },
                 ],
@@ -119,6 +123,7 @@ export const router = createBrowserRouter([
                   { path: 'courses', element: <AdminCoursesPage /> },
                   { path: 'flashcards', element: <ManageFlashcardsPage /> },
                   { path: 'flashcards/:deckId', element: <ManageFlashcardDeckDetailPage /> },
+                  { path: 'notifications', element: <ManageNotificationsPage /> },
                   { path: 'users', element: <AdminUsersPage /> },
                 ],
               },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
+  Bell,
   BookOpen,
   FilePlus2,
   Layers,
@@ -13,6 +14,7 @@ import {
 import { Logo } from '@/components/Logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { cn } from '@/lib/utils'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
@@ -27,6 +29,7 @@ const TEACHER_NAV: RoleNavItem[] = [
   { to: '/teacher', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/teacher/courses', label: 'Quản lý khóa học', icon: BookOpen },
   { to: '/teacher/flashcards', label: 'Quản lý Flashcards', icon: Layers },
+  { to: '/teacher/notifications', label: 'Thông báo & Gmail', icon: Bell },
   { to: '/teacher/exercises/new', label: 'Soạn bài tập mới', icon: FilePlus2 },
 ]
 
@@ -34,6 +37,7 @@ const ADMIN_NAV: RoleNavItem[] = [
   { to: '/admin', label: 'Tổng quan hệ thống', icon: LayoutDashboard, end: true },
   { to: '/admin/courses', label: 'Quản lý khóa học', icon: BookOpen },
   { to: '/admin/flashcards', label: 'Quản lý Flashcards', icon: Layers },
+  { to: '/admin/notifications', label: 'Thông báo & Gmail', icon: Bell },
   { to: '/admin/users', label: 'Giảng viên & Học viên', icon: Users },
 ]
 
@@ -99,6 +103,9 @@ export function RoleShellLayout({
           </Badge>
         </div>
         <div className="flex items-center gap-2.5">
+          <NotificationBell
+            viewAllTo={homeTo === '/admin' ? '/admin/notifications' : '/teacher/notifications'}
+          />
           <ThemeToggle />
           <UserMenu />
         </div>

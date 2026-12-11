@@ -1,6 +1,9 @@
 import axios from 'axios'
 import { DEMO_ACCOUNTS, mockDb } from '@/mocks/mockDb'
+import { mockDb } from '@/mocks/mockDb'
+import { DEMO_ACCOUNTS } from '@/mocks/mockDb'
 import { mockFlashcards } from '@/mocks/mockFlashcards'
+import { mockNotifications } from '@/mocks/mockNotifications'
 import { useAuthStore } from '@/stores/auth'
 import {
   adaptCourse,
@@ -20,6 +23,7 @@ import type {
   Answers,
   Course,
   CourseDetail,
+  CourseStudentOption,
   CreateCoursePayload,
   CreateExercisePayload,
   CreateLessonPayload,
@@ -42,15 +46,20 @@ import type {
   LessonProgress,
   LessonProgressStatus,
   MyCourse,
+  NotificationItem,
+  NotificationPreferences,
   Role,
   SaveFlashcardDeckPayload,
   SaveFlashcardPayload,
+  SendNotificationPayload,
+  SendNotificationResult,
   SessionEngagementPayload,
   SessionFeedbackPayload,
   SessionFeedbackResult,
   StudySession,
   SubmissionDetail,
   SubmissionSummary,
+  UpdateNotificationPreferencesPayload,
   User,
 } from './types'
 
@@ -748,5 +757,140 @@ export const api = {
       return
     }
     await http.delete(`/manage/flashcard-decks/${deckId}/cards/${cardId}`)
+  },
+
+  // Notifications & Gmail endpoints
+  async listNotifications(params?: {
+    unreadOnly?: boolean
+    page?: number
+    size?: number
+  }): Promise<NotificationItem[]> {
+    if (USE_MOCK) {
+      await sleep(100)
+      return mockNotifications.listMine(params?.unreadOnly)
+    }
+    return unwrap<NotificationItem[]>(
+      await http.get('/notifications', {
+        params: {
+          unreadOnly: params?.unreadOnly || undefined,
+          page: params?.page ?? 0,
+          size: params?.size ?? 30,
+        },
+      }),
+    )
+  },
+
+  async getUnreadNotificationCount(): Promise<number> {
+    if (USE_MOCK) {
+      return mockNotifications.unreadCount()
+    }
+    const res = unwrap<{ unreadCount: number }>(
+      await http.get('/notifications/unread-count'),
+    )
+    return res.unreadCount
+  },
+
+  async markNotificationRead(id: string): Promise<NotificationItem> {
+    if (USE_MOCK) {
+      return mockNotifications.markRead(id)
+    }
+    return unwrap<NotificationItem>(await http.patch(`/notifications/${id}/read`))
+  },
+
+  async markAllNotificationsRead(): Promise<number> {
+    if (USE_MOCK) {
+      return mockNotifications.markAllRead()
+    }
+    const res = unwrap<{ unreadCount: number }>(
+      await http.patch('/notifications/read-all'),
+    )
+    return res.unreadCount
+  },
+
+  async deleteNotification(id: string): Promise<void> {
+    if (USE_MOCK) {
+      mockNotifications.deleteMine(id)
+      return
+    }
+    await http.delete(`/notifications/${id}`)
+  },
+
+  async getNotificationPreferences(): Promise<NotificationPreferences> {
+    if (USE_MOCK) {
+      await sleep(100)
+      return mockNotifications.getPreferences()
+    }
+    return unwrap<NotificationPreferences>(
+      await http.get('/notifications/preferences'),
+    )
+  },
+
+  async updateNotificationPreferences(
+    payload: UpdateNotificationPreferencesPayload,
+  ): Promise<NotificationPreferences> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockNotifications.updatePreferences(payload)
+    }
+    return unwrap<NotificationPreferences>(
+      await http.put('/notifications/preferences', payload),
+    )
+  },
+
+  async listSentNotifications(params?: {
+    page?: number
+    size?: number
+  }): Promise<NotificationItem[]> {
+    if (USE_MOCK) {
+      await sleep(120)
+      return mockNotifications.listSent()
+    }
+    return unwrap<NotificationItem[]>(
+      await http.get('/manage/notifications/sent', {
+        params: { page: params?.page ?? 0, size: params?.size ?? 40 },
+      }),
+    )
+  },
+
+  async listManageCourseStudents(courseId: string): Promise<CourseStudentOption[]> {
+    if (USE_MOCK) {
+      await sleep(100)
+      return mockNotifications.listStudents()
+    }
+    return unwrap<CourseStudentOption[]>(
+      await http.get(`/manage/notifications/courses/${courseId}/students`),
+    )
+  },
+
+  async listManageAllStudents(): Promise<CourseStudentOption[]> {
+    if (USE_MOCK) {
+      await sleep(100)
+      return mockNotifications.listStudents()
+    }
+    return unwrap<CourseStudentOption[]>(
+      await http.get('/manage/notifications/students'),
+    )
+  },
+
+  async sendNotification(
+    payload: SendNotificationPayload,
+  ): Promise<SendNotificationResult> {
+    if (USE_MOCK) {
+      await sleep(180)
+      return mockNotifications.sendManual(payload)
+    }
+    return unwrap<SendNotificationResult>(
+      await http.post('/manage/notifications/send', payload),
+    )
+  },
+
+  async retryNotificationEmail(notificationId: string): Promise<NotificationItem> {
+    if (USE_MOCK) {
+      await sleep(160)
+      return mockNotifications.retryEmail(notificationId)
+    }
+    return unwrap<NotificationItem>(
+      await http.post(`/manage/notifications/${notificationId}/retry-email`),
+    )
   },
 }
