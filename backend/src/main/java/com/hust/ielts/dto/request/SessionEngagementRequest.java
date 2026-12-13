@@ -1,6 +1,7 @@
 package com.hust.ielts.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
@@ -37,6 +38,7 @@ public class SessionEngagementRequest {
     @Min(0)
     private Integer distractionCount;
 
+    @JsonProperty("eFaceScore")
     @DecimalMin("0.0000")
     @DecimalMax("1.0000")
     @Digits(integer = 1, fraction = 4)

@@ -44,13 +44,14 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     @Override
     public SpeakingSubmissionResultResponse submit(
             UUID exerciseId, String email, MultipartFile audio, Integer timeSpentSeconds) {
-        validateAudioFile(audio);
+        String safeExt = validateAudioFile(audio);
 
         PendingAiAttempt pending = aiSubmissionSupport.startAttempt(exerciseId, email, SkillType.SPEAKING);
-        Path savedAudioPath = storeAudioFile(pending.submissionId(), audio);
 
+        Path savedAudioPath;
         SpeakingAssessment assessment;
         try {
+            savedAudioPath = storeAudioFile(pending.submissionId(), audio, safeExt);
             assessment = speakingGradingService.assess(
                     savedAudioPath, audio.getOriginalFilename(), pending.promptText());
         } catch (RuntimeException ex) {
@@ -66,15 +67,25 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         if (assessment.asr().wordsPerMinute() != null) {
             meta.put("words_per_minute", assessment.asr().wordsPerMinute());
         }
+        if (timeSpentSeconds != null && timeSpentSeconds >= 0) {
+            meta.put("time_spent_seconds", timeSpentSeconds);
+        }
 
-        FinalizedAiAttempt finalized = aiSubmissionSupport.completeAttempt(
-                pending,
-                assessment.grading().getOverallBand(),
-                assessment.grading().getSummary(),
-                assessment.asr().transcript(),
-                savedAudioPath.toUri().toString(),
-                meta
-        );
+        // Do not store or expose raw server local file:/// paths in media_url.
+        FinalizedAiAttempt finalized;
+        try {
+            finalized = aiSubmissionSupport.completeAttempt(
+                    pending,
+                    assessment.grading().getOverallBand(),
+                    assessment.grading().getSummary(),
+                    assessment.asr().transcript(),
+                    null,
+                    meta
+            );
+        } catch (RuntimeException ex) {
+            aiSubmissionSupport.markFailed(pending.submissionId(), ex.getMessage());
+            throw ex;
+        }
 
         return new SpeakingSubmissionResultResponse(
                 finalized.submissionId(),
@@ -93,7 +104,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         );
     }
 
-    private void validateAudioFile(MultipartFile audio) {
+    private String validateAudioFile(MultipartFile audio) {
         if (audio == null || audio.isEmpty()) {
             throw new BadRequestException("AUDIO_REQUIRED", "Speaking audio file is required");
         }
@@ -105,23 +116,27 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         String ext = filename.contains(".")
                 ? filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT)
                 : "";
-        boolean validContentType = contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("audio/");
         boolean validExt = ALLOWED_EXTENSIONS.contains(ext);
-        if (!validContentType && !validExt) {
+        String lowerCt = contentType != null ? contentType.toLowerCase(Locale.ROOT) : "";
+        boolean validContentType = lowerCt.isEmpty()
+                || lowerCt.startsWith("audio/")
+                || lowerCt.equals("video/webm")
+                || lowerCt.equals("application/octet-stream");
+        if (!validExt || !validContentType) {
             throw new BadRequestException("UNSUPPORTED_AUDIO_FORMAT",
                     "Unsupported audio format; allowed: " + ALLOWED_EXTENSIONS);
         }
+        return ext;
     }
 
-    private Path storeAudioFile(UUID submissionId, MultipartFile audio) {
-        String original = audio.getOriginalFilename() != null ? audio.getOriginalFilename() : "recording.wav";
-        String ext = original.contains(".")
-                ? original.substring(original.lastIndexOf('.')).replaceAll("[^a-zA-Z0-9.]", "")
-                : ".wav";
+    private Path storeAudioFile(UUID submissionId, MultipartFile audio, String safeExt) {
         try {
             Path dir = Paths.get(audioDir).toAbsolutePath().normalize();
             Files.createDirectories(dir);
-            Path target = dir.resolve(submissionId + ext);
+            Path target = dir.resolve(submissionId + "." + safeExt).normalize();
+            if (!target.startsWith(dir)) {
+                throw new BadRequestException("INVALID_AUDIO_PATH", "Invalid audio storage path");
+            }
             try (InputStream in = audio.getInputStream()) {
                 Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
             }

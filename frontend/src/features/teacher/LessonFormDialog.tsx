@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -31,7 +32,7 @@ export function LessonFormDialog({
   onOpenChange: (o: boolean) => void
 }) {
   const createLesson = useCreateLesson(courseId)
-  const { register, handleSubmit, reset } = useForm<FormValues>({
+  const { register, handleSubmit, reset, setValue } = useForm<FormValues>({
     defaultValues: {
       title: '',
       lessonType: 'VIDEO',
@@ -40,6 +41,12 @@ export function LessonFormDialog({
       ordering: nextOrdering,
     },
   })
+
+  useEffect(() => {
+    if (open) {
+      setValue('ordering', nextOrdering)
+    }
+  }, [open, nextOrdering, setValue])
 
   const onSubmit = (values: FormValues) => {
     if (!sectionId) return

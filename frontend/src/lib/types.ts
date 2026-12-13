@@ -285,6 +285,7 @@ export interface AnswerDetail {
   questionType: QuestionType
   answerText: string | null
   selectedOptions: string[]
+  selectedOptionTexts?: string[]
   mediaUrl: string | null
   correct: boolean | null
   pointsEarned: number | null
@@ -564,6 +565,7 @@ export interface FlashcardQuiz {
   deckId: string
   deckTitle: string
   passThreshold: number
+  quizToken?: string
   questions: FlashcardQuizQuestion[]
 }
 
@@ -643,4 +645,165 @@ export interface VocabSummary {
   idiomCount: number
   wordCount: number
   items: VocabLookupItem[]
+}
+
+export interface UpdateProfilePayload {
+  fullName: string
+  avatarUrl?: string | null
+  phone?: string | null
+  targetBand?: number | null
+  currentLevel?: DifficultyLevel | null
+  qualification?: string | null
+  bio?: string | null
+}
+
+export interface UpdateCoursePayload {
+  title: string
+  description?: string
+  difficultyLevel?: DifficultyLevel
+  estimatedDuration?: number
+  passThreshold?: number
+  active?: boolean
+}
+
+export interface ExerciseManageDetail {
+  id: string
+  courseId: string
+  lessonId: string | null
+  title: string
+  instruction: string | null
+  exerciseType: ExerciseType
+  skillType: SkillType
+  audioUrl: string | null
+  timeLimit: number | null
+  maxAttempts: number | null
+  passingScore: number | null
+  mandatory: boolean
+  ordering: number
+  questionGroups: {
+    id: string
+    groupTitle: string | null
+    groupInstruction: string | null
+    passageReference: string | null
+    imageUrl: string | null
+    questionType: QuestionType
+    ordering: number
+    questions: {
+      id: string
+      questionText: string
+      questionType: QuestionType
+      imageUrl: string | null
+      audioUrl: string | null
+      explanation: string | null
+      points: number
+      ordering: number
+      options: {
+        id: string
+        optionText: string
+        correct: boolean
+        point: number
+        explanation: string | null
+        ordering: number
+      }[]
+    }[]
+  }[]
+  ungroupedQuestions: {
+    id: string
+    questionText: string
+    questionType: QuestionType
+    explanation: string | null
+    points: number
+    ordering: number
+    options: {
+      id: string
+      optionText: string
+      correct: boolean
+      ordering: number
+    }[]
+  }[]
+}
+
+export interface MyEngagementSummary {
+  totalSessions: number
+  totalStudySeconds: number
+  avgFocusScore: number | null
+  avgSatisfactionIndex: number | null
+  totalDistractions: number
+  recentSessions: {
+    sessionId: string
+    focusScore: number | null
+    satisfactionIndex: number | null
+    totalDurationSec: number | null
+    startedAt: string
+  }[]
+}
+
+export interface TeacherAnalytics {
+  summary: {
+    totalCourses: number
+    totalEnrolledStudents: number
+    totalStudySessions: number
+    avgFocusScore: number | null
+    avgSatisfactionIndex: number | null
+    totalDistractions: number
+    totalSubmissions: number
+    avgAiBand: number | null
+  }
+  sentimentCounts: {
+    positive: number
+    neutral: number
+    negative: number
+  }
+  courseStats: {
+    courseId: string
+    title: string
+    difficultyLevel: DifficultyLevel
+    enrolledCount: number
+    avgProgressPct: number
+    sessionsCount: number
+    avgFocusScore: number | null
+    avgSatisfactionIndex: number | null
+    submissionsCount: number
+  }[]
+  lessonStats: {
+    lessonId: string
+    lessonTitle: string
+    courseTitle: string
+    sessionsCount: number
+    avgFocusScore: number | null
+    avgSatisfactionIndex: number | null
+    totalDistractions: number
+  }[]
+  recentSessions: {
+    sessionId: string
+    studentName: string
+    studentEmail: string
+    courseTitle: string
+    lessonTitle: string
+    focusScore: number | null
+    eFaceScore: number | null
+    satisfactionIndex: number | null
+    sentimentLabel: string | null
+    feedbackComment: string | null
+    distractionCount: number | null
+    totalDurationSec: number | null
+    startedAt: string
+  }[]
+  recentSubmissions: {
+    submissionId: string
+    studentName: string
+    studentEmail: string
+    courseId: string
+    courseTitle: string
+    exerciseId: string
+    exerciseTitle: string
+    skillType: SkillType
+    exerciseType: ExerciseType
+    score: number | null
+    maxScore: number | null
+    aiScore: number | null
+    status: SubmissionStatus
+    attemptNumber: number
+    submittedAt: string
+  }[]
 }

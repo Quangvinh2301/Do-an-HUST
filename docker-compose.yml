@@ -28,11 +28,11 @@ services:
   #     postgres:
   #       condition: service_healthy
 
-  # ai:
+  # ai-service: # Engagement & Satisfaction AI (cổng 8001; Whisper ASR chạy riêng ở cổng 8000)
   #   build: ./ai
-  #   container_name: ielts-ai
+  #   container_name: ielts-ai-service
   #   ports:
-  #     - "${AI_PORT:-8000}:8000"
+  #     - "${ENGAGEMENT_AI_PORT:-8001}:8001"
   #   env_file:
   #     - .env
 

@@ -97,19 +97,32 @@ export function SplitPaneRunner({
     setGroupIndex(0)
   }, [exercise.id])
 
+  const dragCleanupRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.()
+    }
+  }, [])
+
   const startDrag = useCallback((e: React.PointerEvent) => {
     e.preventDefault()
+    dragCleanupRef.current?.()
     const move = (ev: PointerEvent) => {
       const box = containerRef.current?.getBoundingClientRect()
       if (!box) return
       setLeftWidth(Math.min(75, Math.max(25, ((ev.clientX - box.left) / box.width) * 100)))
     }
-    const up = () => {
+    const cleanup = () => {
       window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointerup', cleanup)
+      window.removeEventListener('pointercancel', cleanup)
+      dragCleanupRef.current = null
     }
+    dragCleanupRef.current = cleanup
     window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
+    window.addEventListener('pointerup', cleanup)
+    window.addEventListener('pointercancel', cleanup)
   }, [])
 
   return (

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/states'
+import { errorMessage } from '@/lib/api'
 import { useAdminUsers, useCreateAdminUser, useToggleUserActive } from '@/lib/queries'
 import type { Role } from '@/lib/types'
 import { cn, formatDateSlash, ROLE_LABEL } from '@/lib/utils'
@@ -23,6 +24,7 @@ export function AdminUsersPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('TEACHER')
 
   const list = (data ?? []).filter((u) => {
@@ -38,14 +40,21 @@ export function AdminUsersPage() {
     e.preventDefault()
     if (!fullName.trim() || !email.trim()) return
     createUser.mutate(
-      { fullName: fullName.trim(), email: email.trim(), role },
+      {
+        fullName: fullName.trim(),
+        email: email.trim(),
+        role,
+        password: password.trim() || undefined,
+      },
       {
         onSuccess: () => {
           toast.success('Đã tạo tài khoản mới')
           setFullName('')
           setEmail('')
+          setPassword('')
           setCreateOpen(false)
         },
+        onError: (err) => toast.error('Không thể tạo tài khoản', errorMessage(err)),
       },
     )
   }
@@ -157,6 +166,8 @@ export function AdminUsersPage() {
                               toast.info(
                                 u.active ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản',
                               ),
+                            onError: (err) =>
+                              toast.error('Không thể cập nhật trạng thái', errorMessage(err)),
                           })
                         }
                       >
@@ -191,6 +202,16 @@ export function AdminUsersPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+              />
+            </Field>
+            <Field label="Mật khẩu ban đầu" htmlFor="u-password">
+              <Input
+                id="u-password"
+                type="password"
+                minLength={6}
+                placeholder="Mặc định: ChangeMe123!"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
             </Field>
             <Field label="Vai trò" htmlFor="u-role">

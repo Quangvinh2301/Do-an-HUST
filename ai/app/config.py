@@ -3,6 +3,16 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
+
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
+except ImportError:  # pragma: no cover
+    pass
+
+DEFAULT_CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
 
 
 def _list(name: str, default: str) -> list[str]:
@@ -19,7 +29,7 @@ class Settings:
     segmenter: str = field(default_factory=lambda: os.getenv("SEGMENTER", "auto"))
     max_length: int = field(default_factory=lambda: int(os.getenv("MAX_LENGTH", "128")))
     device: str = field(default_factory=lambda: os.getenv("DEVICE", "cpu"))
-    cors_origins: list[str] = field(default_factory=lambda: _list("CORS_ORIGINS", "*"))
+    cors_origins: list[str] = field(default_factory=lambda: _list("CORS_ORIGINS", DEFAULT_CORS_ORIGINS))
     # Nếu đặt, mọi request /v1/* phải có header X-API-Key (gọi nội bộ từ Spring Boot)
     api_key: str | None = field(default_factory=lambda: os.getenv("API_KEY") or None)
     w_face: float = field(default_factory=lambda: float(os.getenv("SINDEX_W_FACE", "0.3")))

@@ -81,7 +81,9 @@ export function LookupPopup({
         backMeaning: entry?.meaningVi || 'Từ vựng học thuật cần ôn tập',
         exampleSentence: entry?.exampleEn ?? contextSentence ?? null,
       })
-      void qc.invalidateQueries({ queryKey: ['flashcards'] })
+      void qc.invalidateQueries({ queryKey: ['flashcard-decks'] })
+      void qc.invalidateQueries({ queryKey: ['course-flashcards'] })
+      void qc.invalidateQueries({ queryKey: ['flashcard-topics'] })
       setSaved(true)
       toast.success(`Đã lưu "${frontText}" vào bộ thẻ "${targetDeck.title}"`)
     } catch (e) {
@@ -95,7 +97,7 @@ export function LookupPopup({
     <div
       style={{
         left: Math.min(Math.max(16, x - 150), window.innerWidth - 330),
-        top: Math.min(y + 12, window.innerHeight - 280),
+        top: Math.max(16, Math.min(y + 12, window.innerHeight - 280)),
       }}
       className="fixed z-50 w-80 rounded-2xl border bg-surface p-4 shadow-2xl"
       role="dialog"

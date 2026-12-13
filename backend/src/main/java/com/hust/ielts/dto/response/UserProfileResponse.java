@@ -1,7 +1,9 @@
 package com.hust.ielts.dto.response;
 
 import com.hust.ielts.entity.User;
+import com.hust.ielts.enums.DifficultyLevel;
 import com.hust.ielts.enums.Role;
+import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -19,6 +21,11 @@ public class UserProfileResponse {
     private Role role;
     private String avatarUrl;
     private Boolean active;
+    private String phone;
+    private BigDecimal targetBand;
+    private DifficultyLevel currentLevel;
+    private String qualification;
+    private String bio;
 
     public static UserProfileResponse from(User user) {
         return new UserProfileResponse(
@@ -27,7 +34,12 @@ public class UserProfileResponse {
                 user.getFullName(),
                 user.getRole(),
                 user.getAvatarUrl(),
-                user.getActive()
+                user.getActive(),
+                user.getPhone(),
+                user.getTargetBand(),
+                user.getCurrentLevel(),
+                user.getQualification(),
+                user.getBio()
         );
     }
 }

@@ -1037,8 +1037,10 @@ $('fbSend').onclick = async () => {
   $('fbSend').textContent = 'Đang phân tích…';
   let res;
   const url = $('aiUrl').value.replace(/\/$/, '');
+  const apiKey = $('aiApiKey')?.value?.trim() || '';
+  const headers = { 'Content-Type': 'application/json', ...(apiKey ? { 'X-API-Key': apiKey } : {}) };
   try {
-    const r = await fetch(`${url}/v1/satisfaction`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(`${url}/v1/satisfaction`, { method: 'POST', headers, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(r.status === 422 ? 'cần ít nhất số sao hoặc nhận xét' : `HTTP ${r.status}`);
     const j = await r.json();
     res = { sindex: j.sindex, level: j.level, eface: j.eface, etext: j.etext, stars: j.stars, sentiment: j.sentiment, model: j.model, weights: j.weights_used, latency: j.latency_ms };

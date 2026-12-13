@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { BookOpen, ChevronRight, FilePlus2, Layers, ListChecks, Plus } from 'lucide-react'
+import { BarChart3, BookOpen, ChevronRight, FilePlus2, Layers, ListChecks, Plus } from 'lucide-react'
 import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,8 +13,11 @@ export function TeacherDashboardPage() {
   const courses = useCourses()
   const exercises = useExercises()
 
-  const courseList = courses.data ?? []
-  const exList = exercises.data ?? []
+  const courseList = (courses.data ?? []).filter(
+    (c) => !user?.id || c.teacherId === user.id,
+  )
+  const ownedCourseIds = new Set(courseList.map((c) => c.id))
+  const exList = (exercises.data ?? []).filter((ex) => ownedCourseIds.has(ex.courseId))
 
   return (
     <div className="space-y-6">
@@ -22,7 +25,12 @@ export function TeacherDashboardPage() {
         title={`Xin chào, ${user?.fullName ?? 'Giảng viên'}`}
         subtitle="Quản lý khóa học, giáo trình bài giảng và kho đề luyện tập IELTS."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/teacher/analytics">
+                <BarChart3 /> Phân tích AI
+              </Link>
+            </Button>
             <Button variant="lavender" asChild>
               <Link to="/teacher/exercises/new">
                 <FilePlus2 /> Soạn bài tập mới

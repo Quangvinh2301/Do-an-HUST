@@ -179,8 +179,12 @@ export function RunnerPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
-  const examStartedFromNav = Boolean(
-    (location.state as { examStarted?: boolean } | null)?.examStarted,
+  const navState = location.state as {
+    examStarted?: boolean
+    finalExamSessionReady?: boolean
+  } | null
+  const finalExamSessionReady = Boolean(
+    navState?.finalExamSessionReady || navState?.examStarted,
   )
   const { data: exercise, isLoading, error, refetch } = useExercisePractice(exerciseId)
   const ensureMeta = useSessionStore((s) => s.ensureMeta)
@@ -191,21 +195,29 @@ export function RunnerPage() {
   const submitObj = useSubmitObjective()
   const startFinalExam = useStartFinalExam()
 
-  const [started, setStarted] = useState(examStartedFromNav)
+  const [started, setStarted] = useState(false)
   const [exitOpen, setExitOpen] = useState(false)
-  const [gateOpen, setGateOpen] = useState(false)
+  const [gateOpen, setGateOpen] = useState(finalExamSessionReady)
   const [gateLoading, setGateLoading] = useState(false)
   const [gateError, setGateError] = useState<string | null>(null)
   const [examAiInit, setExamAiInit] = useState<InitialAiSession | null>(null)
+  const [quizSubmitting, setQuizSubmitting] = useState(false)
   const aiWidgetRef = useRef<AiEngagementWidgetHandle | null>(null)
+  const prevExerciseIdRef = useRef(exerciseId)
   const finishAiBeforeSubmit = async () => (await aiWidgetRef.current?.finishTracking()) ?? null
 
   useEffect(() => {
-    setStarted(examStartedFromNav)
-    setGateOpen(false)
-    setGateError(null)
-    setExamAiInit(null)
-  }, [exerciseId, examStartedFromNav])
+    if (prevExerciseIdRef.current !== exerciseId) {
+      prevExerciseIdRef.current = exerciseId
+      setStarted(false)
+      setGateOpen(finalExamSessionReady)
+      setGateError(null)
+      setExamAiInit((prev) => {
+        prev?.stream.getTracks().forEach((t) => t.stop())
+        return null
+      })
+    }
+  }, [exerciseId, finalExamSessionReady])
 
   useEffect(() => {
     if (exercise) {
@@ -223,6 +235,7 @@ export function RunnerPage() {
   }
 
   const goBack = () => {
+    examAiInit?.stream.getTracks().forEach((t) => t.stop())
     if (exercise.courseId && exercise.sectionId) {
       navigate(`/learn/${exercise.courseId}/${exercise.sectionId}/exercises`)
     } else {
@@ -231,7 +244,7 @@ export function RunnerPage() {
   }
 
   const ensureFinalExamStarted = async () => {
-    if (exercise.exerciseType === 'FINAL_EXAM') {
+    if (exercise.exerciseType === 'FINAL_EXAM' && !finalExamSessionReady) {
       await startFinalExam.mutateAsync(exercise.courseId)
     }
   }
@@ -343,8 +356,10 @@ export function RunnerPage() {
         <QuizRunner
           exercise={exercise}
           onExit={requestExit}
-          finishing={submitObj.isPending}
+          finishing={quizSubmitting || submitObj.isPending}
           onFinish={async () => {
+            if (quizSubmitting || submitObj.isPending) return
+            setQuizSubmitting(true)
             const aiReport = await finishAiBeforeSubmit()
             const cur = useSessionStore.getState().sessions[exercise.id]
             submitObj.mutate(
@@ -366,6 +381,7 @@ export function RunnerPage() {
                   navigate(`/submissions/${submissionId}`, { replace: true, state: { aiReport } })
                 },
                 onError: (err) => {
+                  setQuizSubmitting(false)
                   toast.error('Không nộp được bài Quiz', errorMessage(err))
                 },
               },
@@ -386,7 +402,7 @@ export function RunnerPage() {
         />
       )}
 
-      <VocabChatWidget exerciseId={exercise.id} />
+      <VocabChatWidget exerciseId={exercise.id} studySessionId={examAiInit?.sessionId} />
 
       <ExitConfirmDialog
         open={exitOpen}

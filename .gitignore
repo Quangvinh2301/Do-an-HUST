@@ -19,6 +19,7 @@ Thumbs.db
 # Secrets & Environment
 .env
 .env.local
+*.env.local
 .env.*.local
 *.pem
 *.key
@@ -59,6 +60,7 @@ ENV/
 *.sqlite3
 ai/models/*
 !ai/models/.gitkeep
+!ai/models/README.md
 
 # Heavy data assets (data)
 data/raw/*
@@ -71,6 +73,3 @@ data/processed/*
 *.mp4
 *.zip
 *.tar.gz
-
-.env
-*.env.local

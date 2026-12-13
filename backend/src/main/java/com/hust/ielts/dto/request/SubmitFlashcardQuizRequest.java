@@ -17,6 +17,8 @@ import lombok.Setter;
 @NoArgsConstructor
 public class SubmitFlashcardQuizRequest {
 
+    private String quizToken;
+
     @NotEmpty(message = "Quiz answers must not be empty")
     @Size(max = 50)
     private List<@Valid QuizAnswerInput> items;

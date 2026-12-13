@@ -8,6 +8,7 @@ public record FlashcardQuizResponse(
         UUID deckId,
         String deckTitle,
         int passThreshold,
+        String quizToken,
         List<QuizQuestionItem> questions
 ) {
     public record QuizQuestionItem(

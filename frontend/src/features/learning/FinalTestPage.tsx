@@ -22,7 +22,7 @@ export function FinalTestPage() {
   const handleStart = () => {
     startExam.mutate(course.id, {
       onSuccess: (session) => {
-        navigate(`/run/${session.exerciseId}`, { state: { examStarted: true } })
+        navigate(`/run/${session.exerciseId}`, { state: { finalExamSessionReady: true } })
       },
       onError: (err) => toast.error('Chưa thể bắt đầu bài thi', errorMessage(err)),
     })
@@ -73,8 +73,10 @@ export function FinalTestPage() {
                     {status.exercise.questionCount}
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="size-4 text-primary" /> Ngưỡng đạt: Band{' '}
-                    {formatBand(status.passThreshold)}
+                    <CheckCircle2 className="size-4 text-primary" /> Ngưỡng đạt:{' '}
+                    {status.passThreshold !== null && status.passThreshold > 9
+                      ? `${status.passThreshold}%`
+                      : `Band ${formatBand(status.passThreshold)}`}
                   </span>
                 </div>
               </div>

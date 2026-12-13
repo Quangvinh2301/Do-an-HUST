@@ -20,9 +20,10 @@ services:
       - "8001:8001"
     restart: unless-stopped
 
-  backend:
-    environment:
-      ENGAGEMENT_AI_SERVICE_URL: http://ai-service:8001
-      ENGAGEMENT_AI_API_KEY: ${ENGAGEMENT_AI_API_KEY:-}
-    depends_on:
-      - ai-service
+  # Bật block bên dưới khi đã bỏ comment service "backend" trong docker-compose.yml:
+  # backend:
+  #   environment:
+  #     ENGAGEMENT_AI_SERVICE_URL: http://ai-service:8001
+  #     ENGAGEMENT_AI_API_KEY: ${ENGAGEMENT_AI_API_KEY:-}
+  #   depends_on:
+  #     - ai-service

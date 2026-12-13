@@ -15,20 +15,21 @@ import com.hust.ielts.exception.ResourceNotFoundException;
 import com.hust.ielts.repository.ExerciseRepository;
 import com.hust.ielts.repository.QuestionAnswerRepository;
 import com.hust.ielts.repository.QuestionOptionRepository;
+import com.hust.ielts.repository.StudySessionRepository;
 import com.hust.ielts.repository.UserSubmissionRepository;
 import com.hust.ielts.service.CourseAccessService;
 import com.hust.ielts.service.SubmissionService;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class SubmissionServiceImpl implements SubmissionService {
 
@@ -37,6 +38,33 @@ public class SubmissionServiceImpl implements SubmissionService {
     private final QuestionAnswerRepository questionAnswerRepository;
     private final QuestionOptionRepository questionOptionRepository;
     private final CourseAccessService courseAccessService;
+    private final StudySessionRepository studySessionRepository;
+
+    public SubmissionServiceImpl(
+            UserSubmissionRepository userSubmissionRepository,
+            ExerciseRepository exerciseRepository,
+            QuestionAnswerRepository questionAnswerRepository,
+            QuestionOptionRepository questionOptionRepository,
+            CourseAccessService courseAccessService) {
+        this(userSubmissionRepository, exerciseRepository, questionAnswerRepository,
+                questionOptionRepository, courseAccessService, null);
+    }
+
+    @Autowired
+    public SubmissionServiceImpl(
+            UserSubmissionRepository userSubmissionRepository,
+            ExerciseRepository exerciseRepository,
+            QuestionAnswerRepository questionAnswerRepository,
+            QuestionOptionRepository questionOptionRepository,
+            CourseAccessService courseAccessService,
+            StudySessionRepository studySessionRepository) {
+        this.userSubmissionRepository = userSubmissionRepository;
+        this.exerciseRepository = exerciseRepository;
+        this.questionAnswerRepository = questionAnswerRepository;
+        this.questionOptionRepository = questionOptionRepository;
+        this.courseAccessService = courseAccessService;
+        this.studySessionRepository = studySessionRepository;
+    }
 
     @Override
     public List<SubmissionSummaryResponse> getExerciseHistory(UUID exerciseId, String email) {
@@ -66,8 +94,15 @@ public class SubmissionServiceImpl implements SubmissionService {
         UserSubmission submission = userSubmissionRepository.findById(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission not found: " + submissionId));
 
+        Exercise exercise = submission.getExercise();
         if (user.getRole() == Role.STUDENT && !submission.getUser().getId().equals(user.getId())) {
             throw new ForbiddenException("You can only view your own submissions");
+        }
+        if (user.getRole() == Role.TEACHER
+                && !submission.getUser().getId().equals(user.getId())
+                && (exercise.getCourse() == null || exercise.getCourse().getTeacher() == null
+                        || !exercise.getCourse().getTeacher().getId().equals(user.getId()))) {
+            throw new ForbiddenException("You can only view submissions for your own courses");
         }
 
         List<QuestionAnswer> answers = questionAnswerRepository.findBySubmissionId(submissionId);
@@ -80,19 +115,30 @@ public class SubmissionServiceImpl implements SubmissionService {
         List<AnswerDetail> answerDetails = answers.stream()
                 .map(a -> {
                     Question q = a.getQuestion();
-                    List<String> correctTexts = optionsByQuestion
-                            .getOrDefault(q.getId(), Collections.emptyList())
-                            .stream()
+                    List<QuestionOption> qOptions = optionsByQuestion.getOrDefault(q.getId(), Collections.emptyList());
+                    Map<UUID, String> optionTextById = qOptions.stream()
+                            .collect(Collectors.toMap(QuestionOption::getId, QuestionOption::getOptionText, (x, y) -> x));
+                    List<String> selectedTexts = a.getSelectedOptions() == null
+                            ? Collections.emptyList()
+                            : a.getSelectedOptions().stream()
+                                    .map(optionTextById::get)
+                                    .filter(Objects::nonNull)
+                                    .toList();
+                    List<String> correctTexts = qOptions.stream()
                             .filter(o -> Boolean.TRUE.equals(o.getCorrect()))
                             .map(QuestionOption::getOptionText)
                             .toList();
+                    String safeMediaUrl = a.getMediaUrl() != null && a.getMediaUrl().startsWith("file:")
+                            ? null
+                            : a.getMediaUrl();
                     return new AnswerDetail(
                             q.getId(),
                             q.getQuestionText(),
                             q.getQuestionType(),
                             a.getAnswerText(),
                             a.getSelectedOptions(),
-                            a.getMediaUrl(),
+                            selectedTexts,
+                            safeMediaUrl,
                             a.getCorrect(),
                             a.getPointsEarned(),
                             a.getAiPoints(),
@@ -104,12 +150,18 @@ public class SubmissionServiceImpl implements SubmissionService {
                 })
                 .toList();
 
-        Exercise exercise = submission.getExercise();
+        Integer timeSpentSeconds = studySessionRepository != null
+                ? studySessionRepository.findFirstBySubmissionIdOrderByCreatedAtDesc(submissionId)
+                        .map(s -> s.getTotalDurationSec())
+                        .orElse(null)
+                : null;
+
         return new SubmissionDetailResponse(
                 submission.getId(),
                 submission.getUser().getId(),
                 exercise.getId(),
                 exercise.getTitle(),
+                exercise.getExerciseType(),
                 exercise.getSkillType(),
                 submission.getAttemptNumber(),
                 submission.getScore(),
@@ -118,6 +170,7 @@ public class SubmissionServiceImpl implements SubmissionService {
                 submission.getAiFeedback(),
                 submission.getGradingMethod(),
                 submission.getStatus(),
+                timeSpentSeconds,
                 submission.getSubmittedAt(),
                 submission.getGradedAt(),
                 answerDetails

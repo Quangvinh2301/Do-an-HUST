@@ -80,7 +80,18 @@ public class LessonServiceImpl implements LessonService {
     public LessonResponse create(UUID sectionId, CreateLessonRequest request) {
         Section section = sectionRepository.findById(sectionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Section not found: " + sectionId));
+        return saveLesson(section, request);
+    }
 
+    @Override
+    public LessonResponse create(UUID sectionId, CreateLessonRequest request, String actorEmail) {
+        Section section = sectionRepository.findById(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Section not found: " + sectionId));
+        courseAccessService.requireCourseManager(section.getCourse(), actorEmail);
+        return saveLesson(section, request);
+    }
+
+    private LessonResponse saveLesson(Section section, CreateLessonRequest request) {
         Lesson lesson = new Lesson();
         lesson.setSection(section);
         lesson.setTitle(request.getTitle());
@@ -96,6 +107,20 @@ public class LessonServiceImpl implements LessonService {
     @Override
     @Transactional(readOnly = true)
     public List<LessonResponse> listBySection(UUID sectionId) {
+        sectionRepository.findById(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Section not found: " + sectionId));
+        return lessonRepository.findBySectionIdOrderByOrderingAsc(sectionId).stream()
+                .map(LessonResponse::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LessonResponse> listBySection(UUID sectionId, String email) {
+        Section section = sectionRepository.findById(sectionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Section not found: " + sectionId));
+        User user = courseAccessService.requireUserByEmail(email);
+        courseAccessService.requireEnrolled(section.getCourse().getId(), user);
         return lessonRepository.findBySectionIdOrderByOrderingAsc(sectionId).stream()
                 .map(LessonResponse::from)
                 .toList();
@@ -195,9 +220,34 @@ public class LessonServiceImpl implements LessonService {
     }
 
     @Override
+    public LessonResponse update(UUID id, CreateLessonRequest request, String actorEmail) {
+        Lesson lesson = lessonRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Lesson not found: " + id));
+        courseAccessService.requireCourseManager(lesson.getSection().getCourse(), actorEmail);
+
+        lesson.setTitle(request.getTitle().trim());
+        lesson.setLessonType(request.getLessonType());
+        lesson.setVideoUrl(request.getVideoUrl());
+        lesson.setVideoDuration(request.getVideoDuration());
+        lesson.setDocumentUrl(request.getDocumentUrl());
+        if (request.getOrdering() != null) {
+            lesson.setOrdering(request.getOrdering());
+        }
+        return LessonResponse.from(lessonRepository.save(lesson));
+    }
+
+    @Override
     public void delete(UUID id) {
         Lesson lesson = lessonRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Lesson not found: " + id));
+        lessonRepository.delete(lesson);
+    }
+
+    @Override
+    public void delete(UUID id, String actorEmail) {
+        Lesson lesson = lessonRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Lesson not found: " + id));
+        courseAccessService.requireCourseManager(lesson.getSection().getCourse(), actorEmail);
         lessonRepository.delete(lesson);
     }
 }

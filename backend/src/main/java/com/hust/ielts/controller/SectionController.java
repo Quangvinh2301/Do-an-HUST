@@ -9,6 +9,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,8 +29,9 @@ public class SectionController {
     @PostMapping
     public ResponseEntity<BaseResponse<SectionResponse>> create(
             @PathVariable UUID courseId,
-            @Valid @RequestBody CreateSectionRequest request) {
-        SectionResponse created = sectionService.create(courseId, request);
+            @Valid @RequestBody CreateSectionRequest request,
+            @AuthenticationPrincipal UserDetails principal) {
+        SectionResponse created = sectionService.create(courseId, request, principal.getUsername());
         return ResponseEntity.status(HttpStatus.CREATED).body(BaseResponse.ok(created, "Section created"));
     }
 }

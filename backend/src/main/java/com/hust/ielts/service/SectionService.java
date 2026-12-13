@@ -6,4 +6,6 @@ import java.util.UUID;
 
 public interface SectionService {
     SectionResponse create(UUID courseId, CreateSectionRequest request);
+
+    SectionResponse create(UUID courseId, CreateSectionRequest request, String actorEmail);
 }

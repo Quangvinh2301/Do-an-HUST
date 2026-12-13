@@ -3,10 +3,16 @@ package com.hust.ielts.service.impl;
 import com.hust.ielts.dto.request.VocabLookupRequest;
 import com.hust.ielts.dto.response.VocabLookupResponse;
 import com.hust.ielts.dto.response.VocabSummaryResponse;
+import com.hust.ielts.entity.StudySession;
 import com.hust.ielts.entity.User;
 import com.hust.ielts.entity.VocabLookup;
+import com.hust.ielts.enums.Role;
 import com.hust.ielts.exception.BadRequestException;
+import com.hust.ielts.exception.ForbiddenException;
 import com.hust.ielts.exception.ResourceNotFoundException;
+import com.hust.ielts.repository.ExerciseRepository;
+import com.hust.ielts.repository.LessonRepository;
+import com.hust.ielts.repository.StudySessionRepository;
 import com.hust.ielts.repository.UserRepository;
 import com.hust.ielts.repository.VocabLookupRepository;
 import com.hust.ielts.service.VocabService;
@@ -20,19 +26,20 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class VocabServiceImpl implements VocabService {
 
     private static final Pattern CODE_BLOCK = Pattern.compile("```(?:json)?\\s*([\\s\\S]*?)\\s*```");
@@ -54,40 +61,73 @@ public class VocabServiceImpl implements VocabService {
     private final UserRepository userRepository;
     private final LlmClient llmClient;
     private final JsonMapper jsonMapper;
+    private final StudySessionRepository studySessionRepository;
+    private final LessonRepository lessonRepository;
+    private final ExerciseRepository exerciseRepository;
+    private final TransactionTemplate transactionTemplate;
+
+    public VocabServiceImpl(
+            VocabLookupRepository vocabLookupRepository,
+            UserRepository userRepository,
+            LlmClient llmClient,
+            JsonMapper jsonMapper) {
+        this(vocabLookupRepository, userRepository, llmClient, jsonMapper, null, null, null, null);
+    }
+
+    @Autowired
+    public VocabServiceImpl(
+            VocabLookupRepository vocabLookupRepository,
+            UserRepository userRepository,
+            LlmClient llmClient,
+            JsonMapper jsonMapper,
+            StudySessionRepository studySessionRepository,
+            LessonRepository lessonRepository,
+            ExerciseRepository exerciseRepository,
+            TransactionTemplate transactionTemplate) {
+        this.vocabLookupRepository = vocabLookupRepository;
+        this.userRepository = userRepository;
+        this.llmClient = llmClient;
+        this.jsonMapper = jsonMapper;
+        this.studySessionRepository = studySessionRepository;
+        this.lessonRepository = lessonRepository;
+        this.exerciseRepository = exerciseRepository;
+        this.transactionTemplate = transactionTemplate;
+    }
 
     @Override
-    @Transactional
     public VocabLookupResponse lookup(String userEmail, VocabLookupRequest request) {
-        User user = getActiveUser(userEmail);
         String rawTerm = request.getTerm().trim().replaceAll("\\s+", " ");
         if (rawTerm.isBlank()) {
             throw new BadRequestException("Term must not be blank");
         }
-
         String normalizedInput = rawTerm.toLowerCase(Locale.ROOT);
         LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
         LocalDateTime endOfDay = startOfDay.plusDays(1);
 
-        Optional<VocabLookup> existingToday = vocabLookupRepository
-                .findFirstByUser_IdAndNormalizedTermAndLastLookedUpAtBetweenOrderByLastLookedUpAtDesc(
-                        user.getId(), normalizedInput, startOfDay, endOfDay);
+        // Phase 1 (short DB transaction): validate user/refs and check today's cache
+        LookupPrep prep = inTransaction(() -> {
+            User user = getActiveUser(userEmail);
+            ValidatedContext ctx = validateContextRefs(user, request);
 
-        if (existingToday.isPresent()) {
-            VocabLookup hit = existingToday.get();
-            hit.setLookupCount(hit.getLookupCount() + 1);
-            hit.setLastLookedUpAt(LocalDateTime.now());
-            if (hit.getStudySessionId() == null && request.getStudySessionId() != null) {
-                hit.setStudySessionId(request.getStudySessionId());
+            Optional<VocabLookup> existingToday = vocabLookupRepository
+                    .findFirstByUser_IdAndNormalizedTermAndLastLookedUpAtBetweenOrderByLastLookedUpAtDesc(
+                            user.getId(), normalizedInput, startOfDay, endOfDay);
+
+            if (existingToday.isPresent()) {
+                VocabLookup hit = existingToday.get();
+                hit.setLookupCount(hit.getLookupCount() + 1);
+                hit.setLastLookedUpAt(LocalDateTime.now());
+                backfillContext(hit, ctx);
+                return new LookupPrep(user.getId(), ctx, VocabLookupResponse.from(vocabLookupRepository.save(hit), true));
             }
-            if (hit.getLessonId() == null && request.getLessonId() != null) {
-                hit.setLessonId(request.getLessonId());
-            }
-            if (hit.getExerciseId() == null && request.getExerciseId() != null) {
-                hit.setExerciseId(request.getExerciseId());
-            }
-            return VocabLookupResponse.from(vocabLookupRepository.save(hit), true);
+            return new LookupPrep(user.getId(), ctx, null);
+        });
+
+        if (prep.cachedResponse() != null) {
+            return prep.cachedResponse();
         }
 
+        // Phase 2 (NO open DB transaction): call external LLM
         String userPrompt = "Learner query: \"" + rawTerm + "\"\n"
                 + (request.getContextSentence() != null && !request.getContextSentence().isBlank()
                         ? "Reading/listening context: \"" + request.getContextSentence().trim() + "\"\n"
@@ -97,46 +137,95 @@ public class VocabServiceImpl implements VocabService {
         String llmOutput = llmClient.chat(SYSTEM_INSTRUCTION, userPrompt);
         JsonNode json = parseJsonLenient(llmOutput);
 
-        String normalizedTerm = firstNonBlank(json.path("normalizedTerm").asString(""), normalizedInput)
+        String parsedNormalized = firstNonBlank(json.path("normalizedTerm").asString(""), normalizedInput)
                 .toLowerCase(Locale.ROOT);
-        if (normalizedTerm.length() > 250) {
-            normalizedTerm = normalizedTerm.substring(0, 250);
+        String normalizedTerm = parsedNormalized.length() > 250
+                ? parsedNormalized.substring(0, 250)
+                : parsedNormalized;
+
+        // Phase 3 (short DB transaction): deduplicate canonical term & persist
+        return inTransaction(() -> {
+            User user = getActiveUser(userEmail);
+            Optional<VocabLookup> canonicalExisting = vocabLookupRepository
+                    .findFirstByUser_IdAndNormalizedTermAndLastLookedUpAtBetweenOrderByLastLookedUpAtDesc(
+                            user.getId(), normalizedTerm, startOfDay, endOfDay);
+            if (canonicalExisting.isPresent()) {
+                VocabLookup hit = canonicalExisting.get();
+                hit.setLookupCount(hit.getLookupCount() + 1);
+                hit.setLastLookedUpAt(LocalDateTime.now());
+                backfillContext(hit, prep.context());
+                return VocabLookupResponse.from(vocabLookupRepository.save(hit), true);
+            }
+
+            String entryType = json.path("entryType").asString("WORD").trim().toUpperCase(Locale.ROOT);
+            if (!VALID_TYPES.contains(entryType)) {
+                entryType = normalizedTerm.contains(" ") ? "PHRASE" : "WORD";
+            }
+
+            VocabLookup entity = new VocabLookup();
+            entity.setUser(user);
+            entity.setStudySessionId(prep.context().studySessionId());
+            entity.setLessonId(prep.context().lessonId());
+            entity.setExerciseId(prep.context().exerciseId());
+            entity.setQueryTerm(rawTerm.length() > 255 ? rawTerm.substring(0, 255) : rawTerm);
+            entity.setNormalizedTerm(normalizedTerm);
+            entity.setEntryType(entryType);
+            entity.setPhonetic(truncate(json.path("phonetic").asString("").trim(), 150));
+            entity.setPartOfSpeech(truncate(json.path("partOfSpeech").asString("").trim(), 60));
+            entity.setMeaningVi(firstNonBlank(json.path("meaningVi").asString("").trim(), "Chưa có nghĩa chi tiết."));
+            entity.setUsageNote(emptyToNull(json.path("usageNote").asString("").trim()));
+            entity.setExampleEn(emptyToNull(json.path("exampleEn").asString("").trim()));
+            entity.setContextSentence(emptyToNull(request.getContextSentence()));
+            entity.setLookupCount(1);
+            entity.setLastLookedUpAt(LocalDateTime.now());
+
+            return VocabLookupResponse.from(vocabLookupRepository.save(entity), false);
+        });
+    }
+
+    private ValidatedContext validateContextRefs(User user, VocabLookupRequest request) {
+        UUID sessionId = request.getStudySessionId();
+        if (sessionId != null && studySessionRepository != null) {
+            StudySession session = studySessionRepository.findById(sessionId)
+                    .orElseThrow(() -> new BadRequestException("INVALID_SESSION", "StudySession not found: " + sessionId));
+            if (user.getRole() != Role.ADMIN && !session.getUser().getId().equals(user.getId())) {
+                throw new ForbiddenException("Cannot attach vocabulary lookup to another user's study session");
+            }
         }
-
-        // Check again using canonical normalizedTerm returned by Gemini (e.g. when user asked a sentence)
-        Optional<VocabLookup> canonicalExisting = vocabLookupRepository
-                .findFirstByUser_IdAndNormalizedTermAndLastLookedUpAtBetweenOrderByLastLookedUpAtDesc(
-                        user.getId(), normalizedTerm, startOfDay, endOfDay);
-        if (canonicalExisting.isPresent()) {
-            VocabLookup hit = canonicalExisting.get();
-            hit.setLookupCount(hit.getLookupCount() + 1);
-            hit.setLastLookedUpAt(LocalDateTime.now());
-            return VocabLookupResponse.from(vocabLookupRepository.save(hit), true);
+        UUID lessonId = request.getLessonId();
+        if (lessonId != null && lessonRepository != null && !lessonRepository.existsById(lessonId)) {
+            throw new BadRequestException("INVALID_LESSON", "Lesson not found: " + lessonId);
         }
-
-        String entryType = json.path("entryType").asString("WORD").trim().toUpperCase(Locale.ROOT);
-        if (!VALID_TYPES.contains(entryType)) {
-            entryType = normalizedTerm.contains(" ") ? "PHRASE" : "WORD";
+        UUID exerciseId = request.getExerciseId();
+        if (exerciseId != null && exerciseRepository != null && !exerciseRepository.existsById(exerciseId)) {
+            throw new BadRequestException("INVALID_EXERCISE", "Exercise not found: " + exerciseId);
         }
+        return new ValidatedContext(sessionId, lessonId, exerciseId);
+    }
 
-        VocabLookup entity = new VocabLookup();
-        entity.setUser(user);
-        entity.setStudySessionId(request.getStudySessionId());
-        entity.setLessonId(request.getLessonId());
-        entity.setExerciseId(request.getExerciseId());
-        entity.setQueryTerm(rawTerm.length() > 255 ? rawTerm.substring(0, 255) : rawTerm);
-        entity.setNormalizedTerm(normalizedTerm);
-        entity.setEntryType(entryType);
-        entity.setPhonetic(truncate(json.path("phonetic").asString("").trim(), 150));
-        entity.setPartOfSpeech(truncate(json.path("partOfSpeech").asString("").trim(), 60));
-        entity.setMeaningVi(firstNonBlank(json.path("meaningVi").asString("").trim(), "Chua co nghia chi tiet."));
-        entity.setUsageNote(emptyToNull(json.path("usageNote").asString("").trim()));
-        entity.setExampleEn(emptyToNull(json.path("exampleEn").asString("").trim()));
-        entity.setContextSentence(emptyToNull(request.getContextSentence()));
-        entity.setLookupCount(1);
-        entity.setLastLookedUpAt(LocalDateTime.now());
+    private static void backfillContext(VocabLookup hit, ValidatedContext ctx) {
+        if (hit.getStudySessionId() == null && ctx.studySessionId() != null) {
+            hit.setStudySessionId(ctx.studySessionId());
+        }
+        if (hit.getLessonId() == null && ctx.lessonId() != null) {
+            hit.setLessonId(ctx.lessonId());
+        }
+        if (hit.getExerciseId() == null && ctx.exerciseId() != null) {
+            hit.setExerciseId(ctx.exerciseId());
+        }
+    }
 
-        return VocabLookupResponse.from(vocabLookupRepository.save(entity), false);
+    private <T> T inTransaction(Supplier<T> action) {
+        if (transactionTemplate != null) {
+            return transactionTemplate.execute(status -> action.get());
+        }
+        return action.get();
+    }
+
+    private record ValidatedContext(UUID studySessionId, UUID lessonId, UUID exerciseId) {
+    }
+
+    private record LookupPrep(UUID userId, ValidatedContext context, VocabLookupResponse cachedResponse) {
     }
 
     @Override

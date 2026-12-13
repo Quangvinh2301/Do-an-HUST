@@ -29,9 +29,18 @@ def aggregate_expression(windows: Iterable[Mapping]) -> Optional[dict]:
         v = w.get("valence_mean")
         if v is None:
             continue
-        frames = float(w.get("frames") or 0)
+        raw_frames = w.get("frames")
         ratio = w.get("face_present_ratio")
-        n = max(1.0, round(frames * (1.0 if ratio is None else float(ratio))))
+        if raw_frames is None:
+            frames = 1.0
+        else:
+            frames = float(raw_frames)
+            if frames <= 0:
+                continue
+        eff_ratio = 1.0 if ratio is None else float(ratio)
+        if eff_ratio <= 0:
+            continue
+        n = max(1.0, round(frames * eff_ratio))
         num += float(v) * n
         den += n
         n_windows += 1

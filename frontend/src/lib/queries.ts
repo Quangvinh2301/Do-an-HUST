@@ -14,6 +14,7 @@ import type {
   Role,
   SaveFlashcardDeckPayload,
   SaveFlashcardPayload,
+  UpdateCoursePayload,
 } from './types'
 
 export const queryKeys = {
@@ -99,8 +100,17 @@ export function useLesson(lessonId?: string) {
 export function useUpdateLessonProgress(courseId?: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ lessonId, status }: { lessonId: string; status: LessonProgressStatus }) =>
-      api.updateLessonProgress(lessonId, status),
+    mutationFn: ({
+      lessonId,
+      status,
+      watchedSeconds,
+      lastPositionSeconds,
+    }: {
+      lessonId: string
+      status: LessonProgressStatus
+      watchedSeconds?: number
+      lastPositionSeconds?: number
+    }) => api.updateLessonProgress(lessonId, status, watchedSeconds, lastPositionSeconds),
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: queryKeys.lesson(vars.lessonId) })
       if (courseId) {
@@ -216,6 +226,18 @@ export function useCreateCourse() {
   })
 }
 
+export function useUpdateCourse() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ courseId, payload }: { courseId: string; payload: UpdateCoursePayload }) =>
+      api.updateCourse(courseId, payload),
+    onSuccess: (_, { courseId }) => {
+      qc.invalidateQueries({ queryKey: ['courses'] })
+      qc.invalidateQueries({ queryKey: queryKeys.courseDetail(courseId) })
+    },
+  })
+}
+
 export function useDeleteCourse() {
   const qc = useQueryClient()
   return useMutation({
@@ -257,6 +279,55 @@ export function useCreateExercise() {
   })
 }
 
+export function useExerciseManage(exerciseId?: string) {
+  return useQuery({
+    queryKey: ['exercise-manage', exerciseId],
+    queryFn: () => api.getExerciseForManage(exerciseId!),
+    enabled: Boolean(exerciseId),
+  })
+}
+
+export function useUpdateExercise() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ exerciseId, payload }: { exerciseId: string; payload: CreateExercisePayload }) =>
+      api.updateExercise(exerciseId, payload),
+    onSuccess: (_, { exerciseId }) => {
+      qc.invalidateQueries({ queryKey: ['exercises'] })
+      qc.invalidateQueries({ queryKey: ['exercise-manage', exerciseId] })
+    },
+  })
+}
+
+export function useDeleteExercise() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (exerciseId: string) => api.deleteExercise(exerciseId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['exercises'] }),
+  })
+}
+
+export function useTeacherAnalytics(courseId?: string) {
+  return useQuery({
+    queryKey: ['teacher-analytics', courseId ?? 'all'],
+    queryFn: () => api.getTeacherAnalytics(courseId),
+  })
+}
+
+export function useMyEngagementSummary() {
+  return useQuery({
+    queryKey: ['my-engagement-summary'],
+    queryFn: () => api.getMyEngagementSummary(),
+  })
+}
+
+export function useTodayVocabSummary() {
+  return useQuery({
+    queryKey: ['today-vocab-summary'],
+    queryFn: () => api.getVocabSummary(),
+  })
+}
+
 export function useAdminUsers() {
   return useQuery({
     queryKey: queryKeys.adminUsers,
@@ -267,7 +338,7 @@ export function useAdminUsers() {
 export function useCreateAdminUser() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (input: { fullName: string; email: string; role: Role }) =>
+    mutationFn: (input: { fullName: string; email: string; role: Role; password?: string }) =>
       api.createAdminUser(input),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.adminUsers }),
   })
@@ -331,8 +402,10 @@ export function useRateFlashcard(deckId: string) {
 export function useSubmitFlashcardQuiz(deckId: string, courseId?: string | null) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (items: { cardId: string; questionType: FlashcardQuizType; answer: string }[]) =>
-      api.submitFlashcardQuiz(deckId, items),
+    mutationFn: (payload: {
+      items: { cardId: string; questionType: FlashcardQuizType; answer: string }[]
+      quizToken?: string
+    }) => api.submitFlashcardQuiz(deckId, payload.items, payload.quizToken),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.flashcardDeckDetail(deckId) })
       qc.invalidateQueries({ queryKey: ['flashcard-decks'] })

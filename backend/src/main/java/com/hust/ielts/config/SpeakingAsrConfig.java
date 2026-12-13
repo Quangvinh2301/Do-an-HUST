@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 public class SpeakingAsrConfig {
 
     private String url = "http://127.0.0.1:8000/transcribe";
+    private String apiKey = "";
     private Integer timeoutSeconds = 180;
     private String fileField = "audio";
     private boolean fake = false;

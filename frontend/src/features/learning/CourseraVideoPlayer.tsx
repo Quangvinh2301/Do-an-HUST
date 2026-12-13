@@ -87,21 +87,23 @@ export function CourseraVideoPlayer({
     }
   }, [seekRequest, duration, simulatedMode])
 
+  const onEndedRef = useRef(onEnded)
+  onEndedRef.current = onEnded
+
   useEffect(() => {
     if (!simulatedMode || !playing) return
     const interval = window.setInterval(() => {
-      setCurrentTime((prev) => {
-        const next = prev + 1
-        if (next >= duration) {
-          setPlaying(false)
-          onEnded?.()
-          return duration
-        }
-        return next
-      })
+      setCurrentTime((prev) => Math.min(duration, prev + 1))
     }, Math.round(1000 / speed))
     return () => window.clearInterval(interval)
-  }, [simulatedMode, playing, speed, duration, onEnded])
+  }, [simulatedMode, playing, speed, duration])
+
+  useEffect(() => {
+    if (simulatedMode && playing && currentTime >= duration && duration > 0) {
+      setPlaying(false)
+      onEndedRef.current?.()
+    }
+  }, [simulatedMode, playing, currentTime, duration])
 
   if (youtubeId) {
     return (

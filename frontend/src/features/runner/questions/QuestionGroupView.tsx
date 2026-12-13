@@ -117,7 +117,18 @@ export function ReviewNote({
           Câu {question.number}: {result.correct ? 'Chính xác' : 'Chưa đúng'}
         </span>
         <span>
-          Bạn trả lời: <b>{result.answerText || 'Bỏ trống'}</b>
+          Bạn trả lời:{' '}
+          <b>
+            {result.answerText ||
+              (result.selectedOptionTexts && result.selectedOptionTexts.length > 0
+                ? result.selectedOptionTexts.join(', ')
+                : result.selectedOptions.length > 0
+                  ? question.options
+                      .filter((o) => result.selectedOptions.includes(o.id))
+                      .map((o) => o.optionText)
+                      .join(', ') || 'Bỏ trống'
+                  : 'Bỏ trống')}
+          </b>
         </span>
         <span>
           Đáp án đúng:{' '}
@@ -160,11 +171,13 @@ export function QuestionGroupView({
           <h3 className="text-base font-bold text-primary">
             {group.groupTitle || group.questionRange}
           </h3>
-          {group.passageReference && (
-            <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-primary">
-              {group.passageReference}
-            </span>
-          )}
+          {group.passageReference &&
+            group.passageReference.length <= 60 &&
+            !group.passageReference.includes('\n') && (
+              <span className="rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-primary">
+                {group.passageReference}
+              </span>
+            )}
         </div>
         {group.groupInstruction && (
           <p className="mt-1 text-sm text-foreground/80">{group.groupInstruction}</p>

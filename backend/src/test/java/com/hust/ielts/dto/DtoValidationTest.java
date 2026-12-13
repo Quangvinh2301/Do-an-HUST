@@ -121,13 +121,14 @@ class DtoValidationTest {
     }
 
     @Test
-    void startSessionRequestValidatesUserId() {
-        StartSessionRequest valid = new StartSessionRequest();
-        valid.setUserId(UUID.randomUUID());
-        assertTrue(validator.validate(valid).isEmpty());
+    void startSessionRequestAllowsOptionalUserId() {
+        StartSessionRequest withUser = new StartSessionRequest();
+        withUser.setUserId(UUID.randomUUID());
+        assertTrue(validator.validate(withUser).isEmpty());
 
-        StartSessionRequest invalid = new StartSessionRequest();
-        assertFalse(validator.validate(invalid).isEmpty());
+        // userId is optional because StudySessionController derives the owner from the authenticated JWT principal
+        StartSessionRequest withoutUser = new StartSessionRequest();
+        assertTrue(validator.validate(withoutUser).isEmpty());
     }
 
     @Test

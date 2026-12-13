@@ -1,6 +1,7 @@
 package com.hust.ielts.service;
 
 import com.hust.ielts.dto.request.CreateCourseRequest;
+import com.hust.ielts.dto.request.UpdateCourseRequest;
 import com.hust.ielts.dto.response.CourseDetailResponse;
 import com.hust.ielts.dto.response.CourseResponse;
 import com.hust.ielts.dto.response.EnrollmentResponse;
@@ -13,6 +14,10 @@ import org.springframework.data.domain.Pageable;
 
 public interface CourseService {
     CourseResponse create(CreateCourseRequest request);
+
+    CourseResponse create(CreateCourseRequest request, String actorEmail);
+
+    CourseResponse update(UUID id, UpdateCourseRequest request, String actorEmail);
 
     List<CourseResponse> list();
 
@@ -27,4 +32,6 @@ public interface CourseService {
     List<MyCourseResponse> getMyCourses(String email);
 
     void delete(UUID id);
+
+    void delete(UUID id, String actorEmail);
 }

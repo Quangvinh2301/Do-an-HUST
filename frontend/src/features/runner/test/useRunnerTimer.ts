@@ -14,20 +14,27 @@ export function useRunnerTimer(
   const expiredRef = useRef(false)
 
   useEffect(() => {
+    setElapsed(useSessionStore.getState().sessions[exerciseId]?.elapsed ?? 0)
+    expiredRef.current = false
+  }, [exerciseId])
+
+  useEffect(() => {
     if (!options.running) return
     const id = window.setInterval(() => {
-      setElapsed((prev) => {
-        const next = prev + 1
-        tickElapsed(exerciseId, next)
-        if (timeLimit && next >= timeLimit && !expiredRef.current) {
-          expiredRef.current = true
-          window.setTimeout(() => onExpireRef.current(), 0)
-        }
-        return next
-      })
+      setElapsed((prev) => prev + 1)
     }, 1000)
     return () => window.clearInterval(id)
-  }, [exerciseId, options.running, tickElapsed, timeLimit])
+  }, [exerciseId, options.running])
+
+  useEffect(() => {
+    if (elapsed > 0) {
+      tickElapsed(exerciseId, elapsed)
+    }
+    if (timeLimit && elapsed >= timeLimit && !expiredRef.current) {
+      expiredRef.current = true
+      onExpireRef.current()
+    }
+  }, [elapsed, exerciseId, tickElapsed, timeLimit])
 
   const remaining = timeLimit ? Math.max(0, timeLimit - elapsed) : null
   return { elapsed, remaining }

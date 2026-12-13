@@ -143,6 +143,7 @@ export function ResultPage() {
       <div className="space-y-6">
         <WritingResultPage sub={sub} />
         {aiReport && <AiFocusReportCard report={aiReport} />}
+        <SessionVocabSummaryCard highlightBanner />
       </div>
     )
   }
@@ -151,6 +152,7 @@ export function ResultPage() {
       <div className="space-y-6">
         <SpeakingResultPage sub={sub} />
         {aiReport && <AiFocusReportCard report={aiReport} />}
+        <SessionVocabSummaryCard highlightBanner />
       </div>
     )
   }
@@ -233,8 +235,14 @@ export function ResultPage() {
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Bạn chọn: <b className="text-foreground">{ans.answerText || 'Bỏ trống'}</b> · Đáp án
-                  đúng:{' '}
+                  Bạn chọn:{' '}
+                  <b className="text-foreground">
+                    {ans.answerText ||
+                      (ans.selectedOptionTexts && ans.selectedOptionTexts.length > 0
+                        ? ans.selectedOptionTexts.join(', ')
+                        : 'Bỏ trống')}
+                  </b>{' '}
+                  · Đáp án đúng:{' '}
                   <b className="text-success">{ans.correctOptionTexts.join(', ') || '—'}</b>
                 </p>
                 {ans.explanation && (

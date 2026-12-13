@@ -42,6 +42,7 @@ import type {
   LessonProgress,
   LessonProgressStatus,
   MyCourse,
+  MyEngagementSummary,
   Role,
   SaveFlashcardDeckPayload,
   SaveFlashcardPayload,
@@ -51,13 +52,17 @@ import type {
   StudySession,
   SubmissionDetail,
   SubmissionSummary,
+  TeacherAnalytics,
+  UpdateCoursePayload,
+  UpdateProfilePayload,
   User,
+  ExerciseManageDetail,
   VocabLookupItem,
   VocabLookupPayload,
   VocabSummary,
 } from './types'
 
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
@@ -227,16 +232,30 @@ export const api = {
   async updateLessonProgress(
     lessonId: string,
     status: LessonProgressStatus,
+    watchedSeconds?: number,
+    lastPositionSeconds?: number,
   ): Promise<LessonProgress> {
     if (USE_MOCK) {
       await sleep(150)
       return mockDb.updateLessonProgress(lessonId, status)
     }
+    const safeWatched =
+      typeof watchedSeconds === 'number' && Number.isFinite(watchedSeconds) && watchedSeconds >= 0
+        ? Math.round(watchedSeconds)
+        : status === 'COMPLETED'
+          ? 60
+          : 0
+    const safePos =
+      typeof lastPositionSeconds === 'number' &&
+      Number.isFinite(lastPositionSeconds) &&
+      lastPositionSeconds >= 0
+        ? Math.round(lastPositionSeconds)
+        : 0
     return unwrap(
       await http.put(`/lessons/${lessonId}/progress`, {
         status,
-        watchedSeconds: status === 'COMPLETED' ? 300 : 0,
-        lastPositionSeconds: 0,
+        watchedSeconds: safeWatched,
+        lastPositionSeconds: safePos,
       }),
     )
   },
@@ -287,6 +306,63 @@ export const api = {
     )
   },
 
+  async getMe(): Promise<User> {
+    if (USE_MOCK) {
+      const cur = useAuthStore.getState().user
+      if (!cur) throw new Error('Chưa đăng nhập')
+      return cur
+    }
+    return adaptUserProfile(unwrap<Record<string, unknown>>(await http.get('/auth/me')))
+  },
+
+  async updateProfile(input: UpdateProfilePayload): Promise<User> {
+    if (USE_MOCK) {
+      await sleep(150)
+      const cur = useAuthStore.getState().user
+      return {
+        ...(cur ?? {
+          id: 'mock',
+          email: '',
+          username: '',
+          role: 'STUDENT' as Role,
+        }),
+        fullName: input.fullName,
+        avatarUrl: input.avatarUrl ?? cur?.avatarUrl ?? null,
+        phone: input.phone ?? cur?.phone,
+        targetBand: input.targetBand ?? cur?.targetBand,
+        currentLevel: input.currentLevel ?? cur?.currentLevel,
+        qualification: input.qualification ?? cur?.qualification,
+        bio: input.bio ?? cur?.bio,
+      }
+    }
+    return adaptUserProfile(
+      unwrap<Record<string, unknown>>(await http.put('/auth/me', input)),
+    )
+  },
+
+  async changePassword(input: { currentPassword: string; newPassword: string }): Promise<void> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return
+    }
+    await http.post('/auth/change-password', input)
+  },
+
+  async checkQuizAnswer(
+    exerciseId: string,
+    questionId: string,
+    answer: unknown,
+  ): Promise<{
+    questionId: string
+    correct: boolean
+    explanation: string | null
+    correctOptionTexts: string[]
+  }> {
+    return unwrap(
+      await http.post(`/exercises/${exerciseId}/questions/${questionId}/check`, { answer }),
+    )
+  },
+
   async submitSpeaking(
     exerciseId: string,
     audio: Blob,
@@ -297,8 +373,21 @@ export const api = {
       const sub = mockDb.submitSpeaking(exerciseId, durationSec)
       return { submissionId: sub.id }
     }
+    const resolveAudioFilename = (blob: Blob): string => {
+      if (blob instanceof File && blob.name && /\.[a-z0-9]+$/i.test(blob.name)) {
+        return blob.name
+      }
+      const mime = (blob.type || '').toLowerCase()
+      if (mime.includes('mp4') || mime.includes('m4a')) return 'speaking.m4a'
+      if (mime.includes('mpeg') || mime.includes('mp3')) return 'speaking.mp3'
+      if (mime.includes('wav')) return 'speaking.wav'
+      if (mime.includes('ogg')) return 'speaking.ogg'
+      if (mime.includes('flac')) return 'speaking.flac'
+      if (mime.includes('aac')) return 'speaking.aac'
+      return 'speaking.webm'
+    }
     const form = new FormData()
-    form.append('audio', audio, 'speaking.webm')
+    form.append('audio', audio, resolveAudioFilename(audio))
     form.append('timeSpentSeconds', String(Math.round(durationSec)))
     return unwrap<{ submissionId: string }>(
       await http.post(`/exercises/${exerciseId}/submit/speaking`, form),
@@ -364,6 +453,26 @@ export const api = {
     return adaptCourse(unwrap<Record<string, unknown>>(await http.post('/courses', payload)))
   },
 
+  async updateCourse(courseId: string, payload: UpdateCoursePayload): Promise<Course> {
+    if (USE_MOCK) {
+      await sleep(200)
+      return {
+        id: courseId,
+        teacherId: useAuthStore.getState().user?.id ?? '',
+        title: payload.title,
+        description: payload.description ?? '',
+        difficultyLevel: payload.difficultyLevel ?? 'INTERMEDIATE',
+        estimatedDuration: payload.estimatedDuration ?? 20,
+        passThreshold: payload.passThreshold ?? 6.0,
+        active: payload.active ?? true,
+        createdAt: new Date().toISOString(),
+      }
+    }
+    return adaptCourse(
+      unwrap<Record<string, unknown>>(await http.put(`/courses/${courseId}`, payload)),
+    )
+  },
+
   async deleteCourse(courseId: string): Promise<void> {
     if (USE_MOCK) {
       await sleep(180)
@@ -409,21 +518,113 @@ export const api = {
     )
   },
 
-  // Admin user management (Mock-backed until backend exposes /api/v1/admin/users)
-  async listAdminUsers(): Promise<AdminUserItem[]> {
-    await sleep(150)
-    return mockDb.listAdminUsers()
+  async getExerciseForManage(exerciseId: string): Promise<ExerciseManageDetail> {
+    return unwrap<ExerciseManageDetail>(await http.get(`/exercises/${exerciseId}/manage`))
   },
 
-  async createAdminUser(input: { fullName: string; email: string; role: Role }) {
-    await sleep(180)
-    return mockDb.createAdminUser(input)
+  async updateExercise(
+    exerciseId: string,
+    payload: CreateExercisePayload,
+  ): Promise<ExerciseSummary> {
+    const { content: _unused, ...bePayload } = payload
+    return adaptExerciseSummary(
+      unwrap<Record<string, unknown>>(await http.put(`/exercises/${exerciseId}`, bePayload)),
+    )
+  },
+
+  async deleteExercise(exerciseId: string): Promise<void> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return
+    }
+    await http.delete(`/exercises/${exerciseId}`)
+  },
+
+  async getTeacherAnalytics(courseId?: string): Promise<TeacherAnalytics> {
+    if (USE_MOCK) {
+      await sleep(160)
+      return {
+        summary: {
+          totalCourses: 0,
+          totalEnrolledStudents: 0,
+          totalStudySessions: 0,
+          avgFocusScore: null,
+          avgSatisfactionIndex: null,
+          totalDistractions: 0,
+          totalSubmissions: 0,
+          avgAiBand: null,
+        },
+        sentimentCounts: { positive: 0, neutral: 0, negative: 0 },
+        courseStats: [],
+        lessonStats: [],
+        recentSessions: [],
+        recentSubmissions: [],
+      }
+    }
+    return unwrap<TeacherAnalytics>(
+      await http.get('/teacher/analytics', {
+        params: courseId ? { courseId } : undefined,
+      }),
+    )
+  },
+
+  // Admin user management
+  async listAdminUsers(): Promise<AdminUserItem[]> {
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.listAdminUsers()
+    }
+    return unwrap<AdminUserItem[]>(await http.get('/admin/users'))
+  },
+
+  async createAdminUser(input: { fullName: string; email: string; role: Role; password?: string }) {
+    if (USE_MOCK) {
+      await sleep(180)
+      return mockDb.createAdminUser(input)
+    }
+    return unwrap<AdminUserItem>(
+      await http.post('/admin/users', {
+        fullName: input.fullName,
+        email: input.email,
+        role: input.role,
+        password: input.password || 'ChangeMe123!',
+      }),
+    )
   },
 
   async toggleUserActive(userId: string) {
-    await sleep(150)
-    return mockDb.toggleUserActive(userId)
+    if (USE_MOCK) {
+      await sleep(150)
+      return mockDb.toggleUserActive(userId)
+    }
+    return unwrap<AdminUserItem>(await http.patch(`/admin/users/${userId}/active`))
   },
+  async getMyEngagementSummary(): Promise<MyEngagementSummary> {
+    if (USE_MOCK) {
+      await sleep(100)
+      return {
+        totalSessions: 0,
+        totalStudySeconds: 0,
+        avgFocusScore: null,
+        avgSatisfactionIndex: null,
+        totalDistractions: 0,
+        recentSessions: [],
+      }
+    }
+    try {
+      return unwrap<MyEngagementSummary>(await http.get('/sessions/me/summary'))
+    } catch {
+      return {
+        totalSessions: 0,
+        totalStudySeconds: 0,
+        avgFocusScore: null,
+        avgSatisfactionIndex: null,
+        totalDistractions: 0,
+        recentSessions: [],
+      }
+    }
+  },
+
   async startStudySession(payload: {
     userId: string
     lessonId?: string
@@ -593,13 +794,14 @@ export const api = {
   async submitFlashcardQuiz(
     deckId: string,
     items: { cardId: string; questionType: FlashcardQuizType; answer: string }[],
+    quizToken?: string,
   ): Promise<FlashcardQuizResult> {
     if (USE_MOCK) {
       await sleep(180)
       return mockFlashcards.submitQuiz(deckId, items)
     }
     return unwrap<FlashcardQuizResult>(
-      await http.post(`/flashcard-decks/${deckId}/quiz/submit`, { items }),
+      await http.post(`/flashcard-decks/${deckId}/quiz/submit`, { quizToken, items }),
     )
   },
 

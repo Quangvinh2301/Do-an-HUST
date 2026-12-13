@@ -91,19 +91,40 @@ class FlashcardQuizAndProgressTest {
         Flashcard c2 = card(deck, "mitigate", "/ˈmɪt.ɪ.ɡeɪt/", "verb", "giảm nhẹ",
                 "Trees mitigate storm impacts.");
 
-        GradeSummary pass = generator.grade(deck, List.of(c1, c2), List.of(
-                new QuizAnswerInput(c1.getId(), FlashcardQuizType.PRONUNCIATION_MC, c1.getId().toString()),
-                new QuizAnswerInput(c2.getId(), FlashcardQuizType.FILL_BLANK, "Mitigate")
-        ));
+        List<Flashcard> cards = List.of(c1, c2);
+        FlashcardQuizResponse quiz = generator.generate(deck, cards);
+
+        // Verify opaque optionKey never leaks cardId
+        for (QuizQuestionItem q : quiz.questions()) {
+            if (q.questionType() == FlashcardQuizType.PRONUNCIATION_MC) {
+                assertTrue(q.options().stream().noneMatch(o -> o.optionKey().equals(q.cardId().toString())));
+            }
+        }
+
+        List<QuizAnswerInput> allCorrect = quiz.questions().stream().map(q -> {
+            Flashcard target = q.cardId().equals(c1.getId()) ? c1 : c2;
+            if (q.questionType() == FlashcardQuizType.PRONUNCIATION_MC) {
+                String correctKey = q.options().stream()
+                        .filter(o -> o.speakWord().equalsIgnoreCase(target.getFrontText()))
+                        .findFirst()
+                        .orElseThrow()
+                        .optionKey();
+                return new QuizAnswerInput(q.cardId(), q.questionType(), correctKey);
+            }
+            return new QuizAnswerInput(q.cardId(), q.questionType(), target.getFrontText().toUpperCase());
+        }).toList();
+
+        GradeSummary pass = generator.grade(deck, cards, allCorrect, quiz.quizToken());
         assertTrue(pass.passed());
         assertEquals(new BigDecimal("100.00"), pass.scorePct());
 
-        GradeSummary fail = generator.grade(deck, List.of(c1, c2), List.of(
-                new QuizAnswerInput(c1.getId(), FlashcardQuizType.PRONUNCIATION_MC, c1.getId().toString()),
-                new QuizAnswerInput(c2.getId(), FlashcardQuizType.FILL_BLANK, "wrong")
-        ));
+        // Forging questionType or passing cardId as answer must fail
+        List<QuizAnswerInput> cheated = quiz.questions().stream()
+                .map(q -> new QuizAnswerInput(q.cardId(), FlashcardQuizType.PRONUNCIATION_MC, q.cardId().toString()))
+                .toList();
+        GradeSummary fail = generator.grade(deck, cards, cheated, quiz.quizToken());
         assertFalse(fail.passed());
-        assertEquals(new BigDecimal("50.00"), fail.scorePct());
+        assertEquals(new BigDecimal("0.00"), fail.scorePct());
     }
 
     @Test

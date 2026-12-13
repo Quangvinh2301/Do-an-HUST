@@ -134,15 +134,24 @@ export function ManageFlashcardDeckDetailPage() {
     const items: SaveFlashcardPayload[] = []
     for (const line of lines) {
       const parts = line.split('|').map((p) => p.trim())
-      if (parts.length < 2) continue
+      if (parts.length < 2 || !parts[0]) continue
       if (parts.length === 2) {
+        if (!parts[1]) continue
         items.push({ frontText: parts[0], backMeaning: parts[1] })
+      } else if (parts.length === 3) {
+        if (!parts[2]) continue
+        items.push({
+          frontText: parts[0],
+          phonetic: parts[1] || null,
+          backMeaning: parts[2],
+        })
       } else {
+        if (!parts[3]) continue
         items.push({
           frontText: parts[0],
           phonetic: parts[1] || null,
           partOfSpeech: parts[2] || null,
-          backMeaning: parts[3] || parts[1],
+          backMeaning: parts[3],
           exampleSentence: parts[4] || null,
         })
       }

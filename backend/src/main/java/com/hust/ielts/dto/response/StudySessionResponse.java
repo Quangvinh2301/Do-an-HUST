@@ -1,5 +1,6 @@
 package com.hust.ielts.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.hust.ielts.entity.StudySession;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -27,6 +28,7 @@ public class StudySessionResponse {
     private BigDecimal focusScore;
     private Integer distractionCount;
     private List<Map<String, Object>> focusTimeline;
+    @JsonProperty("eFaceScore")
     private BigDecimal eFaceScore;
     private String sentimentLabel;
     private BigDecimal satisfactionIndex;

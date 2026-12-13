@@ -231,7 +231,7 @@ public class FlashcardServiceImpl implements FlashcardService {
         assertCanViewDeck(deck, user);
 
         List<Flashcard> cards = cardRepository.findByDeckIdOrderByOrderingAscCreatedAtAsc(deckId);
-        GradeSummary graded = quizGenerator.grade(deck, cards, request.getItems());
+        GradeSummary graded = quizGenerator.grade(deck, cards, request.getItems(), request.getQuizToken());
 
         LocalDateTime now = LocalDateTime.now();
         UserDeckProgress deckProgress = deckProgressRepository.findByUserIdAndDeckId(user.getId(), deckId)
@@ -422,6 +422,7 @@ public class FlashcardServiceImpl implements FlashcardService {
         applyManageDeckFields(deck, targetScope, request, actor);
 
         FlashcardDeck saved = deckRepository.save(deck);
+        recalculateCourseEnrollments(saved);
         return toSummaries(List.of(saved), actor.getId()).get(0);
     }
 
@@ -431,11 +432,14 @@ public class FlashcardServiceImpl implements FlashcardService {
         User actor = requireTeacherOrAdmin(email);
         FlashcardDeck deck = findDeckOrThrow(deckId);
         assertCanManageDeck(deck, actor);
+        UUID previousCourseId = deck.getCourse() != null ? deck.getCourse().getId() : null;
 
         DeckScope targetScope = request.getScope() != null ? resolveManageScope(request) : deck.getScope();
         applyManageDeckFields(deck, targetScope, request, actor);
 
         FlashcardDeck saved = deckRepository.save(deck);
+        recalculateCourseEnrollmentsById(previousCourseId);
+        recalculateCourseEnrollments(saved);
         return toSummaries(List.of(saved), actor.getId()).get(0);
     }
 
@@ -444,7 +448,10 @@ public class FlashcardServiceImpl implements FlashcardService {
         User actor = requireTeacherOrAdmin(email);
         FlashcardDeck deck = findDeckOrThrow(deckId);
         assertCanManageDeck(deck, actor);
+        UUID courseId = deck.getCourse() != null ? deck.getCourse().getId() : null;
         deckRepository.delete(deck);
+        deckRepository.flush();
+        recalculateCourseEnrollmentsById(courseId);
     }
 
     @Override
@@ -453,6 +460,7 @@ public class FlashcardServiceImpl implements FlashcardService {
         FlashcardDeck deck = findDeckOrThrow(deckId);
         assertCanManageDeck(deck, actor);
         Flashcard saved = saveNewCard(deck, request);
+        recalculateCourseEnrollments(deck);
         return toCardItem(saved, null);
     }
 
@@ -475,9 +483,11 @@ public class FlashcardServiceImpl implements FlashcardService {
             }
             toSave.add(card);
         }
-        return cardRepository.saveAll(toSave).stream()
+        List<FlashcardItemResponse> saved = cardRepository.saveAll(toSave).stream()
                 .map(c -> toCardItem(c, null))
                 .toList();
+        recalculateCourseEnrollments(deck);
+        return saved;
     }
 
     @Override
@@ -498,6 +508,24 @@ public class FlashcardServiceImpl implements FlashcardService {
         assertCanManageDeck(deck, actor);
         Flashcard card = findCardInDeckOrThrow(deckId, cardId);
         cardRepository.delete(card);
+        cardRepository.flush();
+        recalculateCourseEnrollments(deck);
+    }
+
+    private void recalculateCourseEnrollments(FlashcardDeck deck) {
+        if (deck != null && deck.getScope() == DeckScope.COURSE && deck.getCourse() != null) {
+            recalculateCourseEnrollmentsById(deck.getCourse().getId());
+        }
+    }
+
+    private void recalculateCourseEnrollmentsById(UUID courseId) {
+        if (courseId == null || courseProgressCalculator == null) {
+            return;
+        }
+        List<Enrollment> enrollments = enrollmentRepository.findByCourseId(courseId);
+        for (Enrollment enrollment : enrollments) {
+            courseProgressCalculator.recalculateAndSave(enrollment.getUser().getId(), enrollment);
+        }
     }
 
     private Flashcard saveNewCard(FlashcardDeck deck, SaveFlashcardRequest request) {

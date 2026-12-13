@@ -145,11 +145,13 @@ export function AdminCoursesPage() {
                           size="icon"
                           className="text-danger"
                           aria-label="Xóa khóa học"
-                          onClick={() =>
+                          onClick={() => {
+                            if (!window.confirm(`Bạn có chắc muốn xóa khóa học "${c.title}"?`)) return
                             del.mutate(c.id, {
                               onSuccess: () => toast.info('Đã xóa khóa học'),
+                              onError: (err) => toast.error('Không xóa được khóa học', errorMessage(err)),
                             })
-                          }
+                          }}
                         >
                           <Trash2 />
                         </Button>

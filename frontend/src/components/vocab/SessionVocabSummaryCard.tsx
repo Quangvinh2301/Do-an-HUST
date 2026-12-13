@@ -135,7 +135,7 @@ export function SessionVocabSummaryCard({
           <div>
             <h2 className="text-base font-bold">{title}</h2>
             <p className="text-xs text-muted-foreground">
-              Ngày {summary.date} ? Tổng {summary.totalEntries} mục ({summary.wordCount} từ đơn ?{' '}
+              Ngày {summary.date} · Tổng {summary.totalEntries} mục ({summary.wordCount} từ đơn ·{' '}
               {summary.idiomCount} idioms/cụm từ)
             </p>
           </div>
@@ -205,7 +205,7 @@ export function SessionVocabSummaryCard({
                   </div>
                   {(item.phonetic || item.partOfSpeech) && (
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.phonetic} {item.partOfSpeech ? `? ${item.partOfSpeech}` : ''}
+                      {item.phonetic} {item.partOfSpeech ? `· ${item.partOfSpeech}` : ''}
                     </p>
                   )}
                 </td>
@@ -217,7 +217,7 @@ export function SessionVocabSummaryCard({
                 <td className="px-4 py-3 space-y-1">
                   <p className="font-medium text-foreground">{item.meaningVi}</p>
                   {item.usageNote && (
-                    <p className="text-xs text-muted-foreground">L?u ?: {item.usageNote}</p>
+                    <p className="text-xs text-muted-foreground">Lưu ý: {item.usageNote}</p>
                   )}
                   {item.exampleEn && (
                     <p className="text-xs italic text-muted-foreground">VD: "{item.exampleEn}"</p>

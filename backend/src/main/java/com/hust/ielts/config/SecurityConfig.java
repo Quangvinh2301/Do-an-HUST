@@ -1,14 +1,17 @@
 package com.hust.ielts.config;
 
 import com.hust.ielts.security.JwtAuthenticationFilter;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -26,16 +29,24 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final HandlerExceptionResolver exceptionResolver;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final List<String> allowedOrigins;
 
     public SecurityConfig(
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}")
+            String allowedOriginsConfig) {
         this.exceptionResolver = exceptionResolver;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.allowedOrigins = Arrays.stream(allowedOriginsConfig.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
     @Bean
@@ -45,7 +56,7 @@ public class SecurityConfig {
         AccessDeniedHandler accessDeniedHandler =
                 (request, response, ex) -> exceptionResolver.resolveException(request, response, null, ex);
 
-        // TODO: Protect AI analytics webhook with a shared service API key / HMAC signature.
+        // Webhook /api/v1/sessions/ai-analytics is verified via shared X-API-Key inside StudySessionController.
         http
         .cors(Customizer.withDefaults())
         .csrf(AbstractHttpConfigurer::disable)
@@ -57,6 +68,8 @@ public class SecurityConfig {
                         "/api/v1/auth/register",
                         "/api/v1/sessions/ai-analytics").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/teacher/**").hasAnyRole("TEACHER", "ADMIN")
                 .requestMatchers(HttpMethod.POST,
                         "/api/v1/courses/*/enroll",
                         "/api/v1/exercises/*/submit",
@@ -65,7 +78,20 @@ public class SecurityConfig {
                         "/api/v1/courses/*/final-exam/start",
                         "/api/v1/flashcard-decks/personal").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.PUT, "/api/v1/lessons/*/progress").hasRole("STUDENT")
-                .requestMatchers(HttpMethod.POST, "/api/v1/exercises").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/exercises/*/manage").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers(HttpMethod.POST,
+                        "/api/v1/courses",
+                        "/api/v1/courses/*/sections",
+                        "/api/v1/sections/*/lessons",
+                        "/api/v1/exercises").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers(HttpMethod.PUT,
+                        "/api/v1/courses/*",
+                        "/api/v1/lessons/*",
+                        "/api/v1/exercises/*").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE,
+                        "/api/v1/courses/*",
+                        "/api/v1/lessons/*",
+                        "/api/v1/exercises/*").hasAnyRole("TEACHER", "ADMIN")
                 .requestMatchers("/api/v1/manage/flashcard-decks/**").hasAnyRole("TEACHER", "ADMIN")
                 .anyRequest().authenticated()
         )
@@ -80,14 +106,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(
-                "http://localhost:5173",
-                "http://127.0.0.1:5173",
-                "http://localhost:4173",
-                "http://127.0.0.1:4173"
-        ));
+        config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "X-API-Key"));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

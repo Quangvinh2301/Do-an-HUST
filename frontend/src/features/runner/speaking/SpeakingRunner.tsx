@@ -41,27 +41,61 @@ export function SpeakingRunner({
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [micError, setMicError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
   const recorderRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<BlobPart[]>([])
   const timerRef = useRef<number | null>(null)
 
+  const stopRecording = () => {
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+      recorderRef.current.stop()
+    }
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+    setRecording(false)
+  }
+
   const { remaining } = useRunnerTimer(exercise.id, exercise.timeLimit, {
-    running: !submit.isPending,
-    onExpire: () => {},
+    running: !submit.isPending && !submitting,
+    onExpire: () => {
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        stopRecording()
+      }
+    },
   })
 
   useEffect(() => {
     return () => {
-      if (timerRef.current) window.clearInterval(timerRef.current)
       if (audioUrl) URL.revokeObjectURL(audioUrl)
     }
   }, [audioUrl])
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        window.clearInterval(timerRef.current)
+        timerRef.current = null
+      }
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.onstop = null
+        recorderRef.current.stop()
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+  }, [])
 
   const startRecording = async () => {
     setMicError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      streamRef.current = stream
       const rec = new MediaRecorder(stream)
       chunksRef.current = []
       rec.ondataavailable = (e) => {
@@ -69,9 +103,10 @@ export function SpeakingRunner({
       }
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop())
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' })
+        if (streamRef.current === stream) streamRef.current = null
+        const mimeType = rec.mimeType || 'audio/webm'
+        const blob = new Blob(chunksRef.current, { type: mimeType })
         setAudioBlob(blob)
-        if (audioUrl) URL.revokeObjectURL(audioUrl)
         setAudioUrl(URL.createObjectURL(blob))
       }
       recorderRef.current = rec
@@ -88,30 +123,30 @@ export function SpeakingRunner({
     }
   }
 
-  const stopRecording = () => {
-    if (timerRef.current) window.clearInterval(timerRef.current)
-    recorderRef.current?.stop()
-    setRecording(false)
-  }
-
   const onFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     setMicError(null)
     setAudioBlob(file)
-    if (audioUrl) URL.revokeObjectURL(audioUrl)
-    setAudioUrl(URL.createObjectURL(file))
-    setRecordSec(60)
+    const objectUrl = URL.createObjectURL(file)
+    setAudioUrl(objectUrl)
+    const probe = new Audio(objectUrl)
+    probe.onloadedmetadata = () => {
+      if (Number.isFinite(probe.duration) && probe.duration > 0) {
+        setRecordSec(Math.round(probe.duration))
+      }
+    }
   }
 
   const handleSubmit = async () => {
+    if (submitting || submit.isPending || !audioBlob) return
+    setSubmitting(true)
     const aiReport = onBeforeSubmit ? await onBeforeSubmit() : null
-    const payloadBlob = audioBlob ?? new Blob(['demo-speaking'], { type: 'audio/webm' })
     submit.mutate(
       {
         exerciseId: exercise.id,
-        audio: payloadBlob,
-        durationSec: Math.max(20, recordSec),
+        audio: audioBlob,
+        durationSec: Math.max(1, recordSec),
       },
       {
         onSuccess: ({ submissionId }) => {
@@ -123,6 +158,9 @@ export function SpeakingRunner({
             }
           }
           navigate(`/submissions/${submissionId}`, { replace: true, state: { aiReport } })
+        },
+        onError: () => {
+          setSubmitting(false)
         },
       },
     )
@@ -244,8 +282,8 @@ export function SpeakingRunner({
             <Button
               size="lg"
               variant="success"
-              loading={submit.isPending}
-              disabled={recording || !audioBlob}
+              loading={submitting || submit.isPending}
+              disabled={recording || !audioBlob || submitting}
               onClick={handleSubmit}
             >
               Nộp bài Speaking cho AI chấm điểm

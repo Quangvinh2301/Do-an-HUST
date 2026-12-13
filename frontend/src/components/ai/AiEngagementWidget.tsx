@@ -32,9 +32,15 @@ import { cn, formatClock } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/stores/toast'
 
-const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
-const MODEL_URL =
-  'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+const CUSTOM_MP_BASE = (import.meta.env.VITE_MEDIAPIPE_BASE_URL as string | undefined)?.replace(
+  /\/$/,
+  '',
+)
+const MP_BASE =
+  CUSTOM_MP_BASE || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
+const MODEL_URL = CUSTOM_MP_BASE
+  ? `${CUSTOM_MP_BASE}/face_landmarker.task`
+  : 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
 
 let landmarkerPromise: Promise<unknown> | null = null
 export function loadLandmarker() {
@@ -192,6 +198,7 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
   const [comment, setComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<SatisfactionDisplay | null>(null)
+  const unmountCleanupTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled
@@ -203,11 +210,25 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
   }, [lessonVideo])
 
   useEffect(() => {
-    return () => {
-      engineRef.current?.stop()
-      engineRef.current = null
+    if (unmountCleanupTimerRef.current !== null) {
+      window.clearTimeout(unmountCleanupTimerRef.current)
+      unmountCleanupTimerRef.current = null
     }
-  }, [])
+    return () => {
+      // Defer cleanup slightly so React 19 StrictMode simulated unmount->remount
+      // does not kill the live MediaStream tracks, while real unmounts clean up cleanly.
+      unmountCleanupTimerRef.current = window.setTimeout(() => {
+        engineRef.current?.stop()
+        engineRef.current = null
+        const src = cameraVideoRef.current?.srcObject as MediaStream | null
+        src?.getTracks().forEach((t) => t.stop())
+        if (cameraVideoRef.current) {
+          cameraVideoRef.current.srcObject = null
+        }
+        initialAi?.stream.getTracks().forEach((t) => t.stop())
+      }, 100)
+    }
+  }, [initialAi])
 
   useEffect(() => {
     if (variant !== 'floating') return
@@ -254,9 +275,9 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
         distractionsRef.current += 1
         setDistractions(distractionsRef.current)
         eventsRef.current.push({
-          eventType: 'DISTRACTED_30S',
+          eventType: 'DISTRACTED_LOW_FOCUS',
           occurredAt: toLocalIsoDateTime(new Date()),
-          durationSeconds: 30,
+          durationSeconds: Math.max(6, Math.min(30, totalSecRef.current)),
           confidence: Number(clamp(1 - score / 100, 0, 1).toFixed(4)),
         })
         if (contentType === 'TEST') {
@@ -304,10 +325,13 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
         triggerDistractionAlert(rolling)
       })
 
-      if (stream) {
+      const hasLiveStream =
+        stream != null && stream.getVideoTracks().some((t) => t.readyState === 'live')
+      if (hasLiveStream && stream) {
         videoEl.srcObject = stream
         videoEl.muted = true
         videoEl.playsInline = true
+        videoEl.autoplay = true
         await videoEl.play()
         ;(engine as unknown as { stream: MediaStream | null }).stream = stream
       } else {
@@ -324,20 +348,15 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
   useEffect(() => {
     if (!initialAi || autoStartedRef.current) return
     autoStartedRef.current = true
-    let cancelled = false
     ;(async () => {
       try {
         await bindAndStartEngine(initialAi.stream, initialAi.landmarker, initialAi.sessionId)
       } catch (err) {
-        if (!cancelled) {
-          initialAi.stream.getTracks().forEach((t) => t.stop())
-          toast.error('Lỗi khởi động AI', errorMessage(err))
-        }
+        autoStartedRef.current = false
+        initialAi.stream.getTracks().forEach((t) => t.stop())
+        toast.error('Lỗi khởi động AI', errorMessage(err))
       }
     })()
-    return () => {
-      cancelled = true
-    }
   }, [bindAndStartEngine, initialAi])
 
   const startTracking = useCallback(async () => {
@@ -346,6 +365,7 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
       return
     }
     setStarting(true)
+    setExpanded(true)
     setResult(null)
     setAlertBanner(null)
     setLowStreak(0)
@@ -365,7 +385,6 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
       })
       const landmarker = await loadLandmarker()
       await bindAndStartEngine(null, landmarker, session.id)
-      setExpanded(true)
       toast.success('Đã bật theo dõi AI', 'Hệ thống đang đo độ tập trung và biểu cảm.')
     } catch (err) {
       engineRef.current?.stop()
@@ -722,12 +741,16 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
           <div className="relative aspect-video overflow-hidden rounded-xl border bg-slate-950">
             <video
               ref={cameraVideoRef}
+              autoPlay
               muted
               playsInline
-              className={cn('h-full w-full -scale-x-100 object-cover', !tracking && 'hidden')}
+              className={cn(
+                'h-full w-full -scale-x-100 object-cover transition-opacity',
+                tracking ? 'opacity-100' : 'opacity-0',
+              )}
             />
             {!tracking && (
-              <div className="flex h-full flex-col items-center justify-center gap-1 text-xs text-slate-400">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-xs text-slate-400">
                 <Activity className="size-5 opacity-70" />
                 <span>Camera đang tắt</span>
               </div>

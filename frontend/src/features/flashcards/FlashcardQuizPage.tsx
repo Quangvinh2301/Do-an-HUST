@@ -395,7 +395,21 @@ export function FlashcardQuizPage() {
       initialCardIdsRef.current.length > 0
         ? initialCardIdsRef.current
         : activeQuiz.questions.map((q) => q.cardId)
-    const recorded = latestByCardRef.current
+    const recorded = { ...latestByCardRef.current }
+    // Capture any active typed/selected answer that hasn't been explicitly checked before timeout
+    activeQuiz.questions.forEach((q, idx) => {
+      if (!recorded[q.cardId]) {
+        const draftAns = (answers[idx] ?? '').trim()
+        if (draftAns) {
+          recorded[q.cardId] = {
+            cardId: q.cardId,
+            questionType: q.questionType,
+            answer: draftAns,
+            correct: false,
+          }
+        }
+      }
+    })
 
     const payload = targetIds.map((cardId) => {
       const saved = recorded[cardId]
@@ -415,7 +429,10 @@ export function FlashcardQuizPage() {
     })
 
     try {
-      const res = await submitQuizMutation.mutateAsync(payload)
+      const res = await submitQuizMutation.mutateAsync({
+        items: payload,
+        quizToken: activeQuiz.quizToken,
+      })
       clearDraft()
       setResult(res)
       setPhase('result')
@@ -431,28 +448,31 @@ export function FlashcardQuizPage() {
     } catch (err) {
       toast.error(errorMessage(err))
     }
-  }, [submitQuizMutation, clearDraft])
+  }, [submitQuizMutation, clearDraft, answers])
 
   // Timer tick during active quiz
   useEffect(() => {
     if (phase !== 'active' || !quiz) return
     const timer = window.setInterval(() => {
-      setElapsedSeconds((prev) => {
-        const next = prev + 1
-        if (
-          limitSeconds !== null &&
-          next >= limitSeconds &&
-          !autoSubmittedRef.current
-        ) {
-          autoSubmittedRef.current = true
-          toast.info('Hết thời gian! Hệ thống đang tự động tổng kết bài kiểm tra.')
-          void handleSubmitAll()
-        }
-        return next
-      })
+      setElapsedSeconds((prev) => prev + 1)
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [phase, quiz, limitSeconds, handleSubmitAll])
+  }, [phase, quiz])
+
+  useEffect(() => {
+    if (
+      phase !== 'active' ||
+      !quiz ||
+      limitSeconds === null ||
+      elapsedSeconds < limitSeconds ||
+      autoSubmittedRef.current
+    ) {
+      return
+    }
+    autoSubmittedRef.current = true
+    toast.info('Hết thời gian! Hệ thống đang tự động tổng kết bài kiểm tra.')
+    void handleSubmitAll()
+  }, [phase, quiz, limitSeconds, elapsedSeconds, handleSubmitAll])
 
   const currentQuestion = quiz?.questions[currentIdx]
   const currentCard = currentQuestion ? cardMap.get(currentQuestion.cardId) : undefined
@@ -461,11 +481,15 @@ export function FlashcardQuizPage() {
 
   const evaluateAnswer = useCallback(
     (q: FlashcardQuizQuestion, ans: string): boolean => {
+      const expectedWord = (cardMap.get(q.cardId)?.frontText ?? '').trim().toLowerCase()
       if (q.questionType === 'PRONUNCIATION_MC') {
+        const chosen = q.options.find((o) => o.optionKey === ans)
+        if (chosen && expectedWord) {
+          return chosen.speakWord.trim().toLowerCase() === expectedWord
+        }
         return ans === q.cardId
       }
-      const expectedWord = cardMap.get(q.cardId)?.frontText ?? ''
-      return expectedWord.trim().toLowerCase() === ans.trim().toLowerCase()
+      return expectedWord === ans.trim().toLowerCase()
     },
     [cardMap],
   )
@@ -501,11 +525,9 @@ export function FlashcardQuizPage() {
         latestByCardRef.current,
       )
       setQuiz({ ...raw, questions: orderedQuestions })
-      setRoundNumber((r) => {
-        const nextRound = r + 1
-        toast.info(`Bắt đầu vòng ôn thứ ${nextRound}!`)
-        return nextRound
-      })
+      const nextRound = roundNumber + 1
+      setRoundNumber(nextRound)
+      toast.info(`Bắt đầu vòng ôn thứ ${nextRound}!`)
       setCurrentIdx(0)
       setAnswers({})
       setCheckedMap({})

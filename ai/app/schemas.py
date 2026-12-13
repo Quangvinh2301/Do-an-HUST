@@ -51,7 +51,7 @@ class ExpressionAggregate(BaseModel):
 
 
 class ExpressionAggregateRequest(BaseModel):
-    windows: list[ExpressionWindow]
+    windows: list[ExpressionWindow] = Field(..., max_length=2000)
 
 
 class Weights(BaseModel):
@@ -64,7 +64,7 @@ class SatisfactionRequest(BaseModel):
     session_id: Optional[Union[int, str]] = None
     stars: Optional[int] = Field(None, ge=1, le=5)
     comment: Optional[str] = Field(None, max_length=2000)
-    expression_windows: list[ExpressionWindow] = Field(default_factory=list)
+    expression_windows: list[ExpressionWindow] = Field(default_factory=list, max_length=2000)
     eface: Optional[float] = Field(None, ge=0, le=1, description="Có thể gửi Eface đã tính sẵn thay cho expression_windows")
     weights: Optional[Weights] = None
 

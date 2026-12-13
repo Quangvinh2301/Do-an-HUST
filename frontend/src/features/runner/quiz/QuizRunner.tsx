@@ -5,9 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu'
 import { ProgressBar } from '@/components/ui/progress'
+import { api, errorMessage, USE_MOCK } from '@/lib/api'
 import type { ExercisePractice, Question } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { isAnswered, useSessionStore } from '@/stores/session'
+import { toast } from '@/stores/toast'
 
 function checkLocal(q: Question, val: unknown): boolean {
   const correctOpts = q.options.filter((o) => o.correct)
@@ -48,6 +50,7 @@ export function QuizRunner({
   const session = useSessionStore((s) => s.sessions[exercise.id])
   const { setAnswer, setQuizIndex, markChecked } = useSessionStore()
   const [popOpen, setPopOpen] = useState(false)
+  const [checking, setChecking] = useState(false)
 
   if (!items.length) {
     return (
@@ -87,12 +90,33 @@ export function QuizRunner({
     )
   }
 
-  const handleCheck = () => {
-    const ok = checkLocal(question, isMulti ? selectedIds : value)
-    markChecked(exercise.id, question.id, {
-      correct: ok,
-      explanation: question.explanation ?? undefined,
-    })
+  const handleCheck = async () => {
+    if (checking) return
+    const hasLocalKey = question.options.some((o) => o.correct)
+    if (USE_MOCK || hasLocalKey) {
+      const ok = checkLocal(question, isMulti ? selectedIds : value)
+      markChecked(exercise.id, question.id, {
+        correct: ok,
+        explanation: question.explanation ?? undefined,
+      })
+      return
+    }
+    setChecking(true)
+    try {
+      const res = await api.checkQuizAnswer(exercise.id, question.id, isMulti ? selectedIds : value)
+      const fallbackExplain =
+        !res.correct && res.correctOptionTexts.length > 0
+          ? `Đáp án đúng: ${res.correctOptionTexts.join(', ')}`
+          : undefined
+      markChecked(exercise.id, question.id, {
+        correct: res.correct,
+        explanation: res.explanation || fallbackExplain,
+      })
+    } catch (err) {
+      toast.error('Không thể kiểm tra câu trả lời', errorMessage(err))
+    } finally {
+      setChecking(false)
+    }
   }
 
   return (

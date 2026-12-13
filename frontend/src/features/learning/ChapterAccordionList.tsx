@@ -34,12 +34,15 @@ export function ChapterAccordionList({
     () => new Set(defaultExpandedIds),
   )
 
+  const defaultExpandedKey = defaultExpandedIds.filter(Boolean).join(',')
+
   useEffect(() => {
-    if (!defaultExpandedIds.length) return
+    if (!defaultExpandedKey) return
+    const ids = defaultExpandedKey.split(',')
     setExpandedIds((prev) => {
       const next = new Set(prev)
       let changed = false
-      for (const id of defaultExpandedIds) {
+      for (const id of ids) {
         if (id && !next.has(id)) {
           next.add(id)
           changed = true
@@ -47,7 +50,7 @@ export function ChapterAccordionList({
       }
       return changed ? next : prev
     })
-  }, [defaultExpandedIds])
+  }, [defaultExpandedKey])
 
   const toggle = (secId: string) => {
     setExpandedIds((prev) => {

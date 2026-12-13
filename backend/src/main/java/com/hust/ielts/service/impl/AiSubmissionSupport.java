@@ -14,6 +14,7 @@ import com.hust.ielts.exception.BadRequestException;
 import com.hust.ielts.exception.ConflictException;
 import com.hust.ielts.exception.ResourceNotFoundException;
 import com.hust.ielts.repository.ExerciseRepository;
+import com.hust.ielts.repository.FinalExamSessionRepository;
 import com.hust.ielts.repository.QuestionAnswerRepository;
 import com.hust.ielts.repository.QuestionRepository;
 import com.hust.ielts.repository.UserSubmissionRepository;
@@ -41,6 +42,7 @@ public class AiSubmissionSupport {
     private final QuestionAnswerRepository questionAnswerRepository;
     private final CourseAccessService courseAccessService;
     private final FinalExamService finalExamService;
+    private final FinalExamSessionRepository finalExamSessionRepository;
     private final TransactionTemplate transactionTemplate;
 
     public PendingAiAttempt startAttempt(UUID exerciseId, String email, SkillType expectedSkill) {
@@ -68,7 +70,8 @@ public class AiSubmissionSupport {
                     .findByUserIdAndExerciseIdOrderByAttemptNumberDesc(student.getId(), exerciseId);
             long countedAttempts = previous.stream()
                     .filter(s -> s.getStatus() == SubmissionStatus.GRADED
-                            || s.getStatus() == SubmissionStatus.SUBMITTED)
+                            || s.getStatus() == SubmissionStatus.SUBMITTED
+                            || s.getStatus() == SubmissionStatus.GRADING)
                     .count();
             if (exercise.getMaxAttempts() != null && exercise.getMaxAttempts() > 0
                     && countedAttempts >= exercise.getMaxAttempts()) {
@@ -139,8 +142,11 @@ public class AiSubmissionSupport {
 
             Boolean passed = null;
             if (pending.finalExamSessionId() != null) {
-                FinalExamSession session = finalExamService.requireActiveSession(
-                        submission.getUser().getId(), submission.getExercise());
+                // Session was already verified as active at startAttempt() before AI grading began;
+                // look up by id so submissions started on time do not fail if AI latency crosses expiresAt.
+                FinalExamSession session = finalExamSessionRepository.findById(pending.finalExamSessionId())
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "FinalExamSession not found: " + pending.finalExamSessionId()));
                 passed = finalExamService.completeSessionAndUpdateEnrollment(
                         session, savedSubmission, overallBand, overallBand);
             } else if (submission.getExercise().getPassingScore() != null) {

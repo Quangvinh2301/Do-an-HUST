@@ -21,7 +21,9 @@ export function FinalTestResultCard({
   passThreshold: number
   passed: boolean
 }) {
-  const cefr = bandToCefr(band)
+  const isPercentage = passThreshold > 9 || band > 9
+  const normalizedBand = isPercentage ? Number(((band / 100) * 9).toFixed(1)) : band
+  const cefr = bandToCefr(normalizedBand)
 
   return (
     <div className="card overflow-hidden p-6">
@@ -35,9 +37,15 @@ export function FinalTestResultCard({
               Kết quả Final Exam
             </p>
             <div className="mt-1 flex items-center gap-2.5">
-              <span className="text-3xl font-extrabold text-primary">Band {formatBand(band)}</span>
+              <span className="text-3xl font-extrabold text-primary">
+                {isPercentage ? `${band.toFixed(1)}%` : `Band ${formatBand(band)}`}
+              </span>
               <Badge tone={passed ? 'success' : 'warning'}>
-                {passed ? 'Đạt chuẩn đầu ra' : `Cần từ ${formatBand(passThreshold)}`}
+                {passed
+                  ? 'Đạt chuẩn đầu ra'
+                  : isPercentage
+                    ? `Cần từ ${passThreshold}%`
+                    : `Cần từ Band ${formatBand(passThreshold)}`}
               </Badge>
             </div>
           </div>

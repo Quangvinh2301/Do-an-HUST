@@ -4,6 +4,7 @@ import com.hust.ielts.dto.request.AiAnalyticsPayload;
 import com.hust.ielts.dto.request.SessionEngagementRequest;
 import com.hust.ielts.dto.request.SessionFeedbackRequest;
 import com.hust.ielts.dto.request.StartSessionRequest;
+import com.hust.ielts.dto.response.MyEngagementSummaryResponse;
 import com.hust.ielts.dto.response.SessionFeedbackResponse;
 import com.hust.ielts.dto.response.StudySessionResponse;
 import com.hust.ielts.entity.AttentionEvent;
@@ -52,9 +53,32 @@ public class StudySessionServiceImpl implements StudySessionService {
     @Override
     @Transactional
     public StudySessionResponse start(StartSessionRequest request) {
+        if (request.getUserId() == null) {
+            throw new BadRequestException("USER_ID_REQUIRED", "userId is required");
+        }
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + request.getUserId()));
+        return createSession(user, request, true);
+    }
 
+    @Override
+    @Transactional
+    public StudySessionResponse start(StartSessionRequest request, String email) {
+        User actor = userRepository.findByEmailAndActiveTrue(email.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+
+        User owner = actor;
+        if (request.getUserId() != null && !request.getUserId().equals(actor.getId())) {
+            if (actor.getRole() != Role.ADMIN) {
+                throw new ForbiddenException("Cannot start a study session for another user");
+            }
+            owner = userRepository.findById(request.getUserId())
+                    .orElseThrow(() -> new ResourceNotFoundException("User not found: " + request.getUserId()));
+        }
+        return createSession(owner, request, actor.getRole() == Role.ADMIN);
+    }
+
+    private StudySessionResponse createSession(User user, StartSessionRequest request, boolean isAdmin) {
         StudySession session = new StudySession();
         session.setUser(user);
 
@@ -68,6 +92,9 @@ public class StudySessionServiceImpl implements StudySessionService {
             UserSubmission submission = userSubmissionRepository.findById(request.getSubmissionId())
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "Submission not found: " + request.getSubmissionId()));
+            if (!isAdmin && !submission.getUser().getId().equals(user.getId())) {
+                throw new ForbiddenException("Submission does not belong to the authenticated user");
+            }
             session.setSubmission(submission);
         }
 
@@ -80,6 +107,79 @@ public class StudySessionServiceImpl implements StudySessionService {
         StudySession session = studySessionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("StudySession not found: " + id));
         return StudySessionResponse.from(session);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public StudySessionResponse get(UUID id, String email) {
+        StudySession session = studySessionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("StudySession not found: " + id));
+        assertOwnerOrAdmin(session, email);
+        return StudySessionResponse.from(session);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public MyEngagementSummaryResponse getMySummary(String email) {
+        User user = userRepository.findByEmailAndActiveTrue(email.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+        List<StudySession> sessions = studySessionRepository.findByUserIdOrderByStartedAtDesc(user.getId());
+        if (sessions.isEmpty()) {
+            return new MyEngagementSummaryResponse(0, 0L, null, null, 0L, List.of());
+        }
+
+        long totalSec = 0L;
+        long totalDistractions = 0L;
+        BigDecimal focusSum = BigDecimal.ZERO;
+        int focusCount = 0;
+        BigDecimal sindexSum = BigDecimal.ZERO;
+        int sindexCount = 0;
+
+        for (StudySession s : sessions) {
+            if (s.getTotalDurationSec() != null) {
+                totalSec += s.getTotalDurationSec();
+            }
+            if (s.getDistractionCount() != null) {
+                totalDistractions += s.getDistractionCount();
+            }
+            if (s.getFocusScore() != null) {
+                focusSum = focusSum.add(s.getFocusScore());
+                focusCount++;
+            }
+            if (s.getSatisfactionIndex() != null) {
+                BigDecimal pct = s.getSatisfactionIndex().compareTo(BigDecimal.ONE) <= 0
+                        ? s.getSatisfactionIndex().multiply(BigDecimal.valueOf(100))
+                        : s.getSatisfactionIndex();
+                sindexSum = sindexSum.add(pct);
+                sindexCount++;
+            }
+        }
+
+        BigDecimal avgFocus = focusCount > 0
+                ? focusSum.divide(BigDecimal.valueOf(focusCount), 1, RoundingMode.HALF_UP)
+                : null;
+        BigDecimal avgSindex = sindexCount > 0
+                ? sindexSum.divide(BigDecimal.valueOf(sindexCount), 1, RoundingMode.HALF_UP)
+                : null;
+
+        List<MyEngagementSummaryResponse.SessionPoint> recent = sessions.stream()
+                .limit(7)
+                .map(s -> new MyEngagementSummaryResponse.SessionPoint(
+                        s.getId(),
+                        s.getFocusScore(),
+                        s.getSatisfactionIndex() != null
+                                ? (s.getSatisfactionIndex().compareTo(BigDecimal.ONE) <= 0
+                                        ? s.getSatisfactionIndex()
+                                                .multiply(BigDecimal.valueOf(100))
+                                                .setScale(1, RoundingMode.HALF_UP)
+                                        : s.getSatisfactionIndex().setScale(1, RoundingMode.HALF_UP))
+                                : null,
+                        s.getTotalDurationSec(),
+                        s.getStartedAt()))
+                .toList();
+
+        return new MyEngagementSummaryResponse(
+                sessions.size(), totalSec, avgFocus, avgSindex, totalDistractions, recent);
     }
 
     @Override
@@ -170,16 +270,22 @@ public class StudySessionServiceImpl implements StudySessionService {
         StudySession saved = studySessionRepository.save(session);
 
         if (request.getEvents() != null && !request.getEvents().isEmpty()) {
-            List<AttentionEvent> events = request.getEvents().stream().map(input -> {
-                AttentionEvent event = new AttentionEvent();
-                event.setSession(saved);
-                event.setEventType(input.getEventType().trim());
-                event.setOccurredAt(input.getOccurredAt() != null ? input.getOccurredAt() : LocalDateTime.now());
-                event.setDurationSeconds(input.getDurationSeconds());
-                event.setConfidence(input.getConfidence());
-                return event;
-            }).toList();
-            attentionEventRepository.saveAll(events);
+            // Only persist meaningful distraction/attention events (> 5s) to prevent DB bloat
+            List<AttentionEvent> events = request.getEvents().stream()
+                    .filter(input -> input.getDurationSeconds() != null && input.getDurationSeconds() > 5)
+                    .map(input -> {
+                        AttentionEvent event = new AttentionEvent();
+                        event.setSession(saved);
+                        event.setEventType(input.getEventType().trim());
+                        event.setOccurredAt(input.getOccurredAt() != null ? input.getOccurredAt() : LocalDateTime.now());
+                        event.setDurationSeconds(input.getDurationSeconds());
+                        event.setConfidence(input.getConfidence());
+                        return event;
+                    })
+                    .toList();
+            if (!events.isEmpty()) {
+                attentionEventRepository.saveAll(events);
+            }
         }
 
         return StudySessionResponse.from(saved);

@@ -52,22 +52,23 @@ def call(url: str, body: dict, headers: dict) -> tuple[float, int]:
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="http://localhost:8000")
+    ap.add_argument("--url", default="http://localhost:8001")
+    ap.add_argument("--api-key", default=None)
     ap.add_argument("--spring", help="URL Spring Boot (đo end-to-end /feedback)")
     ap.add_argument("--token", default=None)
-    ap.add_argument("--session", type=int, default=None)
+    ap.add_argument("--session", type=str, default=None)
     ap.add_argument("-n", type=int, default=100)
     ap.add_argument("-c", type=int, default=1, help="số request song song")
     ap.add_argument("--out", default="results/api_latency.json")
     a = ap.parse_args(argv)
 
     if a.spring:
-        url = f"{a.spring.rstrip('/')}/api/engagement/sessions/{a.session}/feedback"
+        url = f"{a.spring.rstrip('/')}/api/v1/sessions/{a.session}/feedback"
         headers = {"Authorization": f"Bearer {a.token}"} if a.token else {}
         bodies = [{"stars": random.randint(1, 5), "comment": random.choice(COMMENTS)} for _ in range(a.n)]
     else:
         url = f"{a.url.rstrip('/')}/v1/satisfaction"
-        headers = {}
+        headers = {"X-API-Key": a.api_key} if a.api_key else {}
         bodies = [make_body(i) for i in range(a.n)]
 
     call(url, bodies[0], headers)  # khởi động

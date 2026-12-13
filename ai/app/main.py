@@ -6,6 +6,7 @@ Swagger UI: http://localhost:8001/docs   (đặc tả OpenAPI: /openapi.json)
 """
 from __future__ import annotations
 
+import hmac
 import logging
 import time
 from contextlib import asynccontextmanager
@@ -51,12 +52,12 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type", "X-API-Key", "Authorization"],
 )
 
 
 def require_api_key(x_api_key: str | None = Header(default=None)):
-    if settings.api_key and x_api_key != settings.api_key:
+    if settings.api_key and not hmac.compare_digest(x_api_key or "", settings.api_key):
         raise HTTPException(status_code=401, detail="Sai hoặc thiếu X-API-Key")
 
 

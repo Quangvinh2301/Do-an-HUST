@@ -3,6 +3,7 @@ package com.hust.ielts.service.impl;
 import com.hust.ielts.dto.response.ExerciseSummaryResponse;
 import com.hust.ielts.entity.Exercise;
 import com.hust.ielts.entity.UserSubmission;
+import com.hust.ielts.enums.SubmissionStatus;
 import com.hust.ielts.repository.QuestionRepository;
 import com.hust.ielts.repository.UserSubmissionRepository;
 import java.math.BigDecimal;
@@ -26,8 +27,11 @@ public class ExerciseSummarySupport {
         if (userId != null) {
             List<UserSubmission> subs = userSubmissionRepository
                     .findByUserIdAndExerciseIdOrderByAttemptNumberDesc(userId, exercise.getId());
-            attemptsUsed = subs.size();
+            attemptsUsed = subs.stream()
+                    .filter(s -> s.getStatus() != SubmissionStatus.FAILED)
+                    .count();
             bestScore = subs.stream()
+                    .filter(s -> s.getStatus() != SubmissionStatus.FAILED)
                     .map(UserSubmission::getScore)
                     .filter(Objects::nonNull)
                     .max(BigDecimal::compareTo)

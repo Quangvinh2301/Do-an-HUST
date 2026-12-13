@@ -33,14 +33,20 @@ public class WritingSubmissionServiceImpl implements WritingSubmissionService {
             throw ex;
         }
 
-        FinalizedAiAttempt finalized = aiSubmissionSupport.completeAttempt(
-                pending,
-                result.getOverallBand(),
-                result.getSummary(),
-                request.getEssay(),
-                null,
-                result.getFeedbackMap()
-        );
+        FinalizedAiAttempt finalized;
+        try {
+            finalized = aiSubmissionSupport.completeAttempt(
+                    pending,
+                    result.getOverallBand(),
+                    result.getSummary(),
+                    request.getEssay(),
+                    null,
+                    result.getFeedbackMap()
+            );
+        } catch (RuntimeException ex) {
+            aiSubmissionSupport.markFailed(pending.submissionId(), ex.getMessage());
+            throw ex;
+        }
 
         return new WritingSubmissionResultResponse(
                 finalized.submissionId(),

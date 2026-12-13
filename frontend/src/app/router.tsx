@@ -27,6 +27,7 @@ import { RunnerPage } from '@/features/runner/RunnerPage'
 import { HistoryPage } from '@/features/submissions/HistoryPage'
 import { ResultPage } from '@/features/submissions/ResultPage'
 import { ReviewPage } from '@/features/submissions/ReviewPage'
+import { TeacherAnalyticsPage } from '@/features/teacher/TeacherAnalyticsPage'
 import { TeacherCourseDetailPage } from '@/features/teacher/TeacherCourseDetailPage'
 import { TeacherCoursesPage } from '@/features/teacher/TeacherCoursesPage'
 import { TeacherDashboardPage } from '@/features/teacher/TeacherDashboardPage'
@@ -98,6 +99,7 @@ export const router = createBrowserRouter([
                 element: <TeacherLayout />,
                 children: [
                   { index: true, element: <TeacherDashboardPage /> },
+                  { path: 'analytics', element: <TeacherAnalyticsPage /> },
                   { path: 'courses', element: <TeacherCoursesPage /> },
                   { path: 'courses/:courseId', element: <TeacherCourseDetailPage /> },
                   { path: 'flashcards', element: <ManageFlashcardsPage /> },
@@ -116,6 +118,7 @@ export const router = createBrowserRouter([
                 element: <AdminLayout />,
                 children: [
                   { index: true, element: <AdminDashboardPage /> },
+                  { path: 'analytics', element: <TeacherAnalyticsPage /> },
                   { path: 'courses', element: <AdminCoursesPage /> },
                   { path: 'flashcards', element: <ManageFlashcardsPage /> },
                   { path: 'flashcards/:deckId', element: <ManageFlashcardDeckDetailPage /> },

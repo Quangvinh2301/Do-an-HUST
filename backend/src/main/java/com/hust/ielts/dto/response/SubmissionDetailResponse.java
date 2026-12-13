@@ -1,5 +1,6 @@
 package com.hust.ielts.dto.response;
 
+import com.hust.ielts.enums.ExerciseType;
 import com.hust.ielts.enums.GradingMethod;
 import com.hust.ielts.enums.QuestionType;
 import com.hust.ielts.enums.SkillType;
@@ -23,6 +24,7 @@ public class SubmissionDetailResponse {
     private UUID userId;
     private UUID exerciseId;
     private String exerciseTitle;
+    private ExerciseType exerciseType;
     private SkillType skillType;
     private int attemptNumber;
     private BigDecimal score;
@@ -31,6 +33,7 @@ public class SubmissionDetailResponse {
     private String aiFeedback;
     private GradingMethod gradingMethod;
     private SubmissionStatus status;
+    private Integer timeSpentSeconds;
     private LocalDateTime submittedAt;
     private LocalDateTime gradedAt;
     private List<AnswerDetail> answers;
@@ -45,6 +48,7 @@ public class SubmissionDetailResponse {
         private QuestionType questionType;
         private String answerText;
         private List<UUID> selectedOptions;
+        private List<String> selectedOptionTexts;
         private String mediaUrl;
         private Boolean correct;
         private BigDecimal pointsEarned;

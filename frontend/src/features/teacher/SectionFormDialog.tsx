@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -28,7 +29,7 @@ export function SectionFormDialog({
   onOpenChange: (o: boolean) => void
 }) {
   const createSection = useCreateSection(courseId)
-  const { register, handleSubmit, reset } = useForm<FormValues>({
+  const { register, handleSubmit, reset, setValue } = useForm<FormValues>({
     defaultValues: {
       title: '',
       skillType: 'READING',
@@ -36,6 +37,12 @@ export function SectionFormDialog({
       ordering: nextOrdering,
     },
   })
+
+  useEffect(() => {
+    if (open) {
+      setValue('ordering', nextOrdering)
+    }
+  }, [open, nextOrdering, setValue])
 
   const onSubmit = (values: FormValues) => {
     createSection.mutate(

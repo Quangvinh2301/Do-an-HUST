@@ -83,9 +83,13 @@ public class SpeakingAsrClient {
         body.add(fieldName, new FileSystemResource(audioPath));
 
         try {
-            String responseBody = restClient.post()
+            RestClient.RequestBodySpec req = restClient.post()
                     .uri(config.getUrl())
-                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .contentType(MediaType.MULTIPART_FORM_DATA);
+            if (config.getApiKey() != null && !config.getApiKey().isBlank()) {
+                req = req.header("X-API-Key", config.getApiKey().trim());
+            }
+            String responseBody = req
                     .body(body)
                     .retrieve()
                     .body(String.class);

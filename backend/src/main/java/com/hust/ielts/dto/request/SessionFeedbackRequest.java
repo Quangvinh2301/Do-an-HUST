@@ -1,5 +1,6 @@
 package com.hust.ielts.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -25,6 +26,7 @@ public class SessionFeedbackRequest {
     @Size(max = 2000)
     private String comment;
 
+    @JsonProperty("eFaceScore")
     @DecimalMin("0.0000")
     @DecimalMax("1.0000")
     @Digits(integer = 1, fraction = 4)

@@ -37,14 +37,17 @@ public class LessonController {
     @PostMapping("/sections/{sectionId}/lessons")
     public ResponseEntity<BaseResponse<LessonResponse>> create(
             @PathVariable UUID sectionId,
-            @Valid @RequestBody CreateLessonRequest request) {
-        LessonResponse created = lessonService.create(sectionId, request);
+            @Valid @RequestBody CreateLessonRequest request,
+            @AuthenticationPrincipal UserDetails principal) {
+        LessonResponse created = lessonService.create(sectionId, request, principal.getUsername());
         return ResponseEntity.status(HttpStatus.CREATED).body(BaseResponse.ok(created, "Lesson created"));
     }
 
     @GetMapping("/sections/{sectionId}/lessons")
-    public ResponseEntity<BaseResponse<List<LessonResponse>>> listBySection(@PathVariable UUID sectionId) {
-        return ResponseEntity.ok(BaseResponse.ok(lessonService.listBySection(sectionId)));
+    public ResponseEntity<BaseResponse<List<LessonResponse>>> listBySection(
+            @PathVariable UUID sectionId,
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(BaseResponse.ok(lessonService.listBySection(sectionId, principal.getUsername())));
     }
 
     @GetMapping("/sections/{sectionId}/exercises")
@@ -70,9 +73,20 @@ public class LessonController {
         return ResponseEntity.ok(BaseResponse.ok(updated, "Lesson progress updated"));
     }
 
+    @PutMapping("/lessons/{id}")
+    public ResponseEntity<BaseResponse<LessonResponse>> update(
+            @PathVariable UUID id,
+            @Valid @RequestBody CreateLessonRequest request,
+            @AuthenticationPrincipal UserDetails principal) {
+        LessonResponse updated = lessonService.update(id, request, principal.getUsername());
+        return ResponseEntity.ok(BaseResponse.ok(updated, "Lesson updated"));
+    }
+
     @DeleteMapping("/lessons/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        lessonService.delete(id);
+    public ResponseEntity<Void> delete(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserDetails principal) {
+        lessonService.delete(id, principal.getUsername());
         return ResponseEntity.noContent().build();
     }
 }

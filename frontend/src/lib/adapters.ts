@@ -51,8 +51,11 @@ export function adaptUserProfile(raw: RawRecord): User {
     fullName: String(raw.fullName ?? email),
     role: raw.role ?? 'STUDENT',
     avatarUrl: raw.avatarUrl ?? null,
-    targetBand: 7.5,
-    currentLevel: 'INTERMEDIATE',
+    phone: raw.phone ?? undefined,
+    targetBand: optNum(raw.targetBand) ?? 7.5,
+    currentLevel: (raw.currentLevel as DifficultyLevel) ?? 'INTERMEDIATE',
+    qualification: raw.qualification ?? undefined,
+    bio: raw.bio ?? undefined,
   }
 }
 
@@ -340,6 +343,7 @@ export function adaptSubmissionSummary(raw: RawRecord): SubmissionSummary {
     status: raw.status ?? 'GRADED',
     submittedAt: raw.submittedAt ?? new Date().toISOString(),
     gradedAt: raw.gradedAt ?? null,
+    timeSpentSeconds: optNum(raw.timeSpentSeconds) ?? undefined,
   }
 }
 
@@ -372,6 +376,9 @@ export function adaptSubmissionDetail(raw: RawRecord): SubmissionDetail {
         questionType: a.questionType ?? 'MULTIPLE_CHOICE',
         answerText: a.answerText ?? null,
         selectedOptions: Array.isArray(a.selectedOptions) ? a.selectedOptions.map(String) : [],
+        selectedOptionTexts: Array.isArray(a.selectedOptionTexts)
+          ? a.selectedOptionTexts.map(String)
+          : [],
         mediaUrl: a.mediaUrl ?? null,
         correct: a.correct ?? null,
         pointsEarned: optNum(a.pointsEarned),
@@ -408,6 +415,7 @@ export function adaptSubmissionDetail(raw: RawRecord): SubmissionDetail {
     status: raw.status ?? 'GRADED',
     submittedAt: raw.submittedAt ?? new Date().toISOString(),
     gradedAt: raw.gradedAt ?? null,
+    timeSpentSeconds: optNum(raw.timeSpentSeconds) ?? undefined,
     essayText: skill === 'WRITING' ? firstAnswer?.answerText ?? undefined : undefined,
     wordCount:
       skill === 'WRITING' && firstAnswer?.answerText

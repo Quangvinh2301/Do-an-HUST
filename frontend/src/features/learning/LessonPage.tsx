@@ -219,8 +219,18 @@ export function LessonPage() {
 
   const markDone = (targetStatus?: 'COMPLETED' | 'IN_PROGRESS') => {
     const nextStatus = targetStatus ?? (completed ? 'IN_PROGRESS' : 'COMPLETED')
+    const watchedSeconds = Math.max(
+      lesson.progress?.watchedSeconds ?? 0,
+      Math.round(currentTime),
+      nextStatus === 'COMPLETED' ? (lesson.videoDuration ?? 60) : 0,
+    )
     updateProgress.mutate(
-      { lessonId: lesson.id, status: nextStatus },
+      {
+        lessonId: lesson.id,
+        status: nextStatus,
+        watchedSeconds,
+        lastPositionSeconds: Math.round(currentTime),
+      },
       {
         onSuccess: () => {
           toast.success(

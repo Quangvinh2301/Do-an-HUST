@@ -12,6 +12,7 @@ import com.hust.ielts.entity.User;
 import com.hust.ielts.entity.UserSubmission;
 import com.hust.ielts.enums.ExerciseType;
 import com.hust.ielts.enums.LessonProgressStatus;
+import com.hust.ielts.enums.SubmissionStatus;
 import com.hust.ielts.exception.ConflictException;
 import com.hust.ielts.exception.ForbiddenException;
 import com.hust.ielts.exception.ResourceNotFoundException;
@@ -31,12 +32,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 @Transactional
 public class FinalExamServiceImpl implements FinalExamService {
 
@@ -53,6 +53,49 @@ public class FinalExamServiceImpl implements FinalExamService {
     private final CourseAccessService courseAccessService;
     private final ExerciseService exerciseService;
     private final ExerciseSummarySupport exerciseSummarySupport;
+    private final CourseProgressCalculator courseProgressCalculator;
+
+    public FinalExamServiceImpl(
+            CourseRepository courseRepository,
+            EnrollmentRepository enrollmentRepository,
+            ExerciseRepository exerciseRepository,
+            LessonRepository lessonRepository,
+            LessonProgressRepository lessonProgressRepository,
+            UserSubmissionRepository userSubmissionRepository,
+            FinalExamSessionRepository finalExamSessionRepository,
+            CourseAccessService courseAccessService,
+            ExerciseService exerciseService,
+            ExerciseSummarySupport exerciseSummarySupport) {
+        this(courseRepository, enrollmentRepository, exerciseRepository, lessonRepository,
+                lessonProgressRepository, userSubmissionRepository, finalExamSessionRepository,
+                courseAccessService, exerciseService, exerciseSummarySupport, null);
+    }
+
+    @Autowired
+    public FinalExamServiceImpl(
+            CourseRepository courseRepository,
+            EnrollmentRepository enrollmentRepository,
+            ExerciseRepository exerciseRepository,
+            LessonRepository lessonRepository,
+            LessonProgressRepository lessonProgressRepository,
+            UserSubmissionRepository userSubmissionRepository,
+            FinalExamSessionRepository finalExamSessionRepository,
+            CourseAccessService courseAccessService,
+            ExerciseService exerciseService,
+            ExerciseSummarySupport exerciseSummarySupport,
+            CourseProgressCalculator courseProgressCalculator) {
+        this.courseRepository = courseRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.exerciseRepository = exerciseRepository;
+        this.lessonRepository = lessonRepository;
+        this.lessonProgressRepository = lessonProgressRepository;
+        this.userSubmissionRepository = userSubmissionRepository;
+        this.finalExamSessionRepository = finalExamSessionRepository;
+        this.courseAccessService = courseAccessService;
+        this.exerciseService = exerciseService;
+        this.exerciseSummarySupport = exerciseSummarySupport;
+        this.courseProgressCalculator = courseProgressCalculator;
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -73,8 +116,17 @@ public class FinalExamServiceImpl implements FinalExamService {
                 : 0L;
         long remainingLessons = Math.max(0L, totalLessons - completedLessons);
 
+        CourseProgressCalculator.DeckStats deckStats = (enrollmentOpt.isPresent() && courseProgressCalculator != null)
+                ? courseProgressCalculator.getCourseDeckStats(user.getId(), courseId)
+                : new CourseProgressCalculator.DeckStats(0L, 0L, List.of());
+        boolean decksCompleted = deckStats.totalMandatoryDecks() == 0
+                || deckStats.completedDecks() >= deckStats.totalMandatoryDecks();
+
         boolean enrolled = enrollmentOpt.isPresent();
-        boolean eligible = enrolled && finalExam != null && (totalLessons == 0 || completedLessons >= totalLessons);
+        boolean eligible = enrolled
+                && finalExam != null
+                && (totalLessons == 0 || completedLessons >= totalLessons)
+                && decksCompleted;
 
         ExerciseSummaryResponse summary = finalExam != null
                 ? exerciseSummarySupport.toSummary(finalExam, user.getId())
@@ -123,9 +175,17 @@ public class FinalExamServiceImpl implements FinalExamService {
         if (totalLessons > 0 && completedLessons < totalLessons) {
             throw new ForbiddenException("Complete all course lessons before starting the final exam");
         }
+        if (courseProgressCalculator != null) {
+            CourseProgressCalculator.DeckStats deckStats =
+                    courseProgressCalculator.getCourseDeckStats(student.getId(), courseId);
+            if (deckStats.totalMandatoryDecks() > 0 && deckStats.completedDecks() < deckStats.totalMandatoryDecks()) {
+                throw new ForbiddenException("Complete all mandatory flashcard decks before starting the final exam");
+            }
+        }
 
         if (finalExam.getMaxAttempts() != null && finalExam.getMaxAttempts() > 0) {
-            long attemptsUsed = userSubmissionRepository.countByUserIdAndExerciseId(student.getId(), finalExam.getId());
+            long attemptsUsed = userSubmissionRepository.countByUserIdAndExerciseIdAndStatusNot(
+                    student.getId(), finalExam.getId(), SubmissionStatus.FAILED);
             if (attemptsUsed >= finalExam.getMaxAttempts()) {
                 throw new ConflictException("MAX_ATTEMPTS_REACHED",
                         "Maximum attempts (" + finalExam.getMaxAttempts() + ") reached for final exam");
@@ -133,10 +193,18 @@ public class FinalExamServiceImpl implements FinalExamService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        ExercisePracticeResponse practice = exerciseService.getForPractice(finalExam.getId(), email);
-        FinalExamSessionResponse active = resolveActiveSession(student.getId(), finalExam.getId(), now, practice);
-        if (active != null) {
-            return active;
+        FinalExamSessionResponse existingActive = resolveActiveSession(student.getId(), finalExam.getId(), now, null);
+        if (existingActive != null) {
+            ExercisePracticeResponse practice = exerciseService.getForPractice(finalExam.getId(), email);
+            return new FinalExamSessionResponse(
+                    existingActive.getSessionId(),
+                    existingActive.getCourseId(),
+                    existingActive.getExerciseId(),
+                    existingActive.getStartedAt(),
+                    existingActive.getExpiresAt(),
+                    existingActive.getRemainingSeconds(),
+                    practice
+            );
         }
 
         int durationMinutes = (finalExam.getTimeLimit() != null && finalExam.getTimeLimit() > 0)
@@ -151,6 +219,7 @@ public class FinalExamServiceImpl implements FinalExamService {
         session.setExpiresAt(now.plusMinutes(durationMinutes));
         FinalExamSession saved = finalExamSessionRepository.save(session);
 
+        ExercisePracticeResponse practice = exerciseService.getForPractice(finalExam.getId(), email);
         long remaining = Math.max(0L, Duration.between(now, saved.getExpiresAt()).getSeconds());
         return new FinalExamSessionResponse(
                 saved.getId(),

@@ -1,6 +1,7 @@
 package com.hust.ielts.service.impl;
 
 import com.hust.ielts.dto.request.CreateCourseRequest;
+import com.hust.ielts.dto.request.UpdateCourseRequest;
 import com.hust.ielts.dto.response.CourseDetailResponse;
 import com.hust.ielts.dto.response.CourseDetailResponse.LessonProgressItem;
 import com.hust.ielts.dto.response.CourseDetailResponse.SectionWithLessonsResponse;
@@ -15,6 +16,9 @@ import com.hust.ielts.entity.Section;
 import com.hust.ielts.entity.User;
 import com.hust.ielts.enums.DifficultyLevel;
 import com.hust.ielts.enums.LessonProgressStatus;
+import com.hust.ielts.enums.Role;
+import com.hust.ielts.exception.BadRequestException;
+import com.hust.ielts.exception.ForbiddenException;
 import com.hust.ielts.exception.ResourceNotFoundException;
 import com.hust.ielts.repository.CourseRepository;
 import com.hust.ielts.repository.EnrollmentRepository;
@@ -89,7 +93,32 @@ public class CourseServiceImpl implements CourseService {
     public CourseResponse create(CreateCourseRequest request) {
         User teacher = userRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new ResourceNotFoundException("Teacher not found: " + request.getTeacherId()));
+        if (teacher.getRole() != Role.TEACHER && teacher.getRole() != Role.ADMIN) {
+            throw new BadRequestException("INVALID_TEACHER", "Assigned user must be a TEACHER or ADMIN");
+        }
+        return saveNewCourse(request, teacher);
+    }
 
+    @Override
+    public CourseResponse create(CreateCourseRequest request, String actorEmail) {
+        User actor = courseAccessService.requireTeacherOrAdmin(actorEmail);
+        User teacher;
+        if (actor.getRole() == Role.ADMIN) {
+            teacher = userRepository.findById(request.getTeacherId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Teacher not found: " + request.getTeacherId()));
+            if (teacher.getRole() != Role.TEACHER && teacher.getRole() != Role.ADMIN) {
+                throw new BadRequestException("INVALID_TEACHER", "Assigned user must be a TEACHER or ADMIN");
+            }
+        } else {
+            if (request.getTeacherId() != null && !request.getTeacherId().equals(actor.getId())) {
+                throw new ForbiddenException("Teachers can only create courses assigned to themselves");
+            }
+            teacher = actor;
+        }
+        return saveNewCourse(request, teacher);
+    }
+
+    private CourseResponse saveNewCourse(CreateCourseRequest request, User teacher) {
         Course course = new Course();
         course.setTeacher(teacher);
         course.setTitle(request.getTitle());
@@ -105,6 +134,7 @@ public class CourseServiceImpl implements CourseService {
     @Transactional(readOnly = true)
     public List<CourseResponse> list() {
         return courseRepository.findAll().stream()
+                .filter(c -> Boolean.TRUE.equals(c.getActive()))
                 .map(CourseResponse::from)
                 .toList();
     }
@@ -117,10 +147,15 @@ public class CourseServiceImpl implements CourseService {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("difficultyLevel"), difficultyLevel));
         }
         if (keyword != null && !keyword.isBlank()) {
-            String pattern = "%" + keyword.trim().toLowerCase() + "%";
-            spec = spec.and((root, query, cb) -> cb.like(cb.lower(root.get("title")), pattern));
+            String escaped = escapeLike(keyword.trim().toLowerCase());
+            String pattern = "%" + escaped + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(root.get("title")), pattern, '\\'));
         }
         return courseRepository.findAll(spec, pageable).map(CourseResponse::from);
+    }
+
+    private static String escapeLike(String input) {
+        return input.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Override
@@ -136,6 +171,9 @@ public class CourseServiceImpl implements CourseService {
     public CourseDetailResponse getDetail(UUID courseId, String email) {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found: " + courseId));
+        if (!Boolean.TRUE.equals(course.getActive())) {
+            throw new BadRequestException("COURSE_INACTIVE", "Cannot enroll in an inactive course");
+        }
 
         User user = (email != null && !email.isBlank()) ? courseAccessService.requireUserByEmail(email) : null;
         Optional<Enrollment> enrollmentOpt = user != null
@@ -156,6 +194,9 @@ public class CourseServiceImpl implements CourseService {
                 .collect(Collectors.groupingBy(l -> l.getSection().getId()));
         Map<UUID, LessonProgressStatus> finalProgressMap = progressMap;
 
+        boolean canAccessLessonAssets = enrollmentOpt.isPresent()
+                || (user != null && user.getRole() != Role.STUDENT);
+
         List<SectionWithLessonsResponse> sectionResponses = sections.stream()
                 .map(s -> {
                     List<LessonProgressItem> lessonItems = lessonsBySection
@@ -165,9 +206,9 @@ public class CourseServiceImpl implements CourseService {
                                     l.getId(),
                                     l.getTitle(),
                                     l.getLessonType(),
-                                    l.getVideoUrl(),
+                                    canAccessLessonAssets ? l.getVideoUrl() : null,
                                     l.getVideoDuration(),
-                                    l.getDocumentUrl(),
+                                    canAccessLessonAssets ? l.getDocumentUrl() : null,
                                     l.getOrdering(),
                                     finalProgressMap.getOrDefault(l.getId(), LessonProgressStatus.NOT_STARTED)
                             ))
@@ -211,6 +252,9 @@ public class CourseServiceImpl implements CourseService {
         User student = courseAccessService.requireStudent(email);
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found: " + courseId));
+        if (!Boolean.TRUE.equals(course.getActive())) {
+            throw new BadRequestException("COURSE_INACTIVE", "Cannot enroll in an inactive course");
+        }
 
         Optional<Enrollment> existing = enrollmentRepository.findByUserIdAndCourseId(student.getId(), courseId);
         if (existing.isPresent()) {
@@ -261,9 +305,40 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
+    public CourseResponse update(UUID id, UpdateCourseRequest request, String actorEmail) {
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found: " + id));
+        courseAccessService.requireCourseManager(course, actorEmail);
+
+        course.setTitle(request.getTitle().trim());
+        course.setDescription(request.getDescription());
+        if (request.getDifficultyLevel() != null) {
+            course.setDifficultyLevel(request.getDifficultyLevel());
+        }
+        if (request.getEstimatedDuration() != null) {
+            course.setEstimatedDuration(request.getEstimatedDuration());
+        }
+        if (request.getPassThreshold() != null) {
+            course.setPassThreshold(request.getPassThreshold());
+        }
+        if (request.getActive() != null) {
+            course.setActive(request.getActive());
+        }
+        return CourseResponse.from(courseRepository.save(course));
+    }
+
+    @Override
     public void delete(UUID id) {
         Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found: " + id));
+        courseRepository.delete(course);
+    }
+
+    @Override
+    public void delete(UUID id, String actorEmail) {
+        Course course = courseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found: " + id));
+        courseAccessService.requireCourseManager(course, actorEmail);
         courseRepository.delete(course);
     }
 }

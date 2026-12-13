@@ -1,13 +1,19 @@
-import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Plus, Save, Trash2 } from 'lucide-react'
 import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { PageLoader } from '@/components/ui/states'
 import { errorMessage } from '@/lib/api'
-import { useCourses, useCreateExercise } from '@/lib/queries'
+import {
+  useCourses,
+  useCreateExercise,
+  useExerciseManage,
+  useUpdateExercise,
+} from '@/lib/queries'
 import type { ExerciseContent, ExerciseType, QuestionType, SkillType } from '@/lib/types'
 import { EXERCISE_TYPE_LABEL, QUESTION_TYPE_LABEL, SKILL_LABEL } from '@/lib/utils'
 import { toast } from '@/stores/toast'
@@ -20,13 +26,17 @@ interface DraftQuestion {
 }
 
 export function TeacherExerciseEditorPage() {
+  const { exerciseId } = useParams()
+  const isEditMode = Boolean(exerciseId)
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const courses = useCourses()
   const createExercise = useCreateExercise()
+  const updateExercise = useUpdateExercise()
+  const manageQuery = useExerciseManage(exerciseId)
 
   const [courseId, setCourseId] = useState(params.get('courseId') ?? '')
-  const lessonId = params.get('lessonId')
+  const [lessonId, setLessonId] = useState<string | null>(params.get('lessonId'))
   const [title, setTitle] = useState('')
   const [instruction, setInstruction] = useState('')
   const [skillType, setSkillType] = useState<SkillType>('READING')
@@ -34,6 +44,7 @@ export function TeacherExerciseEditorPage() {
   const [timeMinutes, setTimeMinutes] = useState(20)
   const [passageText, setPassageText] = useState('')
   const [audioUrl, setAudioUrl] = useState('')
+  const [hydratedId, setHydratedId] = useState<string | null>(null)
   const [questions, setQuestions] = useState<DraftQuestion[]>([
     {
       questionText: '',
@@ -45,6 +56,51 @@ export function TeacherExerciseEditorPage() {
       ],
     },
   ])
+
+  useEffect(() => {
+    const existing = manageQuery.data
+    if (!isEditMode || !existing || hydratedId === existing.id) return
+    setHydratedId(existing.id)
+    setCourseId(existing.courseId)
+    setLessonId(existing.lessonId)
+    setTitle(existing.title)
+    setInstruction(existing.instruction ?? '')
+    setSkillType(existing.skillType)
+    setExerciseType(existing.exerciseType)
+    setTimeMinutes(
+      existing.timeLimit ? Math.max(1, Math.round(existing.timeLimit / 60)) : 20,
+    )
+    setAudioUrl(existing.audioUrl ?? '')
+    const firstGroup = existing.questionGroups[0]
+    setPassageText(firstGroup?.passageReference ?? '')
+    const loadedQs = [
+      ...existing.questionGroups.flatMap((g) => g.questions),
+      ...existing.ungroupedQuestions,
+    ]
+    if (loadedQs.length > 0) {
+      setQuestions(
+        loadedQs.map((q) => ({
+          questionText: q.questionText,
+          questionType: q.questionType,
+          explanation: q.explanation ?? '',
+          options:
+            q.options.length > 0
+              ? q.options.map((o) => ({
+                  optionText: o.optionText,
+                  correct: Boolean(o.correct),
+                }))
+              : [
+                  { optionText: '', correct: true },
+                  { optionText: '', correct: false },
+                ],
+        })),
+      )
+    }
+  }, [isEditMode, manageQuery.data, hydratedId])
+
+  if (isEditMode && manageQuery.isLoading) {
+    return <PageLoader />
+  }
 
   const selectedCourseId = courseId || courses.data?.[0]?.id || ''
 
@@ -135,50 +191,66 @@ export function TeacherExerciseEditorPage() {
               })),
           }))
 
-    createExercise.mutate(
-      {
-        courseId: selectedCourseId,
-        lessonId: lessonId ?? null,
-        title: title.trim(),
-        instruction: instruction.trim(),
-        exerciseType,
-        skillType,
-        audioUrl: audioUrl.trim() || null,
-        timeLimit: timeMinutes * 60,
-        maxAttempts: 5,
-        passingScore: isAiSkill ? 6.0 : 60,
-        mandatory: false,
-        ordering: 1,
-        content,
-        questionGroups: [
-          {
-            groupTitle: isAiSkill ? title.trim() : 'Nhóm câu hỏi 1',
-            groupInstruction: instruction.trim() || 'Hoàn thành các câu hỏi dưới đây.',
-            passageReference: skillType === 'READING' && passageText.trim() ? passageText.trim() : null,
-            questionType: isAiSkill ? promptQuestionType : questions[0]?.questionType ?? 'MULTIPLE_CHOICE',
-            ordering: 1,
-            questions: preparedQuestions,
-          },
-        ],
-      },
-      {
-        onSuccess: (created) => {
-          toast.success('Đã tạo bài tập mới thành công!')
-          navigate(`/teacher/courses/${created.courseId}`)
+    const payload = {
+      courseId: selectedCourseId,
+      lessonId: lessonId ?? null,
+      title: title.trim(),
+      instruction: instruction.trim(),
+      exerciseType,
+      skillType,
+      audioUrl: audioUrl.trim() || null,
+      timeLimit: timeMinutes * 60,
+      maxAttempts: 5,
+      passingScore: isAiSkill || exerciseType === 'FINAL_EXAM' ? 6.0 : 60,
+      mandatory: false,
+      ordering: 1,
+      content,
+      questionGroups: [
+        {
+          groupTitle: isAiSkill ? title.trim() : 'Nhóm câu hỏi 1',
+          groupInstruction: instruction.trim() || 'Hoàn thành các câu hỏi dưới đây.',
+          passageReference:
+            skillType === 'READING' && passageText.trim() ? passageText.trim() : null,
+          questionType: isAiSkill
+            ? promptQuestionType
+            : questions[0]?.questionType ?? 'MULTIPLE_CHOICE',
+          ordering: 1,
+          questions: preparedQuestions,
         },
-        onError: (err) => toast.error('Không thể tạo bài tập', errorMessage(err)),
+      ],
+    }
+
+    if (isEditMode && exerciseId) {
+      updateExercise.mutate(
+        { exerciseId, payload },
+        {
+          onSuccess: (updated) => {
+            toast.success('Đã cập nhật bài tập thành công!')
+            navigate(`/teacher/courses/${updated.courseId}`)
+          },
+          onError: (err) => toast.error('Không thể cập nhật bài tập', errorMessage(err)),
+        },
+      )
+      return
+    }
+
+    createExercise.mutate(payload, {
+      onSuccess: (created) => {
+        toast.success('Đã tạo bài tập mới thành công!')
+        navigate(`/teacher/courses/${created.courseId}`)
       },
-    )
+      onError: (err) => toast.error('Không thể tạo bài tập', errorMessage(err)),
+    })
   }
 
   return (
     <form onSubmit={handleSave} className="max-w-4xl space-y-6">
       <PageTitle
-        title="Soạn bài tập & Đề thi mới"
+        title={isEditMode ? 'Chỉnh sửa bài tập & Đề thi' : 'Soạn bài tập & Đề thi mới'}
         subtitle="Thiết lập thông tin kỹ năng, nội dung bài đọc/đề bài và danh sách câu hỏi."
         actions={
-          <Button type="submit" loading={createExercise.isPending}>
-            <Save /> Lưu & Xuất bản bài tập
+          <Button type="submit" loading={createExercise.isPending || updateExercise.isPending}>
+            <Save /> {isEditMode ? 'Lưu thay đổi' : 'Lưu & Xuất bản bài tập'}
           </Button>
         }
       />
@@ -190,6 +262,7 @@ export function TeacherExerciseEditorPage() {
               id="ex-course"
               className="w-full"
               value={selectedCourseId}
+              disabled={isEditMode}
               onChange={(e) => setCourseId(e.target.value)}
             >
               {(courses.data ?? []).map((c) => (
@@ -304,9 +377,10 @@ export function TeacherExerciseEditorPage() {
                   <Select
                     value={q.questionType}
                     onChange={(e) => {
-                      const next = [...questions]
-                      next[qi].questionType = e.target.value as QuestionType
-                      setQuestions(next)
+                      const val = e.target.value as QuestionType
+                      setQuestions((prev) =>
+                        prev.map((item, idx) => (idx === qi ? { ...item, questionType: val } : item)),
+                      )
                     }}
                   >
                     {(
@@ -339,9 +413,10 @@ export function TeacherExerciseEditorPage() {
               <Input
                 value={q.questionText}
                 onChange={(e) => {
-                  const next = [...questions]
-                  next[qi].questionText = e.target.value
-                  setQuestions(next)
+                  const val = e.target.value
+                  setQuestions((prev) =>
+                    prev.map((item, idx) => (idx === qi ? { ...item, questionText: val } : item)),
+                  )
                 }}
                 placeholder="Nhập nội dung câu hỏi..."
               />
@@ -357,20 +432,37 @@ export function TeacherExerciseEditorPage() {
                       name={`correct-${qi}`}
                       checked={opt.correct}
                       onChange={() => {
-                        const next = [...questions]
-                        next[qi].options = next[qi].options.map((o, idx) => ({
-                          ...o,
-                          correct: idx === oi,
-                        }))
-                        setQuestions(next)
+                        setQuestions((prev) =>
+                          prev.map((item, idx) =>
+                            idx === qi
+                              ? {
+                                  ...item,
+                                  options: item.options.map((o, oIdx) => ({
+                                    ...o,
+                                    correct: oIdx === oi,
+                                  })),
+                                }
+                              : item,
+                          ),
+                        )
                       }}
                     />
                     <Input
                       value={opt.optionText}
                       onChange={(e) => {
-                        const next = [...questions]
-                        next[qi].options[oi].optionText = e.target.value
-                        setQuestions(next)
+                        const val = e.target.value
+                        setQuestions((prev) =>
+                          prev.map((item, idx) =>
+                            idx === qi
+                              ? {
+                                  ...item,
+                                  options: item.options.map((o, oIdx) =>
+                                    oIdx === oi ? { ...o, optionText: val } : o,
+                                  ),
+                                }
+                              : item,
+                          ),
+                        )
                       }}
                       placeholder={`Lựa chọn ${oi + 1}`}
                     />
@@ -381,9 +473,13 @@ export function TeacherExerciseEditorPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    const next = [...questions]
-                    next[qi].options.push({ optionText: '', correct: false })
-                    setQuestions(next)
+                    setQuestions((prev) =>
+                      prev.map((item, idx) =>
+                        idx === qi
+                          ? { ...item, options: [...item.options, { optionText: '', correct: false }] }
+                          : item,
+                      ),
+                    )
                   }}
                 >
                   <Plus /> Thêm lựa chọn

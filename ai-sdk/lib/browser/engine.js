@@ -166,7 +166,7 @@ export class EngagementEngine {
             if (!this.running)
                 return;
             this.processFrame(this.scorer);
-            if ('requestVideoFrameCallback' in v) {
+            if (v && 'requestVideoFrameCallback' in v) {
                 this.loopHandle = v.requestVideoFrameCallback(loop);
             }
             else {

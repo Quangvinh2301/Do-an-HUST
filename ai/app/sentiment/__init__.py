@@ -13,11 +13,22 @@ log = logging.getLogger("ai-service.sentiment")
 __all__ = ["load_analyzer", "SentimentAnalyzer", "SentimentResult", "LABELS", "LexiconAnalyzer"]
 
 
+def _looks_like_hf_repo_id(model_dir: str) -> bool:
+    """Phân biệt Hugging Face Hub repo id ('org/model') với đường dẫn cục bộ chưa tồn tại."""
+    normalized = model_dir.strip()
+    if not normalized or os.path.isabs(normalized) or "\\" in normalized:
+        return False
+    if normalized.startswith(("./", "../", "models/")):
+        return False
+    parts = normalized.split("/")
+    return len(parts) == 2 and all(bool(p) and p not in (".", "..") for p in parts)
+
+
 def load_analyzer(s: Settings) -> SentimentAnalyzer:
     backend = s.sentiment_backend.lower()
     md = s.model_dir
     has_onnx = os.path.exists(os.path.join(md, "model.onnx")) or os.path.exists(os.path.join(md, "model.quant.onnx"))
-    has_hf = os.path.exists(os.path.join(md, "config.json")) or ("/" in md and not os.path.exists(md))  # local dir hoặc HF hub id
+    has_hf = os.path.exists(os.path.join(md, "config.json")) or (not os.path.exists(md) and _looks_like_hf_repo_id(md))
 
     if backend in ("onnx", "auto") and has_onnx:
         try:

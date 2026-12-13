@@ -3,6 +3,8 @@
 Response of POST /transcribe follows ai/schema/speaking_asr.schema.json.
 The service has no authentication: it must listen on 127.0.0.1 only.
 """
+import asyncio
+import hmac
 import logging
 import os
 import tempfile
@@ -12,7 +14,7 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Header, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from faster_whisper import WhisperModel, decode_audio
@@ -24,6 +26,7 @@ LANGUAGE = os.getenv("ASR_LANGUAGE", "en")
 MAX_BYTES = int(os.getenv("ASR_MAX_BYTES", str(35 * 1024 * 1024)))
 MAX_DURATION_SEC = float(os.getenv("ASR_MAX_DURATION_SEC", "300"))
 INITIAL_PROMPT = os.getenv("ASR_INITIAL_PROMPT") or None
+ASR_API_KEY = os.getenv("ASR_API_KEY") or None
 PAUSE_MIN_SEC = 0.5
 SAMPLE_RATE = 16000
 CHUNK = 1024 * 1024
@@ -99,7 +102,27 @@ async def save_upload(upload: UploadFile, path: Path) -> None:
         raise ApiError(400, "EMPTY_FILE", "Audio file is empty.")
 
 
-@app.post("/transcribe")
+def require_asr_api_key(x_api_key: str | None = Header(default=None)) -> None:
+    if ASR_API_KEY and not hmac.compare_digest(x_api_key or "", ASR_API_KEY):
+        raise ApiError(401, "UNAUTHORIZED", "Invalid or missing X-API-Key.")
+
+
+def _transcribe_blocking(model, samples):
+    t0 = time.time()
+    with infer_lock:
+        segments, _info = model.transcribe(
+            samples,
+            language=LANGUAGE,
+            word_timestamps=True,
+            vad_filter=True,
+            condition_on_previous_text=False,
+            initial_prompt=INITIAL_PROMPT,
+        )
+        segments = list(segments)
+    return segments, time.time() - t0
+
+
+@app.post("/transcribe", dependencies=[Depends(require_asr_api_key)])
 async def transcribe(audio: UploadFile = File(...)):
     model = state["model"]
     if model is None:
@@ -109,7 +132,7 @@ async def transcribe(audio: UploadFile = File(...)):
     try:
         await save_upload(audio, path)
         try:
-            samples = decode_audio(str(path), sampling_rate=SAMPLE_RATE)
+            samples = await asyncio.to_thread(decode_audio, str(path), sampling_rate=SAMPLE_RATE)
         except Exception:
             raise ApiError(400, "BAD_AUDIO", "File is not a readable audio file.")
         duration = len(samples) / SAMPLE_RATE
@@ -118,18 +141,7 @@ async def transcribe(audio: UploadFile = File(...)):
         if duration > MAX_DURATION_SEC:
             raise ApiError(413, "AUDIO_TOO_LONG", f"Audio is longer than {MAX_DURATION_SEC:.0f} s.")
         try:
-            t0 = time.time()
-            with infer_lock:
-                segments, _info = model.transcribe(
-                    samples,
-                    language=LANGUAGE,
-                    word_timestamps=True,
-                    vad_filter=True,
-                    condition_on_previous_text=False,
-                    initial_prompt=INITIAL_PROMPT,
-                )
-                segments = list(segments)
-            elapsed = time.time() - t0
+            segments, elapsed = await asyncio.to_thread(_transcribe_blocking, model, samples)
         except Exception:
             log.exception("whisper failed")
             raise ApiError(500, "ASR_FAILED", "Speech recognition failed.")

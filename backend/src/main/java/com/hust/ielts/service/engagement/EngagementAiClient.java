@@ -94,8 +94,8 @@ public class EngagementAiClient {
                     .body(String.class);
 
             return parseResponse(responseBody, stars);
-        } catch (ResourceAccessException | RestClientResponseException | JacksonException ex) {
-            log.warn("Engagement AI unavailable at {} ({}); computing local fallback Sindex",
+        } catch (ResourceAccessException | RestClientResponseException | JacksonException | IllegalArgumentException ex) {
+            log.warn("Engagement AI unavailable or returned invalid payload at {} ({}); computing local fallback Sindex",
                     endpoint, ex.getMessage());
             return computeLocalFallback(stars, eface, expressionWindows);
         }
@@ -194,8 +194,14 @@ public class EngagementAiClient {
             }
             Double frames = toDouble(w.get("frames"));
             Double ratio = toDouble(w.get("face_present_ratio"));
-            double f = frames != null ? frames : 0.0;
+            double f = frames != null ? frames : 1.0;
+            if (frames != null && f <= 0.0) {
+                continue;
+            }
             double r = ratio != null ? ratio : 1.0;
+            if (r <= 0.0) {
+                continue;
+            }
             double n = Math.max(1.0, Math.round(f * r));
             num += valence * n;
             den += n;

@@ -1,5 +1,6 @@
 package com.hust.ielts.service.impl;
 
+import com.hust.ielts.entity.Course;
 import com.hust.ielts.entity.Enrollment;
 import com.hust.ielts.entity.User;
 import com.hust.ielts.enums.Role;
@@ -35,6 +36,27 @@ public class CourseAccessServiceImpl implements CourseAccessService {
         User user = requireUserByEmail(email);
         if (user.getRole() != Role.STUDENT) {
             throw new ForbiddenException("Only students can perform this action");
+        }
+        return user;
+    }
+
+    @Override
+    public User requireTeacherOrAdmin(String email) {
+        User user = requireUserByEmail(email);
+        if (user.getRole() != Role.TEACHER && user.getRole() != Role.ADMIN) {
+            throw new ForbiddenException("Only teachers or admins can perform this action");
+        }
+        return user;
+    }
+
+    @Override
+    public User requireCourseManager(Course course, String email) {
+        User user = requireTeacherOrAdmin(email);
+        if (user.getRole() == Role.ADMIN) {
+            return user;
+        }
+        if (course == null || course.getTeacher() == null || !course.getTeacher().getId().equals(user.getId())) {
+            throw new ForbiddenException("You do not have permission to manage this course");
         }
         return user;
     }

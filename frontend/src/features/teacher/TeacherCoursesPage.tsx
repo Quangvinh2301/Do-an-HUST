@@ -9,16 +9,20 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
 import { errorMessage } from '@/lib/api'
 import { useCourses, useDeleteCourse } from '@/lib/queries'
 import { DIFFICULTY_SHORT } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/stores/toast'
 import { CourseFormDialog } from './CourseFormDialog'
 
 export function TeacherCoursesPage() {
   const [keyword, setKeyword] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
+  const user = useAuthStore((s) => s.user)
   const courses = useCourses({ keyword: keyword.trim() || undefined })
   const del = useDeleteCourse()
 
-  const list = courses.data ?? []
+  const list = (courses.data ?? []).filter(
+    (c) => user?.role === 'ADMIN' || !user?.id || c.teacherId === user.id,
+  )
 
   return (
     <div className="space-y-6">
@@ -79,12 +83,13 @@ export function TeacherCoursesPage() {
                   size="icon"
                   className="text-danger hover:bg-danger-soft"
                   aria-label="Xóa khóa học"
-                  onClick={() =>
+                  onClick={() => {
+                    if (!window.confirm(`Bạn có chắc muốn xóa khóa học "${c.title}"?`)) return
                     del.mutate(c.id, {
                       onSuccess: () => toast.info('Đã xóa khóa học'),
                       onError: (err) => toast.error('Không xóa được', errorMessage(err)),
                     })
-                  }
+                  }}
                 >
                   <Trash2 />
                 </Button>

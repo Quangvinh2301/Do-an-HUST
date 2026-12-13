@@ -57,6 +57,7 @@ interface SessionStore {
     res: { correct: boolean; explanation?: string },
   ) => void
   clear: (exerciseId: string) => void
+  clearAll: () => void
 }
 
 export const useSessionStore = create<SessionStore>()(
@@ -154,6 +155,7 @@ export const useSessionStore = create<SessionStore>()(
           delete next[exerciseId]
           return { sessions: next }
         }),
+      clearAll: () => set({ sessions: {} }),
     }),
     { name: 'ielts-hust-sessions' },
   ),

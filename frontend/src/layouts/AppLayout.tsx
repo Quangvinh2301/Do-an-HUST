@@ -16,7 +16,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu'
 import { USE_MOCK } from '@/lib/api'
-import { cn } from '@/lib/utils'
+import { formatBand } from '@/lib/band'
+import { useMyCourses, useMySubmissions } from '@/lib/queries'
+import { cn, SKILL_LABEL } from '@/lib/utils'
 import { useSettingsStore } from '@/stores/settings'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
@@ -69,6 +71,12 @@ export function AppLayout() {
   const { sidebarCollapsed, toggleSidebar } = useSettingsStore()
   const location = useLocation()
   const navigate = useNavigate()
+  const mySubmissions = useMySubmissions()
+  const myCourses = useMyCourses()
+
+  const recentSubs = (mySubmissions.data ?? []).slice(0, 2)
+  const inProgressCourse = (myCourses.data ?? []).find((c) => c.progressPercentage < 100)
+  const hasNotifications = recentSubs.length > 0 || Boolean(inProgressCourse)
 
   useEffect(() => {
     setMobileOpen(false)
@@ -153,21 +161,47 @@ export function AppLayout() {
                 aria-label="Thông báo"
               >
                 <Bell />
-                <span className="absolute right-2 top-2 size-2 rounded-full bg-primary" />
+                {hasNotifications && (
+                  <span className="absolute right-2 top-2 size-2 rounded-full bg-primary" />
+                )}
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 p-4">
+            <PopoverContent align="end" className="w-80 p-4">
               <p className="text-sm font-bold">Thông báo học tập</p>
-              <ul className="mt-3 space-y-2.5 text-xs text-muted-foreground">
-                <li className="rounded-xl bg-muted/60 p-2.5">
-                  Bài Writing Task 2 của bạn đã được AI chấm đạt{' '}
-                  <b className="text-primary">Band 7.0</b>.
-                </li>
-                <li className="rounded-xl bg-muted/60 p-2.5">
-                  Hoàn thành các bài học trong Giai đoạn 2 để mở khóa{' '}
-                  <b className="text-foreground">Final Exam</b>.
-                </li>
-              </ul>
+              {!hasNotifications ? (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Chưa có thông báo mới. Hãy bắt đầu một khóa học hoặc bài luyện tập IELTS!
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2.5 text-xs text-muted-foreground">
+                  {recentSubs.map((sub) => (
+                    <li
+                      key={sub.id}
+                      onClick={() => navigate(`/submissions/${sub.id}`)}
+                      className="cursor-pointer rounded-xl bg-muted/60 p-2.5 transition-colors hover:bg-muted"
+                    >
+                      Bài <b className="text-foreground">{sub.exerciseTitle}</b> (
+                      {SKILL_LABEL[sub.skillType]}) đã có kết quả:{' '}
+                      <b className="text-primary">
+                        {sub.aiScore != null
+                          ? `Band ${formatBand(sub.aiScore)}`
+                          : `${sub.score ?? 0}/${sub.maxScore ?? '?'}`}
+                      </b>
+                      .
+                    </li>
+                  ))}
+                  {inProgressCourse && (
+                    <li
+                      onClick={() => navigate(`/courses/${inProgressCourse.courseId}`)}
+                      className="cursor-pointer rounded-xl bg-muted/60 p-2.5 transition-colors hover:bg-muted"
+                    >
+                      Khóa <b className="text-foreground">{inProgressCourse.title}</b> đạt{' '}
+                      <b className="text-primary">{Math.round(inProgressCourse.progressPercentage)}%</b>{' '}
+                      ({inProgressCourse.completedLessons}/{inProgressCourse.totalLessons} bài học).
+                    </li>
+                  )}
+                </ul>
+              )}
             </PopoverContent>
           </Popover>
 

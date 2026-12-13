@@ -1,13 +1,15 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { KeyRound, LogOut } from 'lucide-react'
+import { KeyRound, Lock, LogOut } from 'lucide-react'
 import { PageTitle } from '@/components/PageHeading'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { api, errorMessage } from '@/lib/api'
 import type { DifficultyLevel } from '@/lib/types'
 import { DIFFICULTY_LABEL, ROLE_LABEL } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
@@ -29,6 +31,11 @@ export function ProfilePage() {
   const logout = useAuthStore((s) => s.logout)
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const [saving, setSaving] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [changingPwd, setChangingPwd] = useState(false)
 
   const { register, handleSubmit } = useForm<ProfileForm>({
     defaultValues: {
@@ -41,12 +48,57 @@ export function ProfilePage() {
     },
   })
 
-  const onSubmit = (values: ProfileForm) => {
-    updateUser({
-      ...values,
-      targetBand: Number(values.targetBand),
-    })
-    toast.success('Đã cập nhật hồ sơ cá nhân')
+  const onSubmit = async (values: ProfileForm) => {
+    setSaving(true)
+    try {
+      const updated = await api.updateProfile({
+        fullName: values.fullName.trim(),
+        avatarUrl: user?.avatarUrl ?? null,
+        phone: values.phone.trim() || null,
+        targetBand: Number(values.targetBand),
+        currentLevel: values.currentLevel,
+        qualification: values.qualification.trim() || null,
+        bio: values.bio.trim() || null,
+      })
+      updateUser({
+        fullName: updated.fullName,
+        avatarUrl: updated.avatarUrl,
+        phone: updated.phone,
+        targetBand: updated.targetBand,
+        currentLevel: updated.currentLevel,
+        qualification: updated.qualification,
+        bio: updated.bio,
+      })
+      toast.success('Đã lưu hồ sơ cá nhân lên hệ thống')
+    } catch (err) {
+      toast.error('Không thể cập nhật hồ sơ', errorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (newPassword.length < 6) {
+      toast.error('Mật khẩu mới phải có ít nhất 6 ký tự')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error('Xác nhận mật khẩu mới không khớp')
+      return
+    }
+    setChangingPwd(true)
+    try {
+      await api.changePassword({ currentPassword, newPassword })
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      toast.success('Đổi mật khẩu thành công')
+    } catch (err) {
+      toast.error('Không thể đổi mật khẩu', errorMessage(err))
+    } finally {
+      setChangingPwd(false)
+    }
   }
 
   return (
@@ -127,7 +179,52 @@ export function ProfilePage() {
         </Field>
 
         <div className="flex justify-end pt-2">
-          <Button type="submit">Lưu thay đổi</Button>
+          <Button type="submit" loading={saving}>
+            Lưu thay đổi
+          </Button>
+        </div>
+      </form>
+
+      <form onSubmit={handleChangePassword} className="card space-y-4 p-6">
+        <div className="flex items-center gap-2">
+          <Lock className="size-4 text-primary" />
+          <h3 className="text-base font-bold">Đổi mật khẩu</h3>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Mật khẩu hiện tại" htmlFor="pf-cur-pwd">
+            <Input
+              id="pf-cur-pwd"
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Mật khẩu mới" htmlFor="pf-new-pwd">
+            <Input
+              id="pf-new-pwd"
+              type="password"
+              minLength={6}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Nhập lại mật khẩu mới" htmlFor="pf-cfm-pwd">
+            <Input
+              id="pf-cfm-pwd"
+              type="password"
+              minLength={6}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+          </Field>
+        </div>
+        <div className="flex justify-end">
+          <Button type="submit" variant="outline" loading={changingPwd}>
+            Cập nhật mật khẩu
+          </Button>
         </div>
       </form>
     </div>
