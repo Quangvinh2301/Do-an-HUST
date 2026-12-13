@@ -1,13 +1,9 @@
 import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { SkillArtwork } from '@/components/SkillArtwork'
 import type { ExerciseSummary } from '@/lib/types'
 import { cn, EXERCISE_TYPE_LABEL, SKILL_LABEL } from '@/lib/utils'
 
-/**
- * Interactive horizontal exercise card with tactile hover lift and skill artwork.
- */
 export function ExerciseHorizontalCard({
   exercise,
   to,
@@ -28,30 +24,24 @@ export function ExerciseHorizontalCard({
         className,
       )}
     >
-      <div className="transition-transform duration-200 group-hover:scale-105">
-        <SkillArtwork skill={exercise.skillType} />
-      </div>
+      <SkillArtwork skill={exercise.skillType} />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold text-foreground transition-colors group-hover:text-primary">
+        <p className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
           {exercise.title}
         </p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <Badge tone={attempted ? 'success-soft' : 'muted'}>
-            {attempted ? 'Đã làm' : 'Chưa làm'}
-          </Badge>
-          <span className="inline-flex size-5 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-[10px] font-bold text-white shadow-sm">
-            {exercise.attemptsUsed}
-          </span>
-          <span className="text-xs text-muted-foreground">
+        <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+          <span>
             {SKILL_LABEL[exercise.skillType]} · {EXERCISE_TYPE_LABEL[exercise.exerciseType]}
           </span>
-        </div>
+          <span className="text-border">•</span>
+          <span className={attempted ? 'font-medium text-success' : 'text-muted-foreground'}>
+            {attempted ? `Đã làm ${exercise.attemptsUsed} lần` : 'Chưa làm'}
+          </span>
+        </p>
       </div>
 
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft/60 text-primary transition-all group-hover:translate-x-0.5 group-hover:bg-primary group-hover:text-white">
-        <ChevronRight className="size-4" />
-      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
     </Link>
   )
 }

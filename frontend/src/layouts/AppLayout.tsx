@@ -10,7 +10,6 @@ import {
   Layers,
   Menu,
   Search,
-  Sparkles,
   UserRound,
   X,
 } from 'lucide-react'
@@ -43,64 +42,29 @@ function SideNav({
   onNavigate?: () => void
 }) {
   return (
-    <div className="flex h-full flex-col justify-between p-3">
-      <nav className="space-y-1.5" aria-label="Điều hướng chính">
-        {NAV.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={onNavigate}
-            title={collapsed ? label : undefined}
-            className={({ isActive }) =>
-              cn(
-                'group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150',
-                collapsed && 'justify-center px-2',
-                isActive
-                  ? 'border border-primary/25 bg-gradient-to-r from-primary/15 via-primary/10 to-violet-500/5 font-bold text-primary shadow-sm'
-                  : 'text-muted-foreground hover:bg-muted/80 hover:text-foreground',
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && !collapsed && (
-                  <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" />
-                )}
-                <Icon
-                  className={cn(
-                    'size-5 shrink-0 transition-transform duration-150 group-hover:scale-105',
-                    isActive && 'text-primary',
-                  )}
-                />
-                {!collapsed && <span className="truncate">{label}</span>}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-
-      {!collapsed && (
-        <div className="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-primary to-violet-600 p-4 text-white shadow-lg shadow-primary/20">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold backdrop-blur">
-            <Sparkles className="size-3" /> IELTS AI Lab
-          </div>
-          <p className="mt-2 text-sm font-bold leading-snug">
-            Chưa biết bắt đầu từ khóa nào?
-          </p>
-          <p className="mt-1 text-xs text-white/80">
-            Làm bài test 12 phút để đo Band & nhận lộ trình cá nhân hóa.
-          </p>
-          <NavLink
-            to="/placement-test"
-            onClick={onNavigate}
-            className="mt-3 inline-flex w-full items-center justify-center rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary shadow-sm transition-transform hover:scale-[1.02]"
-          >
-            Làm Test đầu vào ngay
-          </NavLink>
-        </div>
-      )}
-    </div>
+    <nav className="space-y-1 p-3" aria-label="Điều hướng chính">
+      {NAV.map(({ to, label, icon: Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={onNavigate}
+          title={collapsed ? label : undefined}
+          className={({ isActive }) =>
+            cn(
+              'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
+              collapsed && 'justify-center px-2',
+              isActive
+                ? 'bg-primary-soft font-semibold text-primary'
+                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+            )
+          }
+        >
+          <Icon className="size-[18px] shrink-0" />
+          {!collapsed && <span className="truncate">{label}</span>}
+        </NavLink>
+      ))}
+    </nav>
   )
 }
 

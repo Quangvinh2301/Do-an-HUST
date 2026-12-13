@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, Camera, Clock, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Camera, Clock, GraduationCap, ShieldAlert } from 'lucide-react'
 import {
   AiEngagementWidget,
   type AiEngagementWidgetHandle,
@@ -13,7 +13,13 @@ import { VocabChatWidget } from '@/components/vocab/VocabChatWidget'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ErrorState, PageLoader } from '@/components/ui/states'
 import { api, errorMessage } from '@/lib/api'
-import { useExercisePractice, useStartFinalExam, useSubmitObjective } from '@/lib/queries'
+import {
+  useEnrollCourse,
+  useExercisePractice,
+  useExercises,
+  useStartFinalExam,
+  useSubmitObjective,
+} from '@/lib/queries'
 import type { Answers, ExercisePractice } from '@/lib/types'
 import { cn, formatClock } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
@@ -187,6 +193,8 @@ export function RunnerPage() {
     navState?.finalExamSessionReady || navState?.examStarted,
   )
   const { data: exercise, isLoading, error, refetch } = useExercisePractice(exerciseId)
+  const allExercises = useExercises()
+  const enrollCourse = useEnrollCourse()
   const ensureMeta = useSessionStore((s) => s.ensureMeta)
   const hasProgress = useSessionStore((s) =>
     exerciseId ? isInProgress(s.sessions[exerciseId]) : false,
@@ -227,9 +235,58 @@ export function RunnerPage() {
 
   if (isLoading) return <PageLoader />
   if (error || !exercise) {
+    const errText = errorMessage(error)
+    const needsEnrollment = errText.toLowerCase().includes('enrollment')
+    const matchedSummary = (allExercises.data ?? []).find((e) => e.id === exerciseId)
+
+    if (needsEnrollment) {
+      return (
+        <div className="mx-auto flex min-h-[60vh] max-w-lg items-center justify-center p-6">
+          <div className="card w-full space-y-4 p-6 text-center">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <GraduationCap className="size-6" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-foreground">
+                Cần đăng ký khóa học để làm bài tập này
+              </h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {matchedSummary
+                  ? `Bài "${matchedSummary.title}" thuộc khóa học bạn chưa ghi danh. Đăng ký miễn phí để mở khóa ngay.`
+                  : 'Bài tập này thuộc khóa học bạn chưa đăng ký. Hãy đăng ký khóa học để bắt đầu làm bài.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
+              <Button variant="outline" onClick={() => navigate(-1)}>
+                <ArrowLeft className="size-4" /> Quay lại
+              </Button>
+              {matchedSummary?.courseId ? (
+                <Button
+                  loading={enrollCourse.isPending}
+                  onClick={async () => {
+                    try {
+                      await enrollCourse.mutateAsync(matchedSummary.courseId)
+                      toast.success('Đã đăng ký khóa học thành công!')
+                      await refetch()
+                    } catch (e) {
+                      toast.error('Không thể đăng ký khóa học', errorMessage(e))
+                    }
+                  }}
+                >
+                  <GraduationCap className="size-4" /> Đăng ký khóa học & Vào làm bài
+                </Button>
+              ) : (
+                <Button onClick={() => navigate('/courses')}>Xem danh sách khóa học</Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )
+    }
+
     return (
       <div className="p-6">
-        <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />
+        <ErrorState message={errText} onRetry={() => refetch()} />
       </div>
     )
   }
