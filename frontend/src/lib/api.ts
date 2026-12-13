@@ -43,6 +43,7 @@ import type {
   LessonProgressStatus,
   MyCourse,
   MyEngagementSummary,
+  MyLearningAnalytics,
   Role,
   SaveFlashcardDeckPayload,
   SaveFlashcardPayload,
@@ -413,6 +414,72 @@ export const api = {
     )
   },
 
+  async fetchSpeakingAudioBlob(submissionId: string): Promise<Blob> {
+    const res = await http.get<Blob>(`/submissions/${submissionId}/audio`, {
+      responseType: 'blob',
+    })
+    return res.data
+  },
+
+  async appealSubmission(submissionId: string, reason: string): Promise<SubmissionDetail> {
+    if (USE_MOCK) {
+      await sleep(150)
+      const detail = mockDb.getSubmissionDetail(submissionId)
+      return {
+        ...detail,
+        appealStatus: 'PENDING',
+        appealReason: reason,
+        appealedAt: new Date().toISOString(),
+      }
+    }
+    return adaptSubmissionDetail(
+      unwrap<Record<string, unknown>>(
+        await http.post(`/submissions/${submissionId}/appeal`, { reason }),
+      ),
+    )
+  },
+
+  async reviewSubmission(
+    submissionId: string,
+    payload: { overrideScore?: number | null; reviewNote: string },
+  ): Promise<SubmissionDetail> {
+    if (USE_MOCK) {
+      await sleep(150)
+      const detail = mockDb.getSubmissionDetail(submissionId)
+      return {
+        ...detail,
+        appealStatus: 'RESOLVED',
+        teacherOverrideScore: payload.overrideScore ?? detail.aiScore ?? detail.score,
+        teacherReviewNote: payload.reviewNote,
+        reviewedAt: new Date().toISOString(),
+      }
+    }
+    return adaptSubmissionDetail(
+      unwrap<Record<string, unknown>>(
+        await http.post(`/teacher/submissions/${submissionId}/review`, payload),
+      ),
+    )
+  },
+
+  async getMyLearningAnalytics(): Promise<MyLearningAnalytics> {
+    const empty: MyLearningAnalytics = {
+      currentStreakDays: 0,
+      longestStreakDays: 0,
+      totalActiveDays: 0,
+      last7Days: [],
+      questionTypeStats: [],
+    }
+    if (USE_MOCK) {
+      await sleep(100)
+      return empty
+    }
+    try {
+      return unwrap<MyLearningAnalytics>(await http.get('/submissions/me/analytics'))
+    } catch {
+      return empty
+    }
+  },
+
   async getFinalExamStatus(courseId: string): Promise<FinalExamStatus> {
     if (USE_MOCK) {
       await sleep(150)
@@ -553,6 +620,7 @@ export const api = {
           totalDistractions: 0,
           totalSubmissions: 0,
           avgAiBand: null,
+          pendingAppealsCount: 0,
         },
         sentimentCounts: { positive: 0, neutral: 0, negative: 0 },
         courseStats: [],

@@ -1,5 +1,6 @@
 package com.hust.ielts.dto.response;
 
+import com.hust.ielts.enums.AppealStatus;
 import com.hust.ielts.enums.ExerciseType;
 import com.hust.ielts.enums.GradingMethod;
 import com.hust.ielts.enums.QuestionType;
@@ -36,6 +37,13 @@ public class SubmissionDetailResponse {
     private Integer timeSpentSeconds;
     private LocalDateTime submittedAt;
     private LocalDateTime gradedAt;
+    private AppealStatus appealStatus;
+    private String appealReason;
+    private LocalDateTime appealedAt;
+    private BigDecimal teacherOverrideScore;
+    private String teacherReviewNote;
+    private String reviewedBy;
+    private LocalDateTime reviewedAt;
     private List<AnswerDetail> answers;
 
     @Getter

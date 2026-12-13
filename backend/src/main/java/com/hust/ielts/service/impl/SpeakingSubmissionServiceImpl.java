@@ -70,8 +70,10 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         if (timeSpentSeconds != null && timeSpentSeconds >= 0) {
             meta.put("time_spent_seconds", timeSpentSeconds);
         }
+        meta.put("audio_filename", savedAudioPath.getFileName().toString());
 
-        // Do not store or expose raw server local file:/// paths in media_url.
+        // Store only the relative API stream path (never raw server file:/// paths).
+        String safeStreamPath = "/api/v1/submissions/" + pending.submissionId() + "/audio";
         FinalizedAiAttempt finalized;
         try {
             finalized = aiSubmissionSupport.completeAttempt(
@@ -79,7 +81,7 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
                     assessment.grading().getOverallBand(),
                     assessment.grading().getSummary(),
                     assessment.asr().transcript(),
-                    null,
+                    safeStreamPath,
                     meta
             );
         } catch (RuntimeException ex) {

@@ -56,9 +56,12 @@ public class SpeakingGrader {
                     {"criterion_id": "CRIT_S_P", "band": 6.5, "feedback": "...", "evidence": []}
                   ],
                   "summary": "Vietnamese overall summary...",
-                  "improvements": ["Vietnamese actionable suggestion 1", "suggestion 2"]
+                  "strengths": ["Vietnamese strength 1", "strength 2"],
+                  "improvements": ["Vietnamese actionable suggestion 1", "suggestion 2"],
+                  "upgraded_version": "An improved Band 7.5-8.0 spoken version keeping the candidate's ideas with natural idioms and linking words...",
+                  "sample_answer": "A Band 8.0+ spoken model answer for this IELTS Speaking question..."
                 }
-                Bands must be from 0.0 to 9.0 in 0.5 increments. Write feedback, summary, and improvements in clear Vietnamese.
+                Bands must be from 0.0 to 9.0 in 0.5 increments. Write feedback, summary, strengths, and improvements in clear Vietnamese; write upgraded_version and sample_answer in natural spoken English.
                 """;
 
         String userPrompt = buildUserPrompt(question, asr);

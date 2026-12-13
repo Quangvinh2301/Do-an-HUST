@@ -21,6 +21,8 @@ import { LessonPage } from '@/features/learning/LessonPage'
 import { OverviewPage } from '@/features/learning/OverviewPage'
 import { SyllabusPage } from '@/features/learning/SyllabusPage'
 import { NotFoundPage } from '@/features/NotFoundPage'
+import { PlacementTestPage } from '@/features/placement/PlacementTestPage'
+import { PracticeLabPage } from '@/features/practice/PracticeLabPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { RouteError } from '@/features/RouteError'
 import { RunnerPage } from '@/features/runner/RunnerPage'
@@ -59,6 +61,8 @@ export const router = createBrowserRouter([
                   { path: '/', element: <HomePage /> },
                   { path: '/courses', element: <CourseListPage /> },
                   { path: '/courses/:courseId', element: <CourseDetailPage /> },
+                  { path: '/placement-test', element: <PlacementTestPage /> },
+                  { path: '/practice-lab', element: <PracticeLabPage /> },
                   { path: '/flashcards', element: <FlashcardHubPage /> },
                   { path: '/flashcards/:deckId', element: <FlashcardStudyPage /> },
                   { path: '/history', element: <HistoryPage /> },

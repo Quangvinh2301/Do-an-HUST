@@ -395,9 +395,18 @@ export function adaptSubmissionDetail(raw: RawRecord): SubmissionDetail {
   const firstAnswer = answers[0]
   const meta = firstAnswer?._aiMeta
   const skill: SkillType = raw.skillType ?? 'READING'
+  const strengths = Array.isArray(meta?.strengths) ? meta.strengths.map(String) : undefined
   const improvements = Array.isArray(meta?.improvements)
     ? meta.improvements.map(String)
     : undefined
+  const upgradedVersion =
+    typeof meta?.upgraded_version === 'string' && meta.upgraded_version.trim()
+      ? meta.upgraded_version.trim()
+      : undefined
+  const sampleAnswer =
+    typeof meta?.sample_answer === 'string' && meta.sample_answer.trim()
+      ? meta.sample_answer.trim()
+      : undefined
 
   return {
     id: String(raw.id),
@@ -423,9 +432,20 @@ export function adaptSubmissionDetail(raw: RawRecord): SubmissionDetail {
         : undefined,
     transcript: skill === 'SPEAKING' ? firstAnswer?.answerText ?? undefined : undefined,
     durationSec: skill === 'SPEAKING' ? optNum(meta?.duration_sec) ?? undefined : undefined,
+    mediaUrl: firstAnswer?.mediaUrl ?? null,
     summary: (meta?.summary as string | undefined) ?? raw.aiFeedback ?? undefined,
+    strengths,
     improvements,
+    upgradedVersion,
+    sampleAnswer,
     criteria: adaptCriteria(meta?.criteria),
+    appealStatus: raw.appealStatus ?? 'NONE',
+    appealReason: raw.appealReason ?? null,
+    appealedAt: raw.appealedAt ?? null,
+    teacherOverrideScore: optNum(raw.teacherOverrideScore),
+    teacherReviewNote: raw.teacherReviewNote ?? null,
+    reviewedBy: raw.reviewedBy ?? null,
+    reviewedAt: raw.reviewedAt ?? null,
     answers: answers.map(({ _aiMeta: _, ...clean }) => clean),
   }
 }

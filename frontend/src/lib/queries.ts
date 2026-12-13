@@ -321,6 +321,45 @@ export function useMyEngagementSummary() {
   })
 }
 
+export function useMyLearningAnalytics() {
+  return useQuery({
+    queryKey: ['my-learning-analytics'],
+    queryFn: () => api.getMyLearningAnalytics(),
+  })
+}
+
+export function useAppealSubmission() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ submissionId, reason }: { submissionId: string; reason: string }) =>
+      api.appealSubmission(submissionId, reason),
+    onSuccess: (updated) => {
+      qc.setQueryData(queryKeys.submission(updated.id), updated)
+      qc.invalidateQueries({ queryKey: queryKeys.mySubmissions })
+      qc.invalidateQueries({ queryKey: ['teacher-analytics'] })
+    },
+  })
+}
+
+export function useReviewSubmission() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      submissionId,
+      overrideScore,
+      reviewNote,
+    }: {
+      submissionId: string
+      overrideScore?: number | null
+      reviewNote: string
+    }) => api.reviewSubmission(submissionId, { overrideScore, reviewNote }),
+    onSuccess: (updated) => {
+      qc.setQueryData(queryKeys.submission(updated.id), updated)
+      qc.invalidateQueries({ queryKey: ['teacher-analytics'] })
+    },
+  })
+}
+
 export function useTodayVocabSummary() {
   return useQuery({
     queryKey: ['today-vocab-summary'],

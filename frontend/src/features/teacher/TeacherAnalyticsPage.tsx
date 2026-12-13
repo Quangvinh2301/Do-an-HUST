@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Activity,
   Award,
   BarChart3,
   BookOpen,
+  CheckCircle2,
   Eye,
   HeartHandshake,
   MessageSquareText,
+  MessageSquareWarning,
   Sparkles,
   Users,
 } from 'lucide-react'
@@ -14,12 +16,19 @@ import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Field, Input, Textarea } from '@/components/ui/input'
 import { ProgressBar } from '@/components/ui/progress'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
+import { SpeakingAudioPlayer } from '@/features/submissions/SpeakingAudioPlayer'
 import { errorMessage } from '@/lib/api'
 import { formatBand } from '@/lib/band'
-import { useCourses, useSubmission, useTeacherAnalytics } from '@/lib/queries'
+import {
+  useCourses,
+  useReviewSubmission,
+  useSubmission,
+  useTeacherAnalytics,
+} from '@/lib/queries'
 import {
   cn,
   DIFFICULTY_SHORT,
@@ -29,6 +38,7 @@ import {
   SKILL_LABEL,
 } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
+import { toast } from '@/stores/toast'
 
 function KpiCard({
   icon: Icon,
@@ -84,6 +94,42 @@ function SubmissionPreviewDialog({
   onClose: () => void
 }) {
   const { data: sub, isLoading, error } = useSubmission(submissionId ?? undefined)
+  const reviewMutation = useReviewSubmission()
+  const [overrideScore, setOverrideScore] = useState('')
+  const [reviewNote, setReviewNote] = useState('')
+
+  useEffect(() => {
+    if (!sub) return
+    const initialBand = sub.teacherOverrideScore ?? sub.aiScore ?? sub.score
+    setOverrideScore(initialBand != null ? String(initialBand) : '')
+    setReviewNote(sub.teacherReviewNote ?? '')
+  }, [sub])
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!sub) return
+    const note = reviewNote.trim()
+    if (!note) {
+      toast.error('Vui lòng nhập nhận xét chấm lại cho học viên.')
+      return
+    }
+    const parsed = overrideScore.trim() === '' ? null : Number(overrideScore)
+    if (parsed !== null && (!Number.isFinite(parsed) || parsed < 0 || parsed > 9)) {
+      toast.error('Điểm Band điều chỉnh phải nằm trong khoảng 0.0 – 9.0.')
+      return
+    }
+    try {
+      await reviewMutation.mutateAsync({
+        submissionId: sub.id,
+        overrideScore: parsed,
+        reviewNote: note,
+      })
+      toast.success('Đã lưu kết quả chấm phúc khảo', 'Điểm và nhận xét đã cập nhật cho học viên.')
+      onClose()
+    } catch (err) {
+      toast.error('Không thể lưu kết quả chấm lại', errorMessage(err))
+    }
+  }
 
   return (
     <Dialog open={Boolean(submissionId)} onOpenChange={(o) => !o && onClose()}>
@@ -106,6 +152,12 @@ function SubmissionPreviewDialog({
                   Điểm: {sub.score ?? 0}/{sub.maxScore ?? 0}
                 </Badge>
               )}
+              {sub.appealStatus === 'PENDING' && <Badge tone="warning">Chờ phúc khảo</Badge>}
+              {sub.appealStatus === 'RESOLVED' && (
+                <Badge tone="success-soft">
+                  GV đã chấm: Band {formatBand(sub.teacherOverrideScore ?? sub.aiScore ?? 0)}
+                </Badge>
+              )}
             </div>
 
             <div>
@@ -114,6 +166,21 @@ function SubmissionPreviewDialog({
                 Nộp lúc {formatDateTime(sub.submittedAt)}
               </p>
             </div>
+
+            {sub.appealReason && (
+              <div className="rounded-xl border border-warning/40 bg-warning-soft/20 p-3.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-warning">
+                  Yêu cầu phúc khảo từ học viên
+                </p>
+                <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-foreground">
+                  {sub.appealReason}
+                </p>
+              </div>
+            )}
+
+            {sub.skillType === 'SPEAKING' && (
+              <SpeakingAudioPlayer submissionId={sub.id} hasAudio={Boolean(sub.mediaUrl)} />
+            )}
 
             {sub.summary && (
               <div className="rounded-xl border bg-primary-soft/40 p-3.5">
@@ -147,6 +214,58 @@ function SubmissionPreviewDialog({
                   {sub.essayText ?? sub.transcript}
                 </p>
               </div>
+            )}
+
+            {(sub.skillType === 'WRITING' ||
+              sub.skillType === 'SPEAKING' ||
+              sub.appealStatus === 'PENDING' ||
+              sub.appealStatus === 'RESOLVED') && (
+              <form
+                onSubmit={handleReviewSubmit}
+                className="space-y-3 rounded-2xl border border-primary/30 bg-primary-soft/15 p-4"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+                    <CheckCircle2 className="size-4" /> Chấm phúc khảo / Điều chỉnh điểm (Giảng viên)
+                  </p>
+                  {sub.reviewedBy && (
+                    <span className="text-[11px] text-muted-foreground">
+                      Lần trước: {sub.reviewedBy}
+                    </span>
+                  )}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Field label="Band mới (0.0 – 9.0)" htmlFor="override-band">
+                    <Input
+                      id="override-band"
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="9"
+                      value={overrideScore}
+                      onChange={(e) => setOverrideScore(e.target.value)}
+                      placeholder="VD: 6.5"
+                    />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field label="Nhận xét & giải thích từ Giảng viên" htmlFor="review-note">
+                      <Textarea
+                        id="review-note"
+                        rows={2}
+                        value={reviewNote}
+                        onChange={(e) => setReviewNote(e.target.value)}
+                        placeholder="Giải thích lý do giữ nguyên hoặc điều chỉnh Band điểm cho học viên..."
+                        required
+                      />
+                    </Field>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button type="submit" size="sm" disabled={reviewMutation.isPending}>
+                    {reviewMutation.isPending ? 'Đang lưu...' : 'Xác nhận chấm phúc khảo'}
+                  </Button>
+                </div>
+              </form>
             )}
 
             {sub.skillType !== 'WRITING' &&
@@ -195,7 +314,7 @@ function SubmissionPreviewDialog({
 export function TeacherAnalyticsPage() {
   const user = useAuthStore((s) => s.user)
   const [selectedCourseId, setSelectedCourseId] = useState<string>('')
-  const [activeTab, setActiveTab] = useState<'sessions' | 'submissions'>('sessions')
+  const [activeTab, setActiveTab] = useState<'sessions' | 'submissions' | 'appeals'>('sessions')
   const [previewSubId, setPreviewSubId] = useState<string | null>(null)
 
   const coursesQuery = useCourses()
@@ -206,6 +325,9 @@ export function TeacherAnalyticsPage() {
   const analytics = useTeacherAnalytics(selectedCourseId || undefined)
 
   const data = analytics.data
+  const appealedSubmissions = (data?.recentSubmissions ?? [])
+    .filter((s) => s.appealStatus && s.appealStatus !== 'NONE')
+    .sort((a, b) => (a.appealStatus === 'PENDING' ? -1 : b.appealStatus === 'PENDING' ? 1 : 0))
   const totalSentiment =
     (data?.sentimentCounts.positive ?? 0) +
     (data?.sentimentCounts.neutral ?? 0) +
@@ -503,6 +625,30 @@ export function TeacherAnalyticsPage() {
                 >
                   <Award className="size-3.5" /> Bài nộp học viên ({data.recentSubmissions.length})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('appeals')}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors',
+                    activeTab === 'appeals'
+                      ? 'bg-primary text-white shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <MessageSquareWarning className="size-3.5" /> Phúc khảo AI
+                  {data.summary.pendingAppealsCount > 0 && (
+                    <span
+                      className={cn(
+                        'rounded-full px-1.5 py-0.5 text-[10px]',
+                        activeTab === 'appeals'
+                          ? 'bg-white/25 text-white'
+                          : 'bg-warning text-white',
+                      )}
+                    >
+                      {data.summary.pendingAppealsCount} chờ
+                    </span>
+                  )}
+                </button>
               </div>
             </div>
 
@@ -566,6 +712,76 @@ export function TeacherAnalyticsPage() {
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-right text-xs text-muted-foreground">
                             {formatDateTime(s.startedAt)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )
+            ) : activeTab === 'appeals' ? (
+              appealedSubmissions.length === 0 ? (
+                <div className="p-6">
+                  <EmptyState
+                    title="Chưa có yêu cầu phúc khảo nào"
+                    description="Khi học viên gửi yêu cầu phúc khảo bài Writing/Speaking do AI chấm, danh sách cần duyệt sẽ hiển thị tại đây."
+                  />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
+                      <tr>
+                        <th className="px-5 py-3 font-semibold">Học viên</th>
+                        <th className="px-3 py-3 font-semibold">Bài tập & Lý do phúc khảo</th>
+                        <th className="px-3 py-3 text-center font-semibold">AI Band</th>
+                        <th className="px-3 py-3 text-center font-semibold">Trạng thái</th>
+                        <th className="px-4 py-3 text-right font-semibold">Chấm lại</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {appealedSubmissions.map((sub) => (
+                        <tr key={sub.submissionId} className="align-top hover:bg-muted/25">
+                          <td className="px-5 py-3">
+                            <p className="font-bold">{sub.studentName}</p>
+                            <p className="text-xs text-muted-foreground">{sub.studentEmail}</p>
+                          </td>
+                          <td className="max-w-md px-3 py-3">
+                            <div className="flex items-center gap-2">
+                              <Badge tone="lavender">{SKILL_LABEL[sub.skillType]}</Badge>
+                              <p className="font-semibold">{sub.exerciseTitle}</p>
+                            </div>
+                            {sub.appealReason && (
+                              <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                                Lý do: “{sub.appealReason}”
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 text-center font-bold tabular-nums">
+                            {sub.teacherOverrideScore != null
+                              ? `Band ${formatBand(sub.teacherOverrideScore)}`
+                              : sub.aiScore != null
+                                ? `Band ${formatBand(sub.aiScore)}`
+                                : '—'}
+                          </td>
+                          <td className="px-3 py-3 text-center">
+                            <Badge
+                              tone={
+                                sub.appealStatus === 'PENDING' ? 'warning' : 'success-soft'
+                              }
+                            >
+                              {sub.appealStatus === 'PENDING' ? 'Chờ duyệt' : 'Đã chấm lại'}
+                            </Badge>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <Button
+                              size="sm"
+                              variant={sub.appealStatus === 'PENDING' ? 'default' : 'outline'}
+                              onClick={() => setPreviewSubId(sub.submissionId)}
+                            >
+                              <Eye className="size-3.5" />{' '}
+                              {sub.appealStatus === 'PENDING' ? 'Chấm phúc khảo' : 'Xem lại'}
+                            </Button>
                           </td>
                         </tr>
                       ))}

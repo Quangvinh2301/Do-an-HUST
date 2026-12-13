@@ -1,5 +1,6 @@
 package com.hust.ielts.dto.response;
 
+import com.hust.ielts.enums.AppealStatus;
 import com.hust.ielts.enums.DifficultyLevel;
 import com.hust.ielts.enums.ExerciseType;
 import com.hust.ielts.enums.SkillType;
@@ -25,7 +26,8 @@ public record TeacherAnalyticsResponse(
             BigDecimal avgSatisfactionIndex,
             long totalDistractions,
             int totalSubmissions,
-            BigDecimal avgAiBand
+            BigDecimal avgAiBand,
+            long pendingAppealsCount
     ) {
     }
 
@@ -92,7 +94,11 @@ public record TeacherAnalyticsResponse(
             BigDecimal aiScore,
             SubmissionStatus status,
             int attemptNumber,
-            LocalDateTime submittedAt
+            LocalDateTime submittedAt,
+            AppealStatus appealStatus,
+            String appealReason,
+            BigDecimal teacherOverrideScore,
+            String teacherReviewNote
     ) {
     }
 }

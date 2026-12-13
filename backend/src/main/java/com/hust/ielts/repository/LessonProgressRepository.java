@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface LessonProgressRepository extends JpaRepository<LessonProgress, UUID> {
     Optional<LessonProgress> findByUserIdAndLessonId(UUID userId, UUID lessonId);
 
+    List<LessonProgress> findByUserId(UUID userId);
+
     List<LessonProgress> findByUserIdAndLessonIdIn(UUID userId, Collection<UUID> lessonIds);
 
     long countByUserIdAndLessonSectionCourseIdAndStatus(UUID userId, UUID courseId, LessonProgressStatus status);

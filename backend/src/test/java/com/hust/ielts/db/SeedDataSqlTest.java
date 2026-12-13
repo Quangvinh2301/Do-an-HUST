@@ -85,6 +85,41 @@ class SeedDataSqlTest {
         assertTrue(jsonbCount >= 9, "Expected valid JSONB literals in seed script");
     }
 
+    @Test
+    void expandedCoursesSeedScriptHasValidTuplesAndUuids() throws IOException {
+        ClassPathResource resource = new ClassPathResource("db/seed/V9006__seed_expanded_ielts_courses.sql");
+        String rawSql = resource.getContentAsString(StandardCharsets.UTF_8);
+        String sql = rawSql.replaceAll("(?m)^\\s*--.*$", "");
+
+        List<String> expectedTables = List.of(
+                "courses", "sections", "lessons", "exercises",
+                "question_groups", "questions", "question_options");
+        for (String table : expectedTables) {
+            assertTrue(sql.contains("INSERT INTO " + table + " "),
+                    "Missing INSERT INTO statement for table: " + table);
+        }
+
+        Matcher insertMatcher = INSERT_BLOCK.matcher(sql);
+        int blockCount = 0;
+        while (insertMatcher.find()) {
+            String table = insertMatcher.group(1);
+            int expectedColumns = countTopLevelItems(insertMatcher.group(2));
+            String valuesSection = insertMatcher.group(3);
+            assertEveryTupleMatchesColumnCount(table, expectedColumns, valuesSection);
+            blockCount++;
+        }
+        assertEquals(expectedTables.size(), blockCount, "Expected one INSERT block per table in V9006");
+
+        Matcher uuidMatcher = UUID_LITERAL.matcher(sql);
+        int uuidCount = 0;
+        while (uuidMatcher.find()) {
+            String rawUuid = uuidMatcher.group(1);
+            assertDoesNotThrow(() -> UUID.fromString(rawUuid), "Invalid UUID: " + rawUuid);
+            uuidCount++;
+        }
+        assertTrue(uuidCount > 80, "Expected seeded UUIDs across expanded courses");
+    }
+
     private static void assertEveryTupleMatchesColumnCount(String table, int expectedColumns, String valuesSection) {
         int i = 0;
         int len = valuesSection.length();

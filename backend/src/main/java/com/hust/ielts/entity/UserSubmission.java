@@ -1,6 +1,7 @@
 package com.hust.ielts.entity;
 
 import com.hust.ielts.common.BaseEntity;
+import com.hust.ielts.enums.AppealStatus;
 import com.hust.ielts.enums.GradingMethod;
 import com.hust.ielts.enums.SubmissionStatus;
 import jakarta.persistence.Column;
@@ -80,4 +81,29 @@ public class UserSubmission extends BaseEntity {
 
     @Column(name = "graded_at")
     private LocalDateTime gradedAt;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "appeal_status", nullable = false, length = 20)
+    private AppealStatus appealStatus = AppealStatus.NONE;
+
+    @Column(name = "appeal_reason", columnDefinition = "TEXT")
+    private String appealReason;
+
+    @Column(name = "appealed_at")
+    private LocalDateTime appealedAt;
+
+    @DecimalMin("0.00")
+    @Digits(integer = 4, fraction = 2)
+    @Column(name = "teacher_override_score", precision = 6, scale = 2)
+    private BigDecimal teacherOverrideScore;
+
+    @Column(name = "teacher_review_note", columnDefinition = "TEXT")
+    private String teacherReviewNote;
+
+    @Column(name = "reviewed_by", length = 255)
+    private String reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
 }

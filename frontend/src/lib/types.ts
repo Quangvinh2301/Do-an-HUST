@@ -24,6 +24,8 @@ export type GradingMethod = 'AUTO' | 'AI'
 
 export type SubmissionStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'GRADING' | 'GRADED' | 'FAILED'
 
+export type AppealStatus = 'NONE' | 'PENDING' | 'RESOLVED'
+
 export interface User {
   id: string
   email: string
@@ -316,10 +318,37 @@ export interface SubmissionDetail {
   wordCount?: number
   transcript?: string
   durationSec?: number
+  mediaUrl?: string | null
   summary?: string
+  strengths?: string[]
   improvements?: string[]
+  upgradedVersion?: string
+  sampleAnswer?: string
   criteria?: CriterionFeedback[]
+  appealStatus?: AppealStatus
+  appealReason?: string | null
+  appealedAt?: string | null
+  teacherOverrideScore?: number | null
+  teacherReviewNote?: string | null
+  reviewedBy?: string | null
+  reviewedAt?: string | null
   answers: AnswerDetail[]
+}
+
+export interface MyLearningAnalytics {
+  currentStreakDays: number
+  longestStreakDays: number
+  totalActiveDays: number
+  last7Days: {
+    date: string
+    active: boolean
+  }[]
+  questionTypeStats: {
+    questionType: QuestionType
+    totalAnswered: number
+    correctCount: number
+    accuracyPct: number
+  }[]
 }
 
 export interface FinalExamSession {
@@ -748,6 +777,7 @@ export interface TeacherAnalytics {
     totalDistractions: number
     totalSubmissions: number
     avgAiBand: number | null
+    pendingAppealsCount: number
   }
   sentimentCounts: {
     positive: number
@@ -805,5 +835,9 @@ export interface TeacherAnalytics {
     status: SubmissionStatus
     attemptNumber: number
     submittedAt: string
+    appealStatus: AppealStatus
+    appealReason: string | null
+    teacherOverrideScore: number | null
+    teacherReviewNote: string | null
   }[]
 }

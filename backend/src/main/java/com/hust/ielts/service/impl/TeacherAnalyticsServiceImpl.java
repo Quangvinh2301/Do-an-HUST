@@ -13,6 +13,7 @@ import com.hust.ielts.entity.Lesson;
 import com.hust.ielts.entity.StudySession;
 import com.hust.ielts.entity.User;
 import com.hust.ielts.entity.UserSubmission;
+import com.hust.ielts.enums.AppealStatus;
 import com.hust.ielts.enums.Role;
 import com.hust.ielts.enums.SubmissionStatus;
 import com.hust.ielts.exception.ForbiddenException;
@@ -73,7 +74,7 @@ public class TeacherAnalyticsServiceImpl {
 
         if (managedCourses.isEmpty()) {
             return new TeacherAnalyticsResponse(
-                    new SummaryStats(0, 0, 0, null, null, 0L, 0, null),
+                    new SummaryStats(0, 0, 0, null, null, 0L, 0, null, 0L),
                     new SentimentCounts(0L, 0L, 0L),
                     List.of(),
                     List.of(),
@@ -261,9 +262,17 @@ public class TeacherAnalyticsServiceImpl {
                         sub.getAiScore(),
                         sub.getStatus(),
                         sub.getAttemptNumber(),
-                        sub.getSubmittedAt() != null ? sub.getSubmittedAt() : sub.getCreatedAt()
+                        sub.getSubmittedAt() != null ? sub.getSubmittedAt() : sub.getCreatedAt(),
+                        sub.getAppealStatus() != null ? sub.getAppealStatus() : AppealStatus.NONE,
+                        sub.getAppealReason(),
+                        sub.getTeacherOverrideScore(),
+                        sub.getTeacherReviewNote()
                 ))
                 .toList();
+
+        long pendingAppealsCount = allSubmissions.stream()
+                .filter(s -> s.getAppealStatus() == AppealStatus.PENDING)
+                .count();
 
         SummaryStats summary = new SummaryStats(
                 managedCourses.size(),
@@ -273,7 +282,8 @@ public class TeacherAnalyticsServiceImpl {
                 avgSindex,
                 totalDistractions,
                 allSubmissions.size(),
-                avgAiBand
+                avgAiBand,
+                pendingAppealsCount
         );
 
         return new TeacherAnalyticsResponse(

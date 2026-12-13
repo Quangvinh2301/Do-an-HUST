@@ -8,6 +8,8 @@ import {
   Check,
   ChevronRight,
   Circle,
+  Compass,
+  Flame,
   GraduationCap,
   Headphones,
   Layers,
@@ -32,6 +34,7 @@ import {
   useFlashcardDecks,
   useMyCourses,
   useMyEngagementSummary,
+  useMyLearningAnalytics,
   useMySubmissions,
   useTodayVocabSummary,
 } from '@/lib/queries'
@@ -128,6 +131,7 @@ export function HomePage() {
   const exercises = useExercises()
   const submissions = useMySubmissions()
   const engagement = useMyEngagementSummary()
+  const learningAnalytics = useMyLearningAnalytics()
   const todayVocab = useTodayVocabSummary()
   const systemDecks = useFlashcardDecks({ tab: 'system' })
   const myDecks = useFlashcardDecks({ tab: 'my' })
@@ -199,6 +203,7 @@ export function HomePage() {
   const primaryCourse = coursesList[0]
   const eng = engagement.data
   const vocab = todayVocab.data
+  const streakDays = learningAnalytics.data?.currentStreakDays ?? 0
 
   return (
     <div className="space-y-6">
@@ -218,6 +223,9 @@ export function HomePage() {
                     <Award className="size-3.5" /> Ước lượng hiện tại: Band {formatBand(overallBand)}
                   </Badge>
                 )}
+                <Badge tone={streakDays > 0 ? 'warning' : 'muted'}>
+                  <Flame className="size-3.5" /> Chuỗi học: {streakDays} ngày liên tiếp
+                </Badge>
               </div>
               <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 Chào mừng trở lại, <span className="text-primary">{user?.fullName ?? 'Học viên'}</span>
@@ -235,6 +243,16 @@ export function HomePage() {
                 <Button size="sm" variant="lavender" asChild>
                   <Link to="/flashcards">
                     <Layers className="size-4" /> Ôn Flashcards 3D
+                  </Link>
+                </Button>
+                <Button size="sm" variant="outline" asChild>
+                  <Link to="/placement-test">
+                    <Compass className="size-4" /> Test đầu vào 12p
+                  </Link>
+                </Button>
+                <Button size="sm" variant="outline" asChild>
+                  <Link to="/practice-lab">
+                    <Headphones className="size-4" /> Dictation & Shadowing
                   </Link>
                 </Button>
               </div>

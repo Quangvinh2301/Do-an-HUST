@@ -1,22 +1,36 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, RotateCcw } from 'lucide-react'
+import { AlertTriangle, Eye, Flame, RotateCcw, Target } from 'lucide-react'
 import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ProgressBar } from '@/components/ui/progress'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
 import { errorMessage } from '@/lib/api'
 import { estimateBand, formatBand } from '@/lib/band'
-import { useMySubmissions } from '@/lib/queries'
-import type { SkillType } from '@/lib/types'
-import { EXERCISE_TYPE_LABEL, formatDateTime, SKILL_LABEL } from '@/lib/utils'
+import { useMyLearningAnalytics, useMySubmissions } from '@/lib/queries'
+import type { QuestionType, SkillType } from '@/lib/types'
+import { cn, EXERCISE_TYPE_LABEL, formatDateTime, SKILL_LABEL } from '@/lib/utils'
+
+const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
+  MULTIPLE_CHOICE: 'Trắc nghiệm (Multiple Choice)',
+  MULTIPLE_SELECT: 'Chọn nhiều đáp án',
+  TRUE_FALSE_NOT_GIVEN: 'True / False / Not Given',
+  FILL_IN_BLANK: 'Điền từ (Fill in the Blank)',
+  MATCHING: 'Nối thông tin (Matching)',
+  SHORT_ANSWER: 'Trả lời ngắn (Short Answer)',
+  ESSAY: 'Viết luận (Essay)',
+  SPEAKING: 'Nói (Speaking)',
+}
 
 export function HistoryPage() {
   const { data, isLoading, error, refetch } = useMySubmissions()
+  const analytics = useMyLearningAnalytics()
   const [skillFilter, setSkillFilter] = useState<SkillType | ''>('')
 
   const list = (data ?? []).filter((s) => !skillFilter || s.skillType === skillFilter)
+  const la = analytics.data
 
   const skillAvg = (skill: SkillType) => {
     const items = (data ?? []).filter((s) => s.skillType === skill)
@@ -32,7 +46,7 @@ export function HistoryPage() {
     <div className="space-y-6">
       <PageTitle
         title="Tiến độ & Lịch sử làm bài"
-        subtitle="Theo dõi sự cải thiện Band điểm qua từng kỹ năng và xem lại các bài đã nộp."
+        subtitle="Theo dõi sự cải thiện Band điểm qua từng kỹ năng, chuỗi ngày học và phân tích điểm yếu theo từng dạng câu hỏi IELTS."
         actions={
           <Select
             value={skillFilter}
@@ -65,6 +79,117 @@ export function HistoryPage() {
             </div>
           )
         })}
+      </div>
+
+      {/* Study Streak & Question-Type Weakness Analytics */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="card space-y-4 p-5 lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Flame className="size-4 text-warning" />
+              <h2 className="text-base font-bold">Chuỗi ngày học (Study Streak)</h2>
+            </div>
+            <Badge tone={(la?.currentStreakDays ?? 0) > 0 ? 'warning' : 'muted'}>
+              {la?.currentStreakDays ?? 0} ngày liên tiếp
+            </Badge>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 text-center">
+            <div className="rounded-xl bg-muted/40 p-3">
+              <p className="text-[11px] text-muted-foreground">Hiện tại</p>
+              <p className="mt-0.5 text-xl font-extrabold text-warning">
+                {la?.currentStreakDays ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl bg-muted/40 p-3">
+              <p className="text-[11px] text-muted-foreground">Kỷ lục</p>
+              <p className="mt-0.5 text-xl font-extrabold text-primary">
+                {la?.longestStreakDays ?? 0}
+              </p>
+            </div>
+            <div className="rounded-xl bg-muted/40 p-3">
+              <p className="text-[11px] text-muted-foreground">Tổng ngày học</p>
+              <p className="mt-0.5 text-xl font-extrabold text-foreground">
+                {la?.totalActiveDays ?? 0}
+              </p>
+            </div>
+          </div>
+
+          {la && la.last7Days.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">7 ngày gần nhất</p>
+              <div className="grid grid-cols-7 gap-1.5">
+                {la.last7Days.map((d) => {
+                  const shortDate = d.date.slice(5)
+                  return (
+                    <div
+                      key={d.date}
+                      title={`${d.date}: ${d.active ? 'Có học tập' : 'Chưa có hoạt động'}`}
+                      className={cn(
+                        'flex flex-col items-center justify-center rounded-xl border py-2 text-[10px] font-bold',
+                        d.active
+                          ? 'border-warning/40 bg-warning-soft/50 text-warning'
+                          : 'bg-muted/30 text-muted-foreground',
+                      )}
+                    >
+                      <Flame className={cn('size-3.5', !d.active && 'opacity-25')} />
+                      <span className="mt-1 tabular-nums">{shortDate}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className="card space-y-4 p-5 lg:col-span-7">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Target className="size-4 text-primary" />
+              <h2 className="text-base font-bold">Phân tích điểm yếu theo dạng câu hỏi</h2>
+            </div>
+            <span className="text-xs text-muted-foreground">Sắp xếp từ yếu nhất → mạnh nhất</span>
+          </div>
+
+          {!la || la.questionTypeStats.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Hoàn thành các bài Reading / Listening trắc nghiệm để hệ thống phân tích độ chính xác
+              theo từng dạng câu hỏi (TFNG, Matching, Fill in Blank...).
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {la.questionTypeStats.map((st) => {
+                const pct = Number(st.accuracyPct)
+                const isWeak = pct < 60
+                return (
+                  <div key={st.questionType} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="flex items-center gap-1.5 font-bold text-foreground">
+                        {isWeak && <AlertTriangle className="size-3.5 text-danger" />}
+                        {QUESTION_TYPE_LABEL[st.questionType] ?? st.questionType}
+                      </span>
+                      <span className="tabular-nums text-muted-foreground">
+                        <b
+                          className={
+                            pct >= 80
+                              ? 'text-success'
+                              : pct >= 60
+                                ? 'text-warning'
+                                : 'text-danger'
+                          }
+                        >
+                          {pct.toFixed(0)}%
+                        </b>{' '}
+                        ({st.correctCount}/{st.totalAnswered} câu đúng)
+                      </span>
+                    </div>
+                    <ProgressBar value={pct} max={100} />
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
       </div>
 
       {isLoading ? (
