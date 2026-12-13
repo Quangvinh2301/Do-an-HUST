@@ -245,8 +245,27 @@ public class TeacherAnalyticsServiceImpl {
                 })
                 .toList();
 
-        List<RecentSubmissionItem> recentSubmissions = allSubmissions.stream()
-                .limit(30)
+        List<UserSubmission> selectedSubmissions = new ArrayList<>();
+        Set<UUID> seenSubIds = new java.util.HashSet<>();
+        for (UserSubmission sub : allSubmissions) {
+            if (sub.getAppealStatus() != null && sub.getAppealStatus() != AppealStatus.NONE) {
+                if (seenSubIds.add(sub.getId())) {
+                    selectedSubmissions.add(sub);
+                }
+            }
+        }
+        int recentAdded = 0;
+        for (UserSubmission sub : allSubmissions) {
+            if (recentAdded >= 30) {
+                break;
+            }
+            if (seenSubIds.add(sub.getId())) {
+                selectedSubmissions.add(sub);
+            }
+            recentAdded++;
+        }
+
+        List<RecentSubmissionItem> recentSubmissions = selectedSubmissions.stream()
                 .map(sub -> new RecentSubmissionItem(
                         sub.getId(),
                         sub.getUser().getFullName(),

@@ -28,6 +28,15 @@ const CRITERION_LABELS: Record<string, string> = {
   GRA: 'Grammatical Range & Accuracy (Ngữ pháp)',
   FC: 'Fluency & Coherence (Độ trôi chảy)',
   P: 'Pronunciation (Phát âm)',
+  CRIT_W_TR: 'Task Response (Đáp ứng đề bài)',
+  CRIT_W_TA: 'Task Achievement (Hoàn thành nhiệm vụ)',
+  CRIT_W_CC: 'Coherence & Cohesion (Mạch lạc & Liên kết)',
+  CRIT_W_LR: 'Lexical Resource (Vốn từ vựng)',
+  CRIT_W_GRA: 'Grammatical Range & Accuracy (Ngữ pháp)',
+  CRIT_S_FC: 'Fluency & Coherence (Độ trôi chảy)',
+  CRIT_S_LR: 'Lexical Resource (Vốn từ vựng)',
+  CRIT_S_GRA: 'Grammatical Range & Accuracy (Ngữ pháp)',
+  CRIT_S_P: 'Pronunciation (Phát âm)',
 }
 
 function num(v: unknown, fallback = 0): number {

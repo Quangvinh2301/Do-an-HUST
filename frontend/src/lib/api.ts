@@ -53,6 +53,7 @@ import type {
   StudySession,
   SubmissionDetail,
   SubmissionSummary,
+  SystemHealthStatus,
   TeacherAnalytics,
   UpdateCoursePayload,
   UpdateProfilePayload,
@@ -666,6 +667,25 @@ export const api = {
       return mockDb.toggleUserActive(userId)
     }
     return unwrap<AdminUserItem>(await http.patch(`/admin/users/${userId}/active`))
+  },
+
+  async getSystemHealth(): Promise<SystemHealthStatus> {
+    if (USE_MOCK) {
+      await sleep(100)
+      return {
+        checkedAt: new Date().toISOString(),
+        services: [
+          {
+            name: 'Core LMS Backend',
+            endpoint: 'Mock Mode',
+            status: 'UP',
+            latencyMs: 1,
+            detail: 'Đang chạy chế độ Demo Mock',
+          },
+        ],
+      }
+    }
+    return unwrap<SystemHealthStatus>(await http.get('/admin/system-health'))
   },
   async getMyEngagementSummary(): Promise<MyEngagementSummary> {
     if (USE_MOCK) {

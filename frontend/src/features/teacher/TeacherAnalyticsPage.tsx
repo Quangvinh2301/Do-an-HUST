@@ -5,6 +5,7 @@ import {
   BarChart3,
   BookOpen,
   CheckCircle2,
+  Download,
   Eye,
   HeartHandshake,
   MessageSquareText,
@@ -195,9 +196,11 @@ function SubmissionPreviewDialog({
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {sub.criteria.map((c) => (
                   <div key={c.id} className="rounded-xl border p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold">{c.name}</span>
-                      <Badge tone="primary">Band {formatBand(c.band)}</Badge>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-bold leading-snug">{c.name}</span>
+                      <Badge tone="primary" className="shrink-0 whitespace-nowrap">
+                        Band {formatBand(c.band)}
+                      </Badge>
                     </div>
                     <p className="mt-1.5 text-xs text-muted-foreground">{c.comment}</p>
                   </div>
@@ -336,25 +339,102 @@ export function TeacherAnalyticsPage() {
   const pct = (part: number, total: number) =>
     total > 0 ? Math.round((part / total) * 100) : 0
 
+  const exportAnalyticsCsv = () => {
+    if (!data) return
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const lines: string[] = []
+    lines.push('=== TỔNG QUAN PHÂN TÍCH AI LỚP HỌC ===')
+    lines.push(
+      'Tổng khóa học,Tổng học viên,Tổng phiên AI,Tập trung TB (%),Sindex TB,Tổng sao nhãng,Tổng bài nộp,Band AI TB,Phúc khảo chờ duyệt',
+    )
+    lines.push(
+      [
+        data.summary.totalCourses,
+        data.summary.totalEnrolledStudents,
+        data.summary.totalStudySessions,
+        data.summary.avgFocusScore ?? '',
+        data.summary.avgSatisfactionIndex ?? '',
+        data.summary.totalDistractions,
+        data.summary.totalSubmissions,
+        data.summary.avgAiBand ?? '',
+        data.summary.pendingAppealsCount,
+      ]
+        .map(esc)
+        .join(','),
+    )
+    lines.push('')
+    lines.push('=== HIỆU QUẢ THEO KHÓA HỌC ===')
+    lines.push('Khóa học,Trình độ,Học viên,Tiến độ TB (%),Phiên AI,Tập trung TB (%),Sindex TB,Số bài nộp')
+    for (const c of data.courseStats) {
+      lines.push(
+        [
+          c.title,
+          DIFFICULTY_SHORT[c.difficultyLevel],
+          c.enrolledCount,
+          c.avgProgressPct,
+          c.sessionsCount,
+          c.avgFocusScore ?? '',
+          c.avgSatisfactionIndex ?? '',
+          c.submissionsCount,
+        ]
+          .map(esc)
+          .join(','),
+      )
+    }
+    lines.push('')
+    lines.push('=== CHI TIẾT BÀI NỘP & PHÚC KHẢO ===')
+    lines.push('Học viên,Email,Khóa học,Bài tập,Kỹ năng,Điểm AI/Band,Trạng thái phúc khảo,Điểm GV điều chỉnh,Lý do phúc khảo')
+    for (const s of data.recentSubmissions) {
+      lines.push(
+        [
+          s.studentName,
+          s.studentEmail,
+          s.courseTitle,
+          s.exerciseTitle,
+          SKILL_LABEL[s.skillType],
+          s.aiScore ?? s.score ?? '',
+          s.appealStatus ?? 'NONE',
+          s.teacherOverrideScore ?? '',
+          s.appealReason ?? '',
+        ]
+          .map(esc)
+          .join(','),
+      )
+    }
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `bao-cao-ai-lop-hoc-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success('Đã xuất báo cáo lớp học CSV', 'Có thể mở trực tiếp bằng Microsoft Excel.')
+  }
+
   return (
     <div className="space-y-6">
       <PageTitle
         title="Phân tích AI & Tiến độ lớp học"
         subtitle="Theo dõi mức độ tập trung từ Camera AI, chỉ số hài lòng đa phương thức Sindex và kết quả bài nộp học viên."
         actions={
-          <div className="w-64">
-            <Select
-              value={selectedCourseId}
-              onChange={(e) => setSelectedCourseId(e.target.value)}
-              aria-label="Lọc theo khóa học"
-            >
-              <option value="">Tất cả khóa học</option>
-              {managedCourses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </Select>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-56">
+              <Select
+                value={selectedCourseId}
+                onChange={(e) => setSelectedCourseId(e.target.value)}
+                aria-label="Lọc theo khóa học"
+              >
+                <option value="">Tất cả khóa học</option>
+                {managedCourses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button variant="outline" size="sm" onClick={exportAnalyticsCsv} disabled={!data}>
+              <Download className="size-4" /> Xuất báo cáo CSV
+            </Button>
           </div>
         }
       />
@@ -639,10 +719,10 @@ export function TeacherAnalyticsPage() {
                   {data.summary.pendingAppealsCount > 0 && (
                     <span
                       className={cn(
-                        'rounded-full px-1.5 py-0.5 text-[10px]',
+                        'rounded-full px-1.5 py-0.5 text-[10px] font-bold',
                         activeTab === 'appeals'
                           ? 'bg-white/25 text-white'
-                          : 'bg-warning text-white',
+                          : 'bg-amber-500 text-white',
                       )}
                     >
                       {data.summary.pendingAppealsCount} chờ

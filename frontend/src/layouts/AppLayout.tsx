@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
+  Activity,
   BarChart3,
   Bell,
   BookOpen,
@@ -29,6 +30,7 @@ const NAV = [
   { to: '/placement-test', label: 'Test đầu vào 12p', icon: Compass },
   { to: '/courses', label: 'Khóa học IELTS', icon: BookOpen },
   { to: '/practice-lab', label: 'Dictation & Shadowing', icon: Headphones },
+  { to: '/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
   { to: '/flashcards', label: 'Flashcards', icon: Layers },
   { to: '/history', label: 'Tiến độ & Lịch sử', icon: BarChart3 },
   { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
@@ -84,6 +86,7 @@ export function AppLayout() {
 
   useEffect(() => {
     setMobileOpen(false)
+    window.scrollTo({ top: 0 })
   }, [location.pathname])
 
   const submitSearch = (e: React.FormEvent) => {
@@ -94,7 +97,7 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-full bg-transparent">
+    <div className="min-h-full overflow-x-hidden bg-transparent">
       {/* Frosted glass topbar */}
       <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between px-4 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.12)] lg:px-6">
         <div className="flex items-center gap-3">
@@ -219,7 +222,7 @@ export function AppLayout() {
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'fixed bottom-0 left-0 top-16 hidden overflow-y-auto border-r bg-surface/85 backdrop-blur-xl transition-all duration-200 lg:block',
+          'fixed bottom-0 left-0 top-16 z-20 hidden overflow-y-auto border-r bg-surface transition-all duration-200 lg:block',
           sidebarCollapsed ? 'w-20' : 'w-64',
         )}
       >

@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AdminCoursesPage } from '@/features/admin/AdminCoursesPage'
 import { AdminDashboardPage } from '@/features/admin/AdminDashboardPage'
 import { AdminUsersPage } from '@/features/admin/AdminUsersPage'
+import { AiTelemetryLabPage } from '@/features/ai-lab/AiTelemetryLabPage'
 import { GuestOnly, RequireAuth, RequireRole } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
                   { path: '/courses/:courseId', element: <CourseDetailPage /> },
                   { path: '/placement-test', element: <PlacementTestPage /> },
                   { path: '/practice-lab', element: <PracticeLabPage /> },
+                  { path: '/ai-lab', element: <AiTelemetryLabPage /> },
                   { path: '/flashcards', element: <FlashcardHubPage /> },
                   { path: '/flashcards/:deckId', element: <FlashcardStudyPage /> },
                   { path: '/history', element: <HistoryPage /> },
@@ -104,6 +106,7 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <TeacherDashboardPage /> },
                   { path: 'analytics', element: <TeacherAnalyticsPage /> },
+                  { path: 'ai-lab', element: <AiTelemetryLabPage /> },
                   { path: 'courses', element: <TeacherCoursesPage /> },
                   { path: 'courses/:courseId', element: <TeacherCourseDetailPage /> },
                   { path: 'flashcards', element: <ManageFlashcardsPage /> },
@@ -123,6 +126,7 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <AdminDashboardPage /> },
                   { path: 'analytics', element: <TeacherAnalyticsPage /> },
+                  { path: 'ai-lab', element: <AiTelemetryLabPage /> },
                   { path: 'courses', element: <AdminCoursesPage /> },
                   { path: 'flashcards', element: <ManageFlashcardsPage /> },
                   { path: 'flashcards/:deckId', element: <ManageFlashcardDeckDetailPage /> },

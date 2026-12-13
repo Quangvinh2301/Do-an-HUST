@@ -841,3 +841,16 @@ export interface TeacherAnalytics {
     teacherReviewNote: string | null
   }[]
 }
+
+export interface SystemHealthItem {
+  name: string
+  endpoint: string
+  status: 'UP' | 'DEGRADED' | 'DOWN' | 'OFFLINE'
+  latencyMs: number
+  detail: string
+}
+
+export interface SystemHealthStatus {
+  checkedAt: string
+  services: SystemHealthItem[]
+}

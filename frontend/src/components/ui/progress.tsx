@@ -75,10 +75,17 @@ export function ProgressRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-xl font-bold leading-none text-foreground">
+        <span
+          className={cn(
+            'font-bold leading-none text-foreground',
+            size <= 64 ? 'text-xs' : 'text-xl',
+          )}
+        >
           {display ?? `${Math.round(ratio * 100)}%`}
         </span>
-        {subtitle && <span className="mt-1 text-[11px] font-medium text-muted-foreground">{subtitle}</span>}
+        {subtitle && size > 64 && (
+          <span className="mt-1 text-[11px] font-medium text-muted-foreground">{subtitle}</span>
+        )}
       </div>
     </div>
   )

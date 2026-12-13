@@ -120,6 +120,39 @@ class SeedDataSqlTest {
         assertTrue(uuidCount > 80, "Expected seeded UUIDs across expanded courses");
     }
 
+    @Test
+    void enrichDemo5TabAndAppealsSeedHasValidJsonbAndTuples() throws IOException {
+        ClassPathResource resource = new ClassPathResource("db/seed/V9007__enrich_demo_5tab_and_appeals.sql");
+        String rawSql = resource.getContentAsString(StandardCharsets.UTF_8);
+        String sql = rawSql.replaceAll("(?m)^\\s*--.*$", "");
+
+        assertTrue(sql.contains("upgraded_version"), "Expected 5-tab upgraded_version in V9007");
+        assertTrue(sql.contains("sample_answer"), "Expected 5-tab sample_answer in V9007");
+        assertTrue(sql.contains("appeal_status = 'PENDING'"), "Expected sample pending appeal in V9007");
+
+        Matcher insertMatcher = INSERT_BLOCK.matcher(sql);
+        int blockCount = 0;
+        while (insertMatcher.find()) {
+            String table = insertMatcher.group(1);
+            int expectedColumns = countTopLevelItems(insertMatcher.group(2));
+            String valuesSection = insertMatcher.group(3);
+            assertEveryTupleMatchesColumnCount(table, expectedColumns, valuesSection);
+            blockCount++;
+        }
+        assertEquals(2, blockCount, "Expected 2 INSERT blocks (enrollments, study_sessions) in V9007");
+
+        JsonMapper mapper = JsonMapper.builder().build();
+        Pattern multilineJsonb = Pattern.compile("'(\\[.*?\\]|\\{.*?\\})'::jsonb", Pattern.DOTALL);
+        Matcher jsonbMatcher = multilineJsonb.matcher(sql);
+        int jsonbCount = 0;
+        while (jsonbMatcher.find()) {
+            String rawJson = jsonbMatcher.group(1);
+            assertDoesNotThrow(() -> mapper.readTree(rawJson), "Invalid JSONB payload in V9007");
+            jsonbCount++;
+        }
+        assertTrue(jsonbCount >= 8, "Expected valid JSONB payloads in V9007");
+    }
+
     private static void assertEveryTupleMatchesColumnCount(String table, int expectedColumns, String valuesSection) {
         int i = 0;
         int len = valuesSection.length();

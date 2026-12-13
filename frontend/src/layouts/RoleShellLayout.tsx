@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
+  Activity,
   BarChart3,
   BookOpen,
   FilePlus2,
@@ -27,6 +28,7 @@ export interface RoleNavItem {
 const TEACHER_NAV: RoleNavItem[] = [
   { to: '/teacher', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/teacher/analytics', label: 'Phân tích AI & Lớp học', icon: BarChart3 },
+  { to: '/teacher/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
   { to: '/teacher/courses', label: 'Quản lý khóa học', icon: BookOpen },
   { to: '/teacher/flashcards', label: 'Quản lý Flashcards', icon: Layers },
   { to: '/teacher/exercises/new', label: 'Soạn bài tập mới', icon: FilePlus2 },
@@ -35,6 +37,7 @@ const TEACHER_NAV: RoleNavItem[] = [
 const ADMIN_NAV: RoleNavItem[] = [
   { to: '/admin', label: 'Tổng quan hệ thống', icon: LayoutDashboard, end: true },
   { to: '/admin/analytics', label: 'Phân tích AI toàn trường', icon: BarChart3 },
+  { to: '/admin/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
   { to: '/admin/courses', label: 'Quản lý khóa học', icon: BookOpen },
   { to: '/admin/flashcards', label: 'Quản lý Flashcards', icon: Layers },
   { to: '/admin/users', label: 'Giảng viên & Học viên', icon: Users },
@@ -81,7 +84,10 @@ export function RoleShellLayout({
 }) {
   const [open, setOpen] = useState(false)
   const location = useLocation()
-  useEffect(() => setOpen(false), [location.pathname])
+  useEffect(() => {
+    setOpen(false)
+    window.scrollTo({ top: 0 })
+  }, [location.pathname])
 
   return (
     <div className="min-h-full bg-background">

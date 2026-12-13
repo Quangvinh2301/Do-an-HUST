@@ -374,6 +374,14 @@ export function useAdminUsers() {
   })
 }
 
+export function useSystemHealth() {
+  return useQuery({
+    queryKey: ['admin-system-health'],
+    queryFn: () => api.getSystemHealth(),
+    refetchInterval: 30_000,
+  })
+}
+
 export function useCreateAdminUser() {
   const qc = useQueryClient()
   return useMutation({
