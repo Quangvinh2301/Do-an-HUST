@@ -36,11 +36,8 @@ const CUSTOM_MP_BASE = (import.meta.env.VITE_MEDIAPIPE_BASE_URL as string | unde
   /\/$/,
   '',
 )
-const MP_BASE =
-  CUSTOM_MP_BASE || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
-const MODEL_URL = CUSTOM_MP_BASE
-  ? `${CUSTOM_MP_BASE}/face_landmarker.task`
-  : 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
+const MP_BASE = CUSTOM_MP_BASE || '/mediapipe'
+const MODEL_URL = `${MP_BASE}/face_landmarker.task`
 
 let landmarkerPromise: Promise<unknown> | null = null
 export function loadLandmarker() {
