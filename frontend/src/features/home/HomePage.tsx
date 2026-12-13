@@ -208,11 +208,14 @@ export function HomePage() {
   return (
     <div className="space-y-6">
       {/* Upgraded Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl border bg-surface p-6 shadow-[0_2px_18px_rgba(78,63,168,0.08)] lg:px-8">
-        <div className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-primary/10 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-surface via-surface to-primary-soft/40 p-6 shadow-[0_12px_40px_-14px_rgba(99,102,241,0.25)] lg:px-8 lg:py-7">
+        <div className="animate-float pointer-events-none absolute -right-16 -top-16 size-72 rounded-full bg-indigo-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 left-1/3 size-64 rounded-full bg-sky-500/15 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-start gap-4 sm:items-center">
-            <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
+            <div className="rounded-2xl p-0.5 ring-2 ring-primary/30 shadow-md shadow-primary/15">
+              <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
+            </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="lavender">
@@ -227,8 +230,8 @@ export function HomePage() {
                   <Flame className="size-3.5" /> Chuỗi học: {streakDays} ngày liên tiếp
                 </Badge>
               </div>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Chào mừng trở lại, <span className="text-primary">{user?.fullName ?? 'Học viên'}</span>
+              <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                Chào mừng trở lại, <span className="text-gradient">{user?.fullName ?? 'Học viên'}</span>
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 Theo dõi năng lực 4 kỹ năng IELTS, mức tập trung Camera AI và từ vựng ôn luyện mỗi ngày.
@@ -325,8 +328,8 @@ export function HomePage() {
 
       {/* 4 Live KPI Summary Cards */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="card flex items-center gap-3.5 p-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+        <div className="card-interactive flex items-center gap-3.5 p-4">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/20 text-primary ring-1 ring-primary/20">
             <Award className="size-5" />
           </div>
           <div className="min-w-0">
@@ -340,8 +343,8 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="card flex items-center gap-3.5 p-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500">
+        <div className="card-interactive flex items-center gap-3.5 p-4">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 text-emerald-400 ring-1 ring-emerald-500/20">
             <Activity className="size-5" />
           </div>
           <div className="min-w-0">
@@ -358,9 +361,9 @@ export function HomePage() {
 
         <Link
           to="/flashcards"
-          className="card flex items-center gap-3.5 p-4 transition-colors hover:border-primary/40"
+          className="card-interactive flex items-center gap-3.5 p-4"
         >
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-400">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 text-violet-400 ring-1 ring-violet-500/20">
             <Layers className="size-5" />
           </div>
           <div className="min-w-0">
@@ -376,9 +379,9 @@ export function HomePage() {
 
         <Link
           to={primaryCourse ? `/courses/${primaryCourse.courseId}` : '/courses'}
-          className="card flex items-center gap-3.5 p-4 transition-colors hover:border-primary/40"
+          className="card-interactive flex items-center gap-3.5 p-4"
         >
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-500/15 text-sky-400">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/20 to-blue-500/20 text-sky-400 ring-1 ring-sky-500/20">
             <GraduationCap className="size-5" />
           </div>
           <div className="min-w-0">

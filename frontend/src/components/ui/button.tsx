@@ -4,12 +4,17 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const VARIANTS = {
-  primary: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
-  lavender: 'bg-primary-soft text-primary hover:bg-primary-soft/80',
-  outline: 'border bg-surface text-foreground hover:bg-muted/70',
+  primary:
+    'bg-gradient-to-r from-indigo-600 via-primary to-violet-500 text-primary-foreground shadow-[0_6px_18px_-4px_rgba(99,102,241,0.48)] hover:brightness-110 hover:shadow-[0_10px_24px_-4px_rgba(99,102,241,0.6)]',
+  lavender:
+    'bg-primary-soft text-primary border border-primary/15 hover:bg-primary/20 hover:border-primary/30',
+  outline:
+    'border bg-surface/90 text-foreground hover:border-primary/40 hover:bg-primary-soft/30 hover:text-primary',
   ghost: 'text-foreground hover:bg-muted/80',
-  danger: 'bg-danger text-white hover:bg-danger/90',
-  success: 'bg-success text-white hover:bg-success/90',
+  danger:
+    'bg-gradient-to-r from-rose-600 to-danger text-white shadow-sm hover:brightness-110',
+  success:
+    'bg-gradient-to-r from-emerald-600 to-success text-white shadow-sm hover:brightness-110',
 } as const
 
 const SIZES = {
@@ -32,7 +37,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const classes = cn(
-      'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+      'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
       VARIANTS[variant],
       SIZES[size],
       className,
