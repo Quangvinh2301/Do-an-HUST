@@ -7,8 +7,8 @@ export function LogoMark({ className }: { className?: string }) {
     <svg viewBox="0 0 36 36" className={cn('size-9 shrink-0', className)} aria-hidden>
       <defs>
         <linearGradient id="ielts-hust-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#4E3FA8" />
-          <stop offset="100%" stopColor="#7C5DFA" />
+          <stop offset="0%" stopColor="#1D4ED8" />
+          <stop offset="100%" stopColor="#0D9488" />
         </linearGradient>
       </defs>
       <rect width="36" height="36" rx="10" fill="url(#ielts-hust-grad)" />

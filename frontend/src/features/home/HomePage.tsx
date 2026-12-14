@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  Activity,
   BookMarked,
   Check,
   ChevronRight,
@@ -11,6 +12,8 @@ import {
   Headphones,
   Layers,
   PlayCircle,
+  Sparkles,
+  Trophy,
 } from 'lucide-react'
 import { ExerciseHorizontalCard } from '@/components/ExerciseHorizontalCard'
 import { Avatar } from '@/components/ui/avatar'
@@ -78,6 +81,95 @@ function computeChecklist(
   const totalUnits = items.reduce((sum, i) => sum + i.total, 0)
   const pct = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0
   return { items, pct }
+}
+
+function SkillRadarChart({
+  stats,
+}: {
+  stats: { key: SkillType; label: string; bestBand: number | null }[]
+}) {
+  const cx = 132
+  const cy = 98
+  const maxR = 60
+  // Order: Listening (top), Reading (right), Writing (bottom), Speaking (left)
+  const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI]
+  const ptsForRadius = (r: number) =>
+    angles.map((a) => `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`).join(' ')
+
+  const dataPoints = stats.map((sk, idx) => {
+    const band = sk.bestBand ?? 0
+    const r = (Math.min(9, Math.max(0, band)) / 9) * maxR
+    const a = angles[idx] ?? 0
+    return {
+      x: cx + Math.cos(a) * r,
+      y: cy + Math.sin(a) * r,
+      label: sk.label,
+      band: sk.bestBand,
+    }
+  })
+
+  return (
+    <div className="flex justify-center">
+      <svg viewBox="0 0 264 196" className="w-full max-w-[264px]" aria-label="Biểu đồ năng lực 4 kỹ năng IELTS">
+        <defs>
+          <linearGradient id="radar-fill" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#2563EB" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#0D9488" stopOpacity="0.28" />
+          </linearGradient>
+        </defs>
+        {[0.33, 0.66, 1].map((scale) => (
+          <polygon
+            key={scale}
+            points={ptsForRadius(maxR * scale)}
+            fill="none"
+            className="stroke-border"
+            strokeWidth="1"
+            strokeDasharray={scale < 1 ? '2 3' : undefined}
+          />
+        ))}
+        {angles.map((a, i) => (
+          <line
+            key={i}
+            x1={cx}
+            y1={cy}
+            x2={cx + Math.cos(a) * maxR}
+            y2={cy + Math.sin(a) * maxR}
+            className="stroke-border"
+            strokeWidth="1"
+          />
+        ))}
+        <polygon
+          points={dataPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
+          fill="url(#radar-fill)"
+          stroke="#2563EB"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        {dataPoints.map((p) => (
+          <circle
+            key={p.label}
+            cx={p.x}
+            cy={p.y}
+            r="3.5"
+            className="fill-primary stroke-surface"
+            strokeWidth="2"
+          />
+        ))}
+        <text x={cx} y={22} textAnchor="middle" className="fill-foreground text-[11px] font-bold">
+          Listening
+        </text>
+        <text x={cx + maxR + 10} y={cy + 4} textAnchor="start" className="fill-foreground text-[11px] font-bold">
+          Reading
+        </text>
+        <text x={cx} y={182} textAnchor="middle" className="fill-foreground text-[11px] font-bold">
+          Writing
+        </text>
+        <text x={cx - maxR - 10} y={cy + 4} textAnchor="end" className="fill-foreground text-[11px] font-bold">
+          Speaking
+        </text>
+      </svg>
+    </div>
+  )
 }
 
 export function HomePage() {
@@ -161,137 +253,203 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Clean, calm Hero */}
-      <section className="card flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-4">
-          <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Xin chào, {user?.fullName ?? 'Học viên'}
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <span>Mục tiêu Band {formatBand(targetBand)}</span>
-              <span className="text-border">•</span>
-              <span className="inline-flex items-center gap-1">
-                <Flame className={cn('size-3.5', streakDays > 0 ? 'text-warning' : 'text-muted-foreground')} />
-                Chuỗi học {streakDays} ngày
-              </span>
-            </p>
-            <div className="mt-3.5 flex flex-wrap gap-2">
-              <Button size="sm" asChild>
-                <Link to={primaryCourse ? `/courses/${primaryCourse.courseId}` : '/courses'}>
-                  <GraduationCap className="size-4" />
-                  {primaryCourse ? 'Tiếp tục khóa học' : 'Khám phá khóa học'}
-                </Link>
-              </Button>
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/placement-test">
-                  <Compass className="size-4" /> Test đầu vào 12p
-                </Link>
-              </Button>
+      {/* Row 1: Bright Apple/Prep Bento Hero (8 + 4 cols) */}
+      <section className="grid gap-5 lg:grid-cols-12">
+        <div className="bento-hero flex flex-col justify-between p-6 sm:p-7 lg:col-span-8">
+          <div className="dot-grid pointer-events-none absolute inset-0 opacity-60" />
+          <div className="pointer-events-none absolute -right-12 -top-12 size-60 rounded-full bg-blue-400/15 blur-3xl" />
+
+          <div className="relative flex items-start gap-4">
+            <div className="rounded-2xl bg-white p-1 shadow-sm ring-1 ring-blue-100 dark:bg-surface dark:ring-blue-500/20">
+              <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
             </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 shadow-xs dark:border-blue-500/30 dark:bg-blue-950/60 dark:text-blue-300">
+                  <Sparkles className="size-3 text-teal-600 dark:text-teal-400" />
+                  Lộ trình IELTS AI
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                  <Flame className={cn('size-3', streakDays > 0 ? 'text-amber-500' : 'text-muted-foreground')} />
+                  Chuỗi {streakDays} ngày
+                </span>
+              </div>
+              <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-foreground sm:text-[28px]">
+                Xin chào, {user?.fullName ?? 'Học viên'}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Mục tiêu hiện tại <b className="text-primary">Band {formatBand(targetBand)}</b> ·
+                Hãy hoàn thành bài luyện tập hôm nay để giữ nhịp tiến độ.
+              </p>
+            </div>
+          </div>
+
+          <div className="relative mt-6 flex flex-wrap items-center gap-2.5">
+            <Button size="sm" asChild>
+              <Link to={primaryCourse ? `/courses/${primaryCourse.courseId}` : '/courses'}>
+                <GraduationCap className="size-4" />
+                {primaryCourse ? 'Tiếp tục khóa học' : 'Khám phá khóa học'}
+              </Link>
+            </Button>
+            <Button size="sm" variant="outline" className="bg-white/90 dark:bg-surface" asChild>
+              <Link to="/placement-test">
+                <Compass className="size-4" /> Test đầu vào 12p
+              </Link>
+            </Button>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 self-end sm:self-center">
-          <Popover>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="flex items-center gap-3 rounded-2xl border bg-background/60 px-3.5 py-2 text-left transition-colors hover:border-primary/40"
-              >
-                <ProgressRing value={profilePct} size={52} stroke={5} />
-                <div>
-                  <p className="text-xs font-semibold text-foreground">Hồ sơ học tập</p>
-                  <p className="flex items-center gap-0.5 text-[11px] text-primary">
-                    Chi tiết <ChevronRight className="size-3" />
-                  </p>
-                </div>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 p-4">
-              <div className="mb-3 flex items-center justify-between border-b pb-2.5 text-xs font-bold">
-                <span>{profilePct}% hoàn thành</span>
-                <span className="text-muted-foreground">Lộ trình khởi đầu</span>
+        {/* Right Bento: Band Estimate + Profile Completion Ring */}
+        <div className="card flex flex-col justify-between p-6 lg:col-span-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Band ước lượng TB
+              </p>
+              <div className="mt-1.5 flex items-baseline gap-1.5">
+                <span className="text-gradient text-4xl font-extrabold leading-none tabular-nums">
+                  {overallBand != null ? formatBand(overallBand) : '—'}
+                </span>
+                <span className="text-xs font-semibold text-muted-foreground">/ 9.0</span>
               </div>
-              <ul className="space-y-2">
-                {checklist.map((c) => {
-                  const completed = c.done >= c.total
-                  return (
-                    <li key={c.id}>
-                      <Link
-                        to={c.to}
-                        className="flex items-center justify-between rounded-xl px-2 py-1.5 text-sm hover:bg-muted"
-                      >
-                        <span className="flex items-center gap-2">
-                          {completed ? (
-                            <span className="flex size-4 items-center justify-center rounded-full bg-primary text-white">
-                              <Check className="size-3" />
+              <p className="mt-1 text-xs text-muted-foreground">{subsList.length} bài đã nộp</p>
+            </div>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="flex flex-col items-center rounded-2xl border border-border/80 bg-background/60 p-2.5 transition-all hover:border-primary/40 hover:bg-primary-soft/30"
+                  title="Xem tiến độ hồ sơ học tập"
+                >
+                  <ProgressRing value={profilePct} size={58} stroke={5} />
+                  <span className="mt-1 flex items-center gap-0.5 text-[10px] font-bold text-primary">
+                    Hồ sơ <ChevronRight className="size-3" />
+                  </span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 rounded-2xl p-4">
+                <div className="mb-3 flex items-center justify-between border-b pb-2.5 text-xs font-bold">
+                  <span>{profilePct}% hoàn thành</span>
+                  <span className="text-muted-foreground">Lộ trình khởi đầu</span>
+                </div>
+                <ul className="space-y-2">
+                  {checklist.map((c) => {
+                    const completed = c.done >= c.total
+                    return (
+                      <li key={c.id}>
+                        <Link
+                          to={c.to}
+                          className="flex items-center justify-between rounded-xl px-2 py-1.5 text-sm hover:bg-muted"
+                        >
+                          <span className="flex items-center gap-2">
+                            {completed ? (
+                              <span className="flex size-4 items-center justify-center rounded-full bg-primary text-white">
+                                <Check className="size-3" />
+                              </span>
+                            ) : (
+                              <Circle className="size-4 text-muted-foreground/50" />
+                            )}
+                            <span className={completed ? 'text-foreground' : 'text-muted-foreground'}>
+                              {c.label}
                             </span>
-                          ) : (
-                            <Circle className="size-4 text-muted-foreground/50" />
-                          )}
-                          <span className={completed ? 'text-foreground' : 'text-muted-foreground'}>
-                            {c.label}
                           </span>
-                        </span>
-                        <span className="text-xs font-semibold text-muted-foreground">
-                          {c.done}/{c.total}
-                        </span>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            </PopoverContent>
-          </Popover>
+                          <span className="text-xs font-semibold text-muted-foreground">
+                            {c.done}/{c.total}
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t pt-3.5 text-xs">
+            <span className="text-muted-foreground">
+              Tập trung AI:{' '}
+              <b className="text-foreground">
+                {eng?.avgFocusScore != null ? `${Number(eng.avgFocusScore).toFixed(0)}%` : '—'}
+              </b>
+            </span>
+            <Link to="/history" className="font-semibold text-primary hover:underline">
+              Xem báo cáo →
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Single unified KPI bar (no 4 separate noisy cards) */}
-      <section className="card grid divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-        <div className="p-4 sm:px-5">
-          <p className="text-xs font-medium text-muted-foreground">Band ước lượng TB</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {overallBand != null ? formatBand(overallBand) : '—'}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{subsList.length} bài đã nộp</p>
+      {/* Row 2: 4 Clean Bento KPI Cards */}
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="card flex items-center gap-3.5 p-4 sm:p-5">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+            <Trophy className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-muted-foreground">Mục tiêu cá nhân</p>
+            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
+              Band {formatBand(targetBand)}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {overallBand != null
+                ? overallBand >= targetBand
+                  ? 'Đã đạt mục tiêu'
+                  : `Còn ${formatBand(targetBand - overallBand)} Band`
+                : 'Chưa có bài chấm'}
+            </p>
+          </div>
         </div>
 
-        <div className="p-4 sm:px-5">
-          <p className="text-xs font-medium text-muted-foreground">Tập trung Camera AI</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {eng?.avgFocusScore != null ? `${Number(eng.avgFocusScore).toFixed(0)}%` : '—'}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {eng?.totalSessions ?? 0} phiên · Sindex{' '}
-            {eng?.avgSatisfactionIndex != null ? `${eng.avgSatisfactionIndex}` : '—'}
-          </p>
-        </div>
+        <Link to="/ai-lab" className="card-interactive flex items-center gap-3.5 p-4 sm:p-5">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+            <Activity className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-muted-foreground">Tập trung Camera AI</p>
+            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
+              {eng?.avgFocusScore != null ? `${Number(eng.avgFocusScore).toFixed(0)}%` : '—'}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {eng?.totalSessions ?? 0} phiên · Sindex{' '}
+              {eng?.avgSatisfactionIndex != null ? `${eng.avgSatisfactionIndex}` : '—'}
+            </p>
+          </div>
+        </Link>
 
-        <Link to="/flashcards" className="block p-4 transition-colors hover:bg-muted/35 sm:px-5">
-          <p className="text-xs font-medium text-muted-foreground">Flashcards đã thuộc</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {flashcardStats.mastered}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {vocab?.totalEntries ?? 0} từ tra AI hôm nay
-          </p>
+        <Link to="/flashcards" className="card-interactive flex items-center gap-3.5 p-4 sm:p-5">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+            <Layers className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-muted-foreground">Flashcards đã thuộc</p>
+            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
+              {flashcardStats.mastered}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {vocab?.totalEntries ?? 0} từ tra AI hôm nay
+            </p>
+          </div>
         </Link>
 
         <Link
           to={primaryCourse ? `/courses/${primaryCourse.courseId}` : '/courses'}
-          className="block p-4 transition-colors hover:bg-muted/35 sm:px-5"
+          className="card-interactive flex items-center gap-3.5 p-4 sm:p-5"
         >
-          <p className="text-xs font-medium text-muted-foreground">Tiến độ khóa học</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
-            {primaryCourse ? `${Math.round(primaryCourse.progressPercentage)}%` : '0%'}
-          </p>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {primaryCourse
-              ? `${primaryCourse.completedLessons}/${primaryCourse.totalLessons} bài giảng`
-              : 'Chưa đăng ký khóa học'}
-          </p>
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
+            <GraduationCap className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-muted-foreground">Tiến độ khóa học</p>
+            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
+              {primaryCourse ? `${Math.round(primaryCourse.progressPercentage)}%` : '0%'}
+            </p>
+            <p className="truncate text-[11px] text-muted-foreground">
+              {primaryCourse
+                ? `${primaryCourse.completedLessons}/${primaryCourse.totalLessons} bài giảng`
+                : 'Chưa đăng ký khóa học'}
+            </p>
+          </div>
         </Link>
       </section>
 
@@ -411,29 +569,27 @@ export function HomePage() {
 
         {/* Right rail: 3 calm, non-duplicated cards */}
         <aside className="space-y-5 lg:col-span-4">
-          {/* 1. Compact 4-Skill Progress */}
-          <section className="card space-y-3.5 p-5">
+          {/* 1. 4-Skill Radar Chart & Compact Band Breakdown */}
+          <section className="card space-y-4 p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold">Năng lực 4 kỹ năng</h2>
-              <Link to="/history" className="text-xs font-medium text-primary hover:underline">
+              <h2 className="text-sm font-bold text-foreground">Bản đồ năng lực 4 kỹ năng</h2>
+              <Link to="/history" className="text-xs font-semibold text-primary hover:underline">
                 Phân tích
               </Link>
             </div>
-            <div className="space-y-3">
-              {skillStats.map((sk) => {
-                const pct = sk.bestBand != null ? Math.min(100, (sk.bestBand / 9) * 100) : 0
-                return (
-                  <div key={sk.key} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-foreground">{sk.label}</span>
-                      <span className="tabular-nums text-muted-foreground">
-                        {sk.bestBand != null ? `Band ${formatBand(sk.bestBand)}` : 'Chưa có'}
-                      </span>
-                    </div>
-                    <ProgressBar value={pct} max={100} />
-                  </div>
-                )
-              })}
+            <SkillRadarChart stats={skillStats} />
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {skillStats.map((sk) => (
+                <div
+                  key={sk.key}
+                  className="flex items-center justify-between rounded-xl border border-border/70 bg-background/60 px-3 py-2 text-xs"
+                >
+                  <span className="font-medium text-muted-foreground">{sk.label}</span>
+                  <span className="font-bold tabular-nums text-foreground">
+                    {sk.bestBand != null ? formatBand(sk.bestBand) : '—'}
+                  </span>
+                </div>
+              ))}
             </div>
           </section>
 

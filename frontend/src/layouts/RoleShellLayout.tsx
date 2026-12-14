@@ -25,58 +25,117 @@ export interface RoleNavItem {
   end?: boolean
 }
 
-const TEACHER_NAV: RoleNavItem[] = [
-  { to: '/teacher', label: 'Tổng quan', icon: LayoutDashboard, end: true },
-  { to: '/teacher/analytics', label: 'Phân tích AI & Lớp học', icon: BarChart3 },
-  { to: '/teacher/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
-  { to: '/teacher/courses', label: 'Quản lý khóa học', icon: BookOpen },
-  { to: '/teacher/flashcards', label: 'Quản lý Flashcards', icon: Layers },
-  { to: '/teacher/exercises/new', label: 'Soạn bài tập mới', icon: FilePlus2 },
+export interface RoleNavGroup {
+  title: string
+  items: RoleNavItem[]
+}
+
+const TEACHER_NAV_GROUPS: RoleNavGroup[] = [
+  {
+    title: 'Giám sát & AI',
+    items: [
+      { to: '/teacher', label: 'Tổng quan', icon: LayoutDashboard, end: true },
+      { to: '/teacher/analytics', label: 'Phân tích AI & Lớp học', icon: BarChart3 },
+      { to: '/teacher/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
+    ],
+  },
+  {
+    title: 'Quản lý đào tạo',
+    items: [
+      { to: '/teacher/courses', label: 'Quản lý khóa học', icon: BookOpen },
+      { to: '/teacher/flashcards', label: 'Quản lý Flashcards', icon: Layers },
+      { to: '/teacher/exercises/new', label: 'Soạn bài tập mới', icon: FilePlus2 },
+    ],
+  },
 ]
 
-const ADMIN_NAV: RoleNavItem[] = [
-  { to: '/admin', label: 'Tổng quan hệ thống', icon: LayoutDashboard, end: true },
-  { to: '/admin/analytics', label: 'Phân tích AI toàn trường', icon: BarChart3 },
-  { to: '/admin/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
-  { to: '/admin/courses', label: 'Quản lý khóa học', icon: BookOpen },
-  { to: '/admin/flashcards', label: 'Quản lý Flashcards', icon: Layers },
-  { to: '/admin/users', label: 'Giảng viên & Học viên', icon: Users },
+const ADMIN_NAV_GROUPS: RoleNavGroup[] = [
+  {
+    title: 'Giám sát hệ thống',
+    items: [
+      { to: '/admin', label: 'Tổng quan hệ thống', icon: LayoutDashboard, end: true },
+      { to: '/admin/analytics', label: 'Phân tích AI toàn trường', icon: BarChart3 },
+      { to: '/admin/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
+    ],
+  },
+  {
+    title: 'Quản trị tài nguyên',
+    items: [
+      { to: '/admin/courses', label: 'Quản lý khóa học', icon: BookOpen },
+      { to: '/admin/flashcards', label: 'Quản lý Flashcards', icon: Layers },
+      { to: '/admin/users', label: 'Giảng viên & Học viên', icon: Users },
+    ],
+  },
 ]
 
-function SideNav({ items, onNavigate }: { items: RoleNavItem[]; onNavigate?: () => void }) {
+function SideNav({ groups, onNavigate }: { groups: RoleNavGroup[]; onNavigate?: () => void }) {
   return (
-    <nav className="space-y-1.5 p-3" aria-label="Điều hướng cổng quản lý">
-      {items.map(({ to, label, icon: Icon, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            cn(
-              'flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm font-medium transition-colors',
-              isActive
-                ? 'bg-nav-active-soft/70 font-semibold text-nav-active'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-            )
-          }
-        >
-          <Icon className="size-5 shrink-0" />
-          <span>{label}</span>
-        </NavLink>
-      ))}
-    </nav>
+    <div className="flex h-full flex-col justify-between">
+      <nav className="space-y-5 p-3" aria-label="Điều hướng cổng quản lý">
+        {groups.map((group) => (
+          <div key={group.title} className="space-y-1">
+            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/75">
+              {group.title}
+            </p>
+            {group.items.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    'group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150',
+                    isActive
+                      ? 'bg-nav-active-soft font-semibold text-nav-active shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.14)]'
+                      : 'text-muted-foreground hover:bg-muted/75 hover:text-foreground',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" />
+                    )}
+                    <Icon
+                      className={cn(
+                        'size-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105',
+                        isActive ? 'text-nav-active' : 'text-muted-foreground group-hover:text-foreground',
+                      )}
+                    />
+                    <span className="truncate">{label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      <div className="m-3 rounded-2xl border border-border/70 bg-muted/45 p-3.5">
+        <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
+            <span className="relative inline-flex size-2 rounded-full bg-success" />
+          </span>
+          SEEE · HUST LMS
+        </div>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          Kiến trúc Microservices · Giám sát trực tuyến
+        </p>
+      </div>
+    </div>
   )
 }
 
 export function RoleShellLayout({
-  nav,
+  navGroups,
   roleLabel,
   roleTone,
   homeTo,
   subtitle,
 }: {
-  nav: RoleNavItem[]
+  navGroups: RoleNavGroup[]
   roleLabel: string
   roleTone: 'lavender' | 'info'
   homeTo: string
@@ -90,8 +149,8 @@ export function RoleShellLayout({
   }, [location.pathname])
 
   return (
-    <div className="min-h-full bg-background">
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-surface px-4 lg:px-6">
+    <div className="min-h-full bg-transparent">
+      <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -113,13 +172,13 @@ export function RoleShellLayout({
         </div>
       </header>
 
-      <aside className="fixed bottom-0 left-0 top-16 hidden w-64 border-r bg-surface lg:block">
-        <SideNav items={nav} />
+      <aside className="fixed bottom-0 left-0 top-16 z-20 hidden w-64 overflow-y-auto border-r border-border/80 bg-surface/95 backdrop-blur-md lg:block">
+        <SideNav groups={navGroups} />
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-950/40" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-72 bg-surface shadow-xl">
             <div className="flex h-16 items-center justify-between border-b px-4">
               <Logo to={homeTo} subtitle={subtitle} />
@@ -127,13 +186,13 @@ export function RoleShellLayout({
                 <X />
               </Button>
             </div>
-            <SideNav items={nav} onNavigate={() => setOpen(false)} />
+            <SideNav groups={navGroups} onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}
 
       <main className="px-4 py-6 lg:ml-64 lg:px-8 lg:py-8">
-        <div className="mx-auto max-w-6xl">
+        <div key={location.pathname} className="animate-fade-up mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>
@@ -144,7 +203,7 @@ export function RoleShellLayout({
 export function TeacherLayout() {
   return (
     <RoleShellLayout
-      nav={TEACHER_NAV}
+      navGroups={TEACHER_NAV_GROUPS}
       roleLabel="Giảng viên"
       roleTone="info"
       homeTo="/teacher"
@@ -156,7 +215,7 @@ export function TeacherLayout() {
 export function AdminLayout() {
   return (
     <RoleShellLayout
-      nav={ADMIN_NAV}
+      navGroups={ADMIN_NAV_GROUPS}
       roleLabel="Quản trị viên"
       roleTone="lavender"
       homeTo="/admin"

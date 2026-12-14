@@ -22,12 +22,12 @@ export function SkillArtwork({
           <path
             d="M14 27v-3a10 10 0 0 1 20 0v3"
             fill="none"
-            stroke="#4E3FA8"
+            stroke="#0284C7"
             strokeWidth="3"
             strokeLinecap="round"
           />
-          <rect x="11" y="25" width="6" height="10" rx="3" fill="#4E3FA8" />
-          <rect x="31" y="25" width="6" height="10" rx="3" fill="#4E3FA8" />
+          <rect x="11" y="25" width="6" height="10" rx="3" fill="#0284C7" />
+          <rect x="31" y="25" width="6" height="10" rx="3" fill="#0284C7" />
           <path
             d="M21 23c1.5-2 4.5-2 6 0"
             fill="none"
@@ -44,20 +44,20 @@ export function SkillArtwork({
     return (
       <div
         className={cn(
-          'flex size-14 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-950/50',
+          'flex size-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50',
           className,
         )}
       >
         <svg viewBox="0 0 48 48" className="size-11" aria-hidden>
-          <circle cx="24" cy="24" r="19" fill="#EDE9FE" />
+          <circle cx="24" cy="24" r="19" fill="#DBEAFE" />
           <path
             d="M13 17a3 3 0 0 1 3-3h8v19h-8a3 3 0 0 0-3 3V17Z"
-            fill="#6366F1"
+            fill="#3B82F6"
             opacity="0.9"
           />
           <path
             d="M35 17a3 3 0 0 0-3-3h-8v19h8a3 3 0 0 1 3 3V17Z"
-            fill="#4E3FA8"
+            fill="#1D4ED8"
           />
           <path d="M16 19h5M16 23h5M27 19h5M27 23h5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
         </svg>

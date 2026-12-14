@@ -12,12 +12,13 @@ export function AuthShell({
 }) {
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-2">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#3B2E8A] via-[#5B47D6] to-[#2563EB] p-12 text-white lg:flex">
-        <div className="animate-float pointer-events-none absolute -right-16 -top-16 size-80 rounded-full bg-sky-400/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-16 size-80 rounded-full bg-fuchsia-400/20 blur-3xl" />
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#0D9488] p-12 text-white lg:flex">
+        <div className="dot-grid-light pointer-events-none absolute inset-0 opacity-45" />
+        <div className="pointer-events-none absolute -right-20 -top-20 size-80 rounded-full bg-sky-300/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-16 size-80 rounded-full bg-emerald-300/20 blur-3xl" />
 
-        <div className="relative inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3.5 py-1.5 text-xs font-bold backdrop-blur-md">
-          <Sparkles className="size-4" /> Nền tảng luyện thi IELTS tích hợp AI
+        <div className="relative inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-bold backdrop-blur-md">
+          <Sparkles className="size-4 text-amber-300" /> Nền tảng luyện thi IELTS tích hợp AI · HUST
         </div>
 
         <div className="relative max-w-lg space-y-6">

@@ -4,12 +4,14 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const VARIANTS = {
-  primary: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
+  primary:
+    'bg-gradient-to-b from-blue-600 to-blue-700 text-white shadow-[0_6px_18px_-6px_rgba(37,99,235,0.6)] hover:brightness-105',
   lavender: 'bg-primary-soft text-primary hover:bg-primary/15',
-  outline: 'border bg-surface text-foreground hover:border-primary/35 hover:bg-muted/60',
-  ghost: 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-  danger: 'bg-danger text-white hover:bg-danger/90',
-  success: 'bg-success text-white hover:bg-success/90',
+  outline:
+    'border border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-primary/40 hover:bg-primary-soft/40',
+  ghost: 'text-muted-foreground hover:bg-muted/75 hover:text-foreground',
+  danger: 'bg-danger text-white shadow-sm hover:bg-danger/90',
+  success: 'bg-success text-white shadow-sm hover:bg-success/90',
 } as const
 
 const SIZES = {

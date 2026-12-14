@@ -25,15 +25,30 @@ import { cn, SKILL_LABEL } from '@/lib/utils'
 import { useSettingsStore } from '@/stores/settings'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
-const NAV = [
-  { to: '/', label: 'Bảng điều khiển', icon: ClipboardList, end: true },
-  { to: '/placement-test', label: 'Test đầu vào 12p', icon: Compass },
-  { to: '/courses', label: 'Khóa học IELTS', icon: BookOpen },
-  { to: '/practice-lab', label: 'Dictation & Shadowing', icon: Headphones },
-  { to: '/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
-  { to: '/flashcards', label: 'Flashcards', icon: Layers },
-  { to: '/history', label: 'Tiến độ & Lịch sử', icon: BarChart3 },
-  { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
+const NAV_GROUPS = [
+  {
+    title: 'Học tập',
+    items: [
+      { to: '/', label: 'Bảng điều khiển', icon: ClipboardList, end: true },
+      { to: '/placement-test', label: 'Test đầu vào 12p', icon: Compass },
+      { to: '/courses', label: 'Khóa học IELTS', icon: BookOpen },
+      { to: '/flashcards', label: 'Flashcards', icon: Layers },
+    ],
+  },
+  {
+    title: 'Phòng Lab AI',
+    items: [
+      { to: '/practice-lab', label: 'Dictation & Shadowing', icon: Headphones },
+      { to: '/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
+    ],
+  },
+  {
+    title: 'Cá nhân',
+    items: [
+      { to: '/history', label: 'Tiến độ & Lịch sử', icon: BarChart3 },
+      { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
+    ],
+  },
 ]
 
 function SideNav({
@@ -44,29 +59,67 @@ function SideNav({
   onNavigate?: () => void
 }) {
   return (
-    <nav className="space-y-1 p-3" aria-label="Điều hướng chính">
-      {NAV.map(({ to, label, icon: Icon, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          onClick={onNavigate}
-          title={collapsed ? label : undefined}
-          className={({ isActive }) =>
-            cn(
-              'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
-              collapsed && 'justify-center px-2',
-              isActive
-                ? 'bg-primary-soft font-semibold text-primary'
-                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-            )
-          }
-        >
-          <Icon className="size-[18px] shrink-0" />
-          {!collapsed && <span className="truncate">{label}</span>}
-        </NavLink>
-      ))}
-    </nav>
+    <div className="flex h-full flex-col justify-between">
+      <nav className="space-y-5 p-3" aria-label="Điều hướng chính">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title} className="space-y-1">
+            {!collapsed && (
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/75">
+                {group.title}
+              </p>
+            )}
+            {group.items.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                onClick={onNavigate}
+                title={collapsed ? label : undefined}
+                className={({ isActive }) =>
+                  cn(
+                    'group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150',
+                    collapsed && 'justify-center px-2',
+                    isActive
+                      ? 'bg-primary-soft font-semibold text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.14)]'
+                      : 'text-muted-foreground hover:bg-muted/75 hover:text-foreground',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && !collapsed && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" />
+                    )}
+                    <Icon
+                      className={cn(
+                        'size-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105',
+                        isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground',
+                      )}
+                    />
+                    {!collapsed && <span className="truncate">{label}</span>}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      {!collapsed && (
+        <div className="m-3 rounded-2xl border border-border/70 bg-muted/45 p-3.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
+              <span className="relative inline-flex size-2 rounded-full bg-success" />
+            </span>
+            IELTS HUST AI Engine
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            Camera Focus Offline · Chấm AI 5 Tab · Whisper ASR
+          </p>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -99,7 +152,7 @@ export function AppLayout() {
   return (
     <div className="min-h-full overflow-x-hidden bg-transparent">
       {/* Frosted glass topbar */}
-      <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between px-4 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.12)] lg:px-6">
+      <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -213,9 +266,7 @@ export function AppLayout() {
           </Popover>
 
           <ThemeToggle />
-          <div className="ml-1 border-l pl-2">
-            <UserMenu />
-          </div>
+          <UserMenu />
         </div>
       </header>
 

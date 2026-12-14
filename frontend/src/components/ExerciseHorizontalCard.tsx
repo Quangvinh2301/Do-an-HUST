@@ -24,24 +24,34 @@ export function ExerciseHorizontalCard({
         className,
       )}
     >
-      <SkillArtwork skill={exercise.skillType} />
+      <div className="transition-transform duration-200 group-hover:scale-105">
+        <SkillArtwork skill={exercise.skillType} />
+      </div>
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
           {exercise.title}
         </p>
-        <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-          <span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="rounded-md bg-muted/80 px-1.5 py-0.5 font-medium text-muted-foreground">
             {SKILL_LABEL[exercise.skillType]} · {EXERCISE_TYPE_LABEL[exercise.exerciseType]}
           </span>
-          <span className="text-border">•</span>
-          <span className={attempted ? 'font-medium text-success' : 'text-muted-foreground'}>
+          <span
+            className={cn(
+              'rounded-md px-1.5 py-0.5 font-semibold',
+              attempted
+                ? 'bg-success-soft text-success'
+                : 'text-muted-foreground',
+            )}
+          >
             {attempted ? `Đã làm ${exercise.attemptsUsed} lần` : 'Chưa làm'}
           </span>
-        </p>
+        </div>
       </div>
 
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted/50 text-muted-foreground transition-all duration-200 group-hover:bg-primary-soft group-hover:text-primary">
+        <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+      </div>
     </Link>
   )
 }
