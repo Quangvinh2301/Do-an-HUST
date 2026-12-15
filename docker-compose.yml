@@ -40,7 +40,7 @@ services:
   #   build: ./frontend
   #   container_name: ielts-frontend
   #   ports:
-  #     - "5173:5173"
+  #     - "5174:5174"
   #   depends_on:
   #     - backend
 
