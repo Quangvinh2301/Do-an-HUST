@@ -126,7 +126,10 @@ export function AdminCoursesPage() {
                       <Badge tone="lavender">{DIFFICULTY_SHORT[c.difficultyLevel]}</Badge>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-muted-foreground">
-                      {c.estimatedDuration} giờ · Đạt {c.passThreshold}
+                      {c.estimatedDuration} giờ ·{' '}
+                      {c.passThreshold <= 9
+                        ? `Band ${c.passThreshold.toFixed(1)}`
+                        : `Đạt ${Math.round(c.passThreshold)}%`}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-muted-foreground">
                       {formatDateSlash(c.createdAt)}

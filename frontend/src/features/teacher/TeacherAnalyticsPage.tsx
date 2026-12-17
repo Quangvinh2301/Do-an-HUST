@@ -856,7 +856,7 @@ export function TeacherAnalyticsPage() {
                           <td className="px-4 py-3 text-right">
                             <Button
                               size="sm"
-                              variant={sub.appealStatus === 'PENDING' ? 'default' : 'outline'}
+                              variant={sub.appealStatus === 'PENDING' ? 'primary' : 'outline'}
                               onClick={() => setPreviewSubId(sub.submissionId)}
                             >
                               <Eye className="size-3.5" />{' '}

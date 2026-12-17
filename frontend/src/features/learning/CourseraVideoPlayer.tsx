@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   Headphones,
   Maximize,
@@ -9,16 +12,20 @@ import {
   RotateCcw,
   RotateCw,
   Settings,
+  Sparkles,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react'
 import { formatClock } from '@/lib/utils'
 import { toast } from '@/stores/toast'
+import type { LectureSlide } from './lessonCurriculum'
 
 interface CourseraVideoPlayerProps {
   videoUrl: string
   lessonTitle: string
+  bandTarget?: string
+  slides?: LectureSlide[]
   durationHint?: number | null
   seekRequest?: { time: number; seq: number } | null
   wideMode?: boolean
@@ -41,6 +48,8 @@ function extractYoutubeId(url: string): string | null {
 export function CourseraVideoPlayer({
   videoUrl,
   lessonTitle,
+  bandTarget,
+  slides = [],
   durationHint,
   seekRequest,
   wideMode = false,
@@ -59,7 +68,8 @@ export function CourseraVideoPlayer({
   const [simulatedMode, setSimulatedMode] = useState(isLocalPlaceholder)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
-  const [boostOpen, setBoostOpen] = useState(true)
+  const [voiceEnabled, setVoiceEnabled] = useState(true)
+  const [boostOpen, setBoostOpen] = useState(false)
   const [boostEnabled, setBoostEnabled] = useState(false)
   const [speedIndex, setSpeedIndex] = useState(1)
   const [currentTime, setCurrentTime] = useState(0)
@@ -67,11 +77,23 @@ export function CourseraVideoPlayer({
 
   const speed = SPEEDS[speedIndex]
 
+  const activeSlideIndex = useMemo(() => {
+    if (!slides.length) return -1
+    let idx = 0
+    for (let i = 0; i < slides.length; i++) {
+      if (currentTime >= slides[i].startSec) idx = i
+    }
+    return idx
+  }, [slides, currentTime])
+
+  const activeSlide = activeSlideIndex >= 0 ? slides[activeSlideIndex] : null
+
   useEffect(() => {
     setSimulatedMode(videoUrl.includes('.local'))
     setPlaying(false)
     setCurrentTime(0)
     setDuration(durationHint && durationHint > 0 ? durationHint : 806)
+    window.speechSynthesis?.cancel()
   }, [videoUrl, durationHint])
 
   useEffect(() => {
@@ -105,6 +127,30 @@ export function CourseraVideoPlayer({
     }
   }, [simulatedMode, playing, currentTime, duration])
 
+  // Optional Web Speech lecture narration synced to slide transitions in simulated interactive mode
+  useEffect(() => {
+    if (!simulatedMode || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    if (!playing || muted || !voiceEnabled || !activeSlide) return
+
+    const script = activeSlide.narration
+    if (!script) return
+    const utt = new SpeechSynthesisUtterance(script)
+    utt.lang = 'en-GB'
+    utt.rate = Math.min(1.5, Math.max(0.8, speed))
+    window.speechSynthesis.speak(utt)
+
+    return () => {
+      window.speechSynthesis.cancel()
+    }
+  }, [simulatedMode, playing, muted, voiceEnabled, activeSlideIndex, activeSlide, speed])
+
+  useEffect(() => {
+    return () => {
+      window.speechSynthesis?.cancel()
+    }
+  }, [])
+
   if (youtubeId) {
     return (
       <div className="overflow-hidden rounded-xl bg-slate-950">
@@ -130,6 +176,15 @@ export function CourseraVideoPlayer({
       void el.play()
     } else {
       el.pause()
+    }
+  }
+
+  const jumpToSlide = (index: number) => {
+    if (!slides[index]) return
+    const target = Math.max(0, Math.min(duration, slides[index].startSec))
+    setCurrentTime(target)
+    if (!simulatedMode && videoElRef.current) {
+      videoElRef.current.currentTime = target
     }
   }
 
@@ -162,6 +217,7 @@ export function CourseraVideoPlayer({
   const toggleMute = () => {
     const next = !muted
     setMuted(next)
+    if (next) window.speechSynthesis?.cancel()
     if (!simulatedMode && videoElRef.current) {
       videoElRef.current.muted = next
     }
@@ -224,29 +280,130 @@ export function CourseraVideoPlayer({
       ) : (
         <div
           onClick={togglePlay}
-          className="relative flex h-full w-full cursor-pointer flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_#1e3a8a_0%,_#090d1f_55%,_#020617_100%)] p-6 text-center"
+          className="relative flex h-full w-full cursor-pointer flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_#1d4ed8_0%,_#0f172a_55%,_#020617_100%)] px-4 pb-16 pt-3.5 sm:px-6 sm:pt-4"
         >
           <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(#60a5fa_1px,transparent_1px)] [background-size:22px_22px]" />
-          <div className="relative z-10 max-w-lg space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-sky-300">
-              IELTS Lecture Video {boostEnabled ? '· Audio Boost On' : ''}
-            </span>
-            <h3 className="text-lg font-bold text-white sm:text-2xl">{lessonTitle}</h3>
-            <p className="text-xs text-slate-300 sm:text-sm">
-              {playing
-                ? 'Đang phát bài giảng — bạn có thể ghi chú theo mốc thời gian ở thanh bên phải.'
-                : 'Nhấn Play để bắt đầu xem bài giảng.'}
-            </p>
-            <div className="pt-2">
-              <span className="inline-flex size-14 items-center justify-center rounded-full bg-white/15 backdrop-blur transition-transform hover:scale-105">
-                {playing ? (
-                  <Pause className="size-6 fill-current" />
-                ) : (
-                  <Play className="size-6 translate-x-0.5 fill-current" />
-                )}
+
+          {/* Top Slide Navigation Bar */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative z-10 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-200">
+                <Sparkles className="size-3 text-amber-300" />
+                Bài giảng tương tác {bandTarget ? `· ${bandTarget}` : ''}
               </span>
+              {slides.length > 0 && (
+                <div className="hidden items-center gap-1 sm:flex">
+                  {slides.map((s, idx) => (
+                    <button
+                      key={s.startSec}
+                      type="button"
+                      onClick={() => jumpToSlide(idx)}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                        idx === activeSlideIndex
+                          ? 'bg-white text-slate-950'
+                          : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                      }`}
+                    >
+                      Slide {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !voiceEnabled
+                  setVoiceEnabled(next)
+                  if (!next) window.speechSynthesis?.cancel()
+                }}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                  voiceEnabled && !muted
+                    ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
+                    : 'border-white/15 bg-white/5 text-slate-300'
+                }`}
+                title="Bật/tắt giọng đọc thuyết minh bài giảng"
+              >
+                <Headphones className="size-3" />
+                {voiceEnabled && !muted ? 'Thuyết minh: Bật' : 'Thuyết minh: Tắt'}
+              </button>
+              {slides.length > 1 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Slide trước"
+                    disabled={activeSlideIndex <= 0}
+                    onClick={() => jumpToSlide(activeSlideIndex - 1)}
+                    className="rounded-lg bg-white/10 p-1 text-white hover:bg-white/20 disabled:opacity-35"
+                  >
+                    <ChevronLeft className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Slide tiếp theo"
+                    disabled={activeSlideIndex >= slides.length - 1}
+                    onClick={() => jumpToSlide(activeSlideIndex + 1)}
+                    className="rounded-lg bg-white/10 p-1 text-white hover:bg-white/20 disabled:opacity-35"
+                  >
+                    <ChevronRight className="size-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* Center Interactive Slide Content */}
+          {activeSlide ? (
+            <div className="relative z-10 my-auto flex min-h-0 flex-1 flex-col justify-center overflow-y-auto py-1.5">
+              <div className="mx-auto w-full max-w-3xl rounded-2xl border border-white/15 bg-slate-900/70 p-3.5 shadow-2xl backdrop-blur-md sm:px-5 sm:py-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-md bg-blue-500/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                    {activeSlide.tag}
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-300">
+                    {activeSlideIndex + 1} / {slides.length}
+                  </span>
+                </div>
+
+                <h3 className="mt-1.5 text-sm font-extrabold leading-snug text-white sm:text-lg">
+                  {activeSlide.heading}
+                </h3>
+
+                <ul className="mt-2 space-y-1 text-[11px] leading-snug text-slate-100 sm:text-[13px]">
+                  {activeSlide.bullets.map((b, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-teal-400" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {activeSlide.example && (
+                  <div className="mt-2.5 rounded-xl border border-sky-400/30 bg-sky-950/60 px-3 py-2 text-[11px] leading-snug sm:text-xs">
+                    <p className="font-bold text-sky-300">{activeSlide.example.label}</p>
+                    <p className="mt-0.5 font-medium text-white/95">{activeSlide.example.text}</p>
+                    {activeSlide.example.highlight && (
+                      <p className="mt-0.5 text-[11px] text-amber-300">
+                        → {activeSlide.example.highlight}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="relative z-10 my-auto text-center">
+              <h3 className="text-lg font-bold text-white sm:text-2xl">{lessonTitle}</h3>
+              <p className="mt-2 text-xs text-slate-300 sm:text-sm">
+                {playing ? 'Đang phát bài giảng...' : 'Nhấn Play để bắt đầu xem bài giảng.'}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -254,17 +411,19 @@ export function CourseraVideoPlayer({
       {boostOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-4 top-4 z-20 flex max-w-sm items-start gap-3 rounded-xl bg-white p-3.5 text-slate-900 shadow-2xl"
+          className="absolute right-4 top-14 z-20 flex max-w-sm items-start gap-3 rounded-xl bg-white p-3.5 text-slate-900 shadow-2xl"
         >
           <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
             <Headphones className="size-4" />
           </div>
           <div className="min-w-0 flex-1 pr-2">
             <p className="text-xs font-bold leading-snug text-slate-900 sm:text-sm">
-              Âm lượng video hơi nhỏ?
+              Cài đặt âm thanh bài giảng
             </p>
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
-              Tự động tăng cường âm lượng cho video thu âm nhỏ.
+              {boostEnabled
+                ? 'Đã bật chế độ tăng cường âm lượng.'
+                : 'Tự động tăng cường âm lượng cho bài giảng thu âm nhỏ.'}
             </p>
           </div>
           <button
@@ -288,7 +447,7 @@ export function CourseraVideoPlayer({
       {/* Bottom Coursera Control Bar */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/75 to-transparent px-4 pb-3 pt-6"
+        className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/80 to-transparent px-4 pb-3 pt-6"
       >
         <div
           role="slider"

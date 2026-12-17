@@ -21,7 +21,7 @@ export default defineConfig({
         target: "http://localhost:8080",
         changeOrigin: true,
       },
-      "/ai": {
+      "/ai/": {
         target: "http://localhost:8001",
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/ai/, ""),

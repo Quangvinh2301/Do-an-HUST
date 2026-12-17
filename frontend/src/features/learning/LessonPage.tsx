@@ -3,17 +3,21 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Download,
   ExternalLink,
   FileText,
   Flag,
   FolderOpen,
+  HelpCircle,
   Lightbulb,
   PanelLeft,
   Play,
   Plus,
+  Sparkles,
   SquarePen,
   ThumbsDown,
   ThumbsUp,
@@ -40,6 +44,7 @@ import {
 import { cn, formatClock, formatDuration, SKILL_LABEL } from '@/lib/utils'
 import { toast } from '@/stores/toast'
 import { CourseraVideoPlayer } from './CourseraVideoPlayer'
+import { getLessonCurriculum, openPrintableStudyGuide } from './lessonCurriculum'
 
 type RightTab = 'transcript' | 'notes' | 'files' | null
 
@@ -49,29 +54,6 @@ interface LessonNote {
   text: string
   createdAt: string
 }
-
-const TRANSCRIPT_CUES = [
-  {
-    time: 0,
-    speaker: 'Giảng viên',
-    text: 'Chào mừng bạn đến với bài học hôm nay. Chúng ta sẽ nắm bắt cấu trúc trọng tâm và tiêu chí chấm điểm IELTS liên quan.',
-  },
-  {
-    time: 120,
-    speaker: 'Chiến thuật cốt lõi',
-    text: 'Bước 1: Đọc kỹ yêu cầu đề bài và gạch chân từ khóa chính để khoanh vùng thông tin nhanh và chính xác.',
-  },
-  {
-    time: 280,
-    speaker: 'Phân tích ví dụ',
-    text: 'Quan sát các từ đồng nghĩa (paraphrasing) và bẫy gây nhiễu thường gặp trong đề thi IELTS thực tế.',
-  },
-  {
-    time: 480,
-    speaker: 'Tổng kết',
-    text: 'Ghi chú lại các cấu trúc quan trọng và chuyển sang phần luyện tập để củng cố kỹ năng vừa học.',
-  },
-]
 
 export function LessonPage() {
   const { courseId = '', sectionId = '', lessonId = '' } = useParams()
@@ -95,12 +77,14 @@ export function LessonPage() {
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null)
   const [noteInput, setNoteInput] = useState('')
   const [notes, setNotes] = useState<LessonNote[]>([])
+  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
 
   const noteStorageKey = `ielts_lesson_notes_${lessonId}`
 
   useEffect(() => {
     setFeedback(null)
     setCurrentTime(0)
+    setSelectedAnswer(null)
     try {
       const raw = localStorage.getItem(noteStorageKey)
       setNotes(raw ? (JSON.parse(raw) as LessonNote[]) : [])
@@ -159,6 +143,16 @@ export function LessonPage() {
   const activeSection =
     sortedSections.find((s) => s.id === (lesson.sectionId || sectionId)) ??
     sortedSections[0]
+
+  const curriculum = getLessonCurriculum(lesson.id, lesson.title, course.title)
+  const hasRealExternalDoc = Boolean(
+    lesson.documentUrl && !lesson.documentUrl.includes('.local'),
+  )
+  const transcriptCues = curriculum.slides.map((s) => ({
+    time: s.startSec,
+    speaker: s.tag,
+    text: `${s.heading} — ${s.bullets.join(' ')}`,
+  }))
 
   const completed = lesson.progress?.status === 'COMPLETED'
   const totalCompletedCount = flatLessons.filter(
@@ -439,7 +433,7 @@ export function LessonPage() {
         )}
 
         {/* Center Main Stage */}
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-6 lg:px-10">
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 pb-28 pt-6 lg:px-10">
           <div
             className={cn(
               'mx-auto space-y-6 transition-all',
@@ -466,6 +460,8 @@ export function LessonPage() {
                 <CourseraVideoPlayer
                   videoUrl={lesson.videoUrl}
                   lessonTitle={lesson.title}
+                  bandTarget={curriculum.bandTarget}
+                  slides={curriculum.slides}
                   durationHint={lesson.videoDuration}
                   seekRequest={seekRequest}
                   wideMode={wideMode}
@@ -478,26 +474,64 @@ export function LessonPage() {
                   }}
                 />
               ) : (
-                <div className="flex min-h-[320px] flex-col items-center justify-center rounded-xl bg-slate-950 p-8 text-center text-white">
-                  <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-sky-500/20 text-sky-300">
-                    <FileText className="size-7" />
+                <div className="bento-hero rounded-2xl p-6 sm:p-8">
+                  <div className="dot-grid pointer-events-none absolute inset-0 opacity-55" />
+                  <div className="relative space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/90 px-3 py-1 text-xs font-bold text-blue-700 dark:border-blue-500/30 dark:bg-blue-950/60 dark:text-blue-300">
+                        <BookOpen className="size-3.5" />
+                        Giáo trình đọc chuyên sâu · {curriculum.bandTarget}
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => openPrintableStudyGuide(lesson.title, course.title, curriculum)}
+                      >
+                        <Download className="size-4" /> In / Lưu tài liệu PDF
+                      </Button>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {activeSection?.title}
+                      </p>
+                      <h2 className="mt-1 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+                        {lesson.title}
+                      </h2>
+                      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                        {curriculum.summary}
+                      </p>
+                    </div>
+
+                    {curriculum.slides.length > 0 && (
+                      <div className="grid gap-3 pt-2 sm:grid-cols-2">
+                        {curriculum.slides.map((s, idx) => (
+                          <div
+                            key={s.startSec}
+                            className="rounded-2xl border border-border/80 bg-surface/90 p-4 shadow-xs"
+                          >
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                              Phần {idx + 1} · {s.tag}
+                            </p>
+                            <p className="mt-1 text-sm font-bold text-foreground">{s.heading}</p>
+                            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+                              {s.bullets.map((b, i) => (
+                                <li key={i} className="flex items-start gap-1.5">
+                                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" />
+                                  <span>{b}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            {s.example && (
+                              <div className="mt-2.5 rounded-xl bg-primary-soft/60 p-2.5 text-xs">
+                                <p className="font-bold text-primary">{s.example.label}</p>
+                                <p className="mt-0.5 text-foreground">{s.example.text}</p>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-sky-300">
-                    Tài liệu đọc · {activeSection?.title}
-                  </span>
-                  <h2 className="mt-2 max-w-xl text-xl font-bold sm:text-2xl">
-                    {lesson.title}
-                  </h2>
-                  <p className="mt-2 max-w-lg text-sm text-slate-300">
-                    Đọc kỹ tài liệu hướng dẫn và ghi chú các điểm ngữ pháp/từ vựng trọng tâm trước khi làm bài luyện tập bên dưới.
-                  </p>
-                  {lesson.documentUrl && (
-                    <Button asChild className="mt-6">
-                      <a href={lesson.documentUrl} target="_blank" rel="noreferrer">
-                        <ExternalLink /> Mở tài liệu bài học
-                      </a>
-                    </Button>
-                  )}
                 </div>
               )}
             </div>
@@ -589,6 +623,164 @@ export function LessonPage() {
               </Button>
             </div>
 
+            {/* Built-in Study Guide, Key Vocabulary & Quick Check (All 22 lessons) */}
+            <section className="card space-y-5 p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex size-9 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                    <BookOpen className="size-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-foreground">
+                      Tài liệu học tập & Tóm tắt trọng tâm
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {curriculum.skill} · {curriculum.bandTarget}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openPrintableStudyGuide(lesson.title, course.title, curriculum)}
+                  >
+                    <Download className="size-3.5" /> Tải / In giáo trình PDF
+                  </Button>
+                  {hasRealExternalDoc && lesson.documentUrl && (
+                    <Button variant="ghost" size="sm" asChild>
+                      <a href={lesson.documentUrl} target="_blank" rel="noreferrer">
+                        <ExternalLink className="size-3.5" /> Tài liệu ngoài
+                      </a>
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Objectives */}
+              <div className="rounded-2xl bg-primary-soft/45 p-4">
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+                  <Sparkles className="size-3.5" /> Mục tiêu cần đạt sau bài học
+                </p>
+                <ul className="mt-2.5 space-y-1.5 text-sm text-foreground">
+                  {curriculum.objectives.map((obj, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
+                      <span>{obj}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Study Sections */}
+              <div className="space-y-4">
+                {curriculum.studySections.map((sec, idx) => (
+                  <div key={idx} className="rounded-2xl border border-border/75 bg-background/50 p-4">
+                    <h3 className="text-sm font-bold text-foreground">{sec.heading}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{sec.body}</p>
+                    <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-foreground">
+                      {sec.tips.map((tip, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
+                          <span>{tip}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              {/* Vocabulary & Collocations Table */}
+              {curriculum.vocab.length > 0 && (
+                <div>
+                  <h3 className="mb-2.5 text-sm font-bold text-foreground">
+                    Từ vựng & Collocations IELTS cốt lõi
+                  </h3>
+                  <div className="overflow-x-auto rounded-2xl border">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        <tr>
+                          <th className="px-3.5 py-2.5 font-bold">Từ / Cụm từ</th>
+                          <th className="px-3.5 py-2.5 font-bold">Phiên âm</th>
+                          <th className="px-3.5 py-2.5 font-bold">Nghĩa</th>
+                          <th className="px-3.5 py-2.5 font-bold">Ví dụ thực tế</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {curriculum.vocab.map((v) => (
+                          <tr key={v.term} className="hover:bg-muted/25">
+                            <td className="px-3.5 py-2.5 font-bold text-primary">{v.term}</td>
+                            <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-muted-foreground">
+                              {v.phonetic}
+                            </td>
+                            <td className="px-3.5 py-2.5 font-medium text-foreground">{v.meaning}</td>
+                            <td className="px-3.5 py-2.5 italic text-muted-foreground">{v.example}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Interactive Quick Check */}
+              <div className="rounded-2xl border border-blue-200/70 bg-blue-50/40 p-4 dark:border-blue-500/20 dark:bg-blue-950/25">
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+                  <HelpCircle className="size-3.5" /> Tự kiểm tra nhanh kiến thức bài học
+                </p>
+                <p className="mt-2 text-sm font-semibold text-foreground">
+                  {curriculum.quickCheck.question}
+                </p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {curriculum.quickCheck.options.map((opt, idx) => {
+                    const picked = selectedAnswer === idx
+                    const isRight = idx === curriculum.quickCheck.answerIndex
+                    const revealed = selectedAnswer !== null
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setSelectedAnswer(idx)}
+                        className={cn(
+                          'rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition-all',
+                          !revealed &&
+                            'border-border bg-surface hover:border-primary/45 hover:bg-primary-soft/30',
+                          revealed &&
+                            isRight &&
+                            'border-success bg-success-soft font-semibold text-success',
+                          revealed &&
+                            picked &&
+                            !isRight &&
+                            'border-danger bg-danger-soft text-danger',
+                          revealed && !picked && !isRight && 'border-border/60 bg-surface/60 opacity-65',
+                        )}
+                      >
+                        <span className="mr-1.5 font-bold">{String.fromCharCode(65 + idx)}.</span>
+                        {opt}
+                      </button>
+                    )
+                  })}
+                </div>
+                {selectedAnswer !== null && (
+                  <p className="mt-3 rounded-xl bg-surface/90 p-3 text-xs leading-relaxed text-foreground">
+                    <b
+                      className={
+                        selectedAnswer === curriculum.quickCheck.answerIndex
+                          ? 'text-success'
+                          : 'text-danger'
+                      }
+                    >
+                      {selectedAnswer === curriculum.quickCheck.answerIndex
+                        ? 'Chính xác! '
+                        : 'Chưa đúng — '}
+                    </b>
+                    {curriculum.quickCheck.explanation}
+                  </p>
+                )}
+              </div>
+            </section>
+
             {/* Exercises attached to this lesson */}
             {lesson.exercises.length > 0 && (
               <section className="space-y-3 pt-1">
@@ -629,7 +821,7 @@ export function LessonPage() {
                 <p className="text-xs text-muted-foreground">
                   Nhấn vào mốc thời gian để tua nhanh video đến đoạn tương ứng.
                 </p>
-                {TRANSCRIPT_CUES.map((cue) => (
+                {transcriptCues.map((cue) => (
                   <button
                     key={cue.time}
                     type="button"
@@ -708,7 +900,22 @@ export function LessonPage() {
 
             {rightTab === 'files' && (
               <div className="flex-1 space-y-3 overflow-y-auto">
-                {lesson.documentUrl ? (
+                <button
+                  type="button"
+                  onClick={() => openPrintableStudyGuide(lesson.title, course.title, curriculum)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-primary/25 bg-primary-soft/35 p-3 text-left text-xs transition-colors hover:bg-primary-soft/60"
+                >
+                  <FileText className="size-5 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-foreground">Giáo trình & Tóm tắt bài học</p>
+                    <p className="truncate text-muted-foreground">
+                      Mở bản đẹp để đọc hoặc Lưu PDF
+                    </p>
+                  </div>
+                  <Download className="size-4 shrink-0 text-primary" />
+                </button>
+
+                {hasRealExternalDoc && lesson.documentUrl && (
                   <a
                     href={lesson.documentUrl}
                     target="_blank"
@@ -717,17 +924,11 @@ export function LessonPage() {
                   >
                     <FileText className="size-5 shrink-0 text-primary" />
                     <div className="min-w-0 flex-1">
-                      <p className="font-bold">Tài liệu đính kèm</p>
-                      <p className="truncate text-muted-foreground">
-                        Bấm để mở tài liệu
-                      </p>
+                      <p className="font-bold">Tài liệu đính kèm bổ sung</p>
+                      <p className="truncate text-muted-foreground">Mở liên kết ngoài</p>
                     </div>
                     <ExternalLink className="size-4 text-primary" />
                   </a>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Không có tệp PDF đính kèm riêng cho video này.
-                  </p>
                 )}
 
                 {lesson.exercises.length > 0 && (

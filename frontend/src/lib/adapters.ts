@@ -51,6 +51,12 @@ function optNum(v: unknown): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+function toTimeLimitSeconds(v: unknown): number | null {
+  const n = optNum(v)
+  if (n === null || n <= 0) return null
+  // Backend & PostgreSQL l?u time_limit theo PH?T (<= 180), Frontend d?ng GI?Y
+  return n <= 180 ? n * 60 : n
+}
 export function adaptUserProfile(raw: RawRecord): User {
   const email = String(raw.email ?? '')
   return {
@@ -166,7 +172,7 @@ export function adaptExerciseSummary(raw: RawRecord): ExerciseSummary {
     title: String(raw.title ?? ''),
     exerciseType: raw.exerciseType ?? 'PRACTICE',
     skillType: (raw.skillType as SkillType) ?? 'READING',
-    timeLimit: optNum(raw.timeLimit),
+    timeLimit: toTimeLimitSeconds(raw.timeLimit),
     maxAttempts: optNum(raw.maxAttempts),
     passingScore: optNum(raw.passingScore),
     mandatory: Boolean(raw.mandatory),
@@ -329,7 +335,7 @@ export function adaptExercisePractice(raw: RawRecord): ExercisePractice {
     exerciseType: raw.exerciseType ?? 'PRACTICE',
     skillType: skill,
     audioUrl: raw.audioUrl ?? null,
-    timeLimit: optNum(raw.timeLimit),
+    timeLimit: toTimeLimitSeconds(raw.timeLimit),
     maxAttempts: optNum(raw.maxAttempts),
     passingScore: optNum(raw.passingScore),
     content,

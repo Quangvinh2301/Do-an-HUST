@@ -147,7 +147,11 @@ export function ProfilePage() {
             <Input id="pf-phone" placeholder="0912 345 678" {...register('phone')} />
           </Field>
           <Field label="Mục tiêu Band IELTS" htmlFor="pf-band">
-            <Select id="pf-band" {...register('targetBand', { valueAsNumber: true })}>
+            <Select
+              id="pf-band"
+              className="w-full"
+              {...register('targetBand', { valueAsNumber: true })}
+            >
               {[5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5].map((b) => (
                 <option key={b} value={b}>
                   Band {b.toFixed(1)}
@@ -156,7 +160,7 @@ export function ProfilePage() {
             </Select>
           </Field>
           <Field label="Trình độ hiện tại" htmlFor="pf-level">
-            <Select id="pf-level" {...register('currentLevel')}>
+            <Select id="pf-level" className="w-full" {...register('currentLevel')}>
               {(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as DifficultyLevel[]).map((lvl) => (
                 <option key={lvl} value={lvl}>
                   {DIFFICULTY_LABEL[lvl]}

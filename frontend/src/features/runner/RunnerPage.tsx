@@ -237,6 +237,7 @@ export function RunnerPage() {
   if (error || !exercise) {
     const errText = errorMessage(error)
     const needsEnrollment = errText.toLowerCase().includes('enrollment')
+    const needsFinalExamSession = errText.toLowerCase().includes('final exam session')
     const matchedSummary = (allExercises.data ?? []).find((e) => e.id === exerciseId)
 
     if (needsEnrollment) {
@@ -284,6 +285,65 @@ export function RunnerPage() {
       )
     }
 
+    if (needsFinalExamSession) {
+      return (
+        <div className="mx-auto flex min-h-[60vh] max-w-lg items-center justify-center p-6">
+          <div className="card w-full space-y-4 p-6 text-center">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <GraduationCap className="size-6" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-foreground">
+                Cần bắt đầu phiên thi Final Exam
+              </h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                {matchedSummary
+                  ? `Bài thi "${matchedSummary.title}" yêu cầu khởi tạo phiên thi chính thức trước khi tải đề.`
+                  : 'Bài thi cuối khóa yêu cầu khởi tạo phiên thi chính thức trước khi tải câu hỏi.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
+              <Button variant="outline" onClick={() => navigate(-1)}>
+                <ArrowLeft className="size-4" /> Quay lại
+              </Button>
+              {allExercises.isLoading ? (
+                <Button loading>Đang kiểm tra khóa học...</Button>
+              ) : matchedSummary?.courseId ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate(`/learn/${matchedSummary.courseId}/final-test`)}
+                  >
+                    Trang Final Test
+                  </Button>
+                  <Button
+                    loading={startFinalExam.isPending}
+                    onClick={async () => {
+                      try {
+                        await startFinalExam.mutateAsync(matchedSummary.courseId)
+                        toast.success('Đã bắt đầu phiên thi Final Exam!')
+                        setGateOpen(true)
+                        navigate(location.pathname, {
+                          replace: true,
+                          state: { finalExamSessionReady: true },
+                        })
+                        await refetch()
+                      } catch (e) {
+                        toast.error('Không thể bắt đầu bài thi', errorMessage(e))
+                      }
+                    }}
+                  >
+                    <GraduationCap className="size-4" /> Bắt đầu làm bài thi
+                  </Button>
+                </>
+              ) : (
+                <Button onClick={() => navigate('/courses')}>Xem danh sách khóa học</Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )
+    }
     return (
       <div className="p-6">
         <ErrorState message={errText} onRetry={() => refetch()} />

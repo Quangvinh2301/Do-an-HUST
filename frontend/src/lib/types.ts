@@ -279,6 +279,7 @@ export interface SubmissionSummary {
   status: SubmissionStatus
   submittedAt: string
   gradedAt: string | null
+  timeSpentSeconds?: number
 }
 
 export interface AnswerDetail {

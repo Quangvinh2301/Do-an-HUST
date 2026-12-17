@@ -113,18 +113,109 @@ declare module '@ai-sdk/browser/engine.js' {
 }
 
 declare module '@ai-sdk/core/index.js' {
-  import type { AttentionLevel, AttentionWindow } from '@ai-sdk/browser/engine.js'
+  import type {
+    AttentionLevel,
+    AttentionWindow,
+  } from '@ai-sdk/browser/engine.js'
 
   export type SatisfactionLevel = 'SATISFIED' | 'NEUTRAL' | 'UNSATISFIED'
 
+  export interface PoseAngles {
+    yaw: number
+    pitch: number
+    roll: number
+  }
+
+  export interface ExpressionScores {
+    positive: number
+    negative: number
+    confused: number
+    neutral?: number
+  }
+
+  export const LEFT_EYE_IDX: number[]
+  export const RIGHT_EYE_IDX: number[]
+  export const POSE_LANDMARKS: {
+    noseTip: number
+    chin: number
+    imageLeftEyeOuter: number
+    imageRightEyeOuter: number
+    imageLeftMouth: number
+    imageRightMouth: number
+  }
+  export const ZERO_EXPRESSION: ExpressionScores
+
   export const DEFAULT_CONFIG: {
-    behavior: { idleSeconds: Record<string, number> }
+    version: string
+    behavior: { idleSeconds: Record<string, number>; unfocusedFactor: number; idleFactor: number }
     intervention: Record<string, string>
+    eye: {
+      defaultEarThreshold: number
+      calibratedRatio: number
+      minThreshold: number
+      maxThreshold: number
+      blinkMaxMs: number
+    }
+    pose: {
+      yawOk: number
+      yawMax: number
+      pitchOk: number
+      pitchMax: number
+      rollOk: number
+      rollMax: number
+    }
+    weights: {
+      pose: number
+      eye: number
+      behavior: number
+    }
+    thresholds: { high: number; low: number }
+    expression: {
+      gain: number
+      positiveCut: number
+      negativeCut: number
+      confusedCut: number
+    }
   }
   export const LEVEL_LABEL_VI: Record<AttentionLevel, string>
   export const SATISFACTION_LABEL_VI: Record<SatisfactionLevel, string>
 
   export function mergeConfig(partial?: Record<string, unknown>): Record<string, unknown>
+  export function averageEAR(
+    landmarks: Array<{ x: number; y: number; z?: number }>,
+    width?: number,
+    height?: number,
+  ): number
+  export function personalEarThreshold(
+    baselineEar: number,
+    ratio?: number,
+    minThreshold?: number,
+    maxThreshold?: number,
+    fallback?: number,
+  ): number
+  export function headPoseFromLandmarks(
+    landmarks: Array<{ x: number; y: number; z?: number }>,
+    width?: number,
+    height?: number,
+  ): PoseAngles | null
+  export function subtractPose(pose: PoseAngles, baseline: PoseAngles): PoseAngles
+  export function poseScore(
+    pose: PoseAngles | null,
+    cfg?: Record<string, number>,
+  ): number
+  export function classifyAttention(ascore: number, cfg?: Record<string, unknown>): AttentionLevel
+  export function toBlendshapeMap(
+    categories?: Array<{ categoryName: string; score: number }>,
+  ): Record<string, number>
+  export function subtractBaseline(
+    expr: ExpressionScores,
+    baseline?: ExpressionScores | null,
+  ): ExpressionScores
+  export function expressionScores(
+    map: Record<string, number>,
+    cfg?: Record<string, unknown>,
+  ): ExpressionScores
+  export function valenceOf(expr: ExpressionScores, gain?: number): number
   export function computeEface(windows: AttentionWindow[]): number | null
   export function computeSindex(
     input: { eface?: number | null; etext?: number | null; stars?: number | null },

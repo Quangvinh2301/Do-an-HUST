@@ -533,6 +533,7 @@ export const api = {
         estimatedDuration: payload.estimatedDuration ?? 20,
         passThreshold: payload.passThreshold ?? 6.0,
         active: payload.active ?? true,
+        publishedAt: payload.active === false ? null : new Date().toISOString(),
         createdAt: new Date().toISOString(),
       }
     }
