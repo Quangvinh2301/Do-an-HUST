@@ -26,6 +26,26 @@ export type SubmissionStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'GRADING' | 'GRADED
 
 export type AppealStatus = 'NONE' | 'PENDING' | 'RESOLVED'
 
+export type PlanTier = 'FREE' | 'PRO' | 'VIP'
+
+export type OrderType = 'COURSE' | 'PRO_PLAN' | 'VIP_PLAN'
+
+export type OrderStatus = 'PENDING' | 'PAID' | 'CANCELLED' | 'REFUNDED'
+
+export type PaymentMethod = 'VIETQR' | 'VNPAY_SANDBOX' | 'ADMIN_GRANT'
+
+export type NotificationType = 'SYSTEM' | 'ORDER' | 'APPEAL' | 'CERTIFICATE' | 'DISCUSSION'
+
+export type AuthProvider = 'LOCAL' | 'GOOGLE' | 'FACEBOOK' | 'MICROSOFT_HUST'
+
+export interface OAuthProviderStatus {
+  provider: AuthProvider
+  label: string
+  configured: boolean
+  demoEnabled: boolean
+  authorizeUrl: string
+}
+
 export interface User {
   id: string
   email: string
@@ -39,6 +59,13 @@ export interface User {
   bio?: string
   qualification?: string
   coverAdded?: boolean
+  planTier?: PlanTier
+  planExpiresAt?: string | null
+  aiQuotaUsed?: number
+  aiQuotaLimit?: number
+  authProvider?: AuthProvider
+  emailVerified?: boolean
+  studentOrg?: string | null
 }
 
 export interface ApiMeta {
@@ -60,6 +87,10 @@ export interface Course {
   active: boolean
   publishedAt: string | null
   createdAt: string
+  priceVnd?: number
+  originalPriceVnd?: number
+  featured?: boolean
+  thumbnailUrl?: string | null
 }
 
 export interface MyCourse {
@@ -119,6 +150,10 @@ export interface CourseDetail {
   completedFlashcardDecks?: number
   totalFlashcardDecks?: number
   sections: SectionWithLessons[]
+  priceVnd?: number
+  originalPriceVnd?: number
+  featured?: boolean
+  thumbnailUrl?: string | null
 }
 
 export interface ExerciseSummary {
@@ -393,6 +428,9 @@ export interface AdminUserItem {
   username: string
   role: Role
   active: boolean
+  planTier?: PlanTier
+  aiQuotaUsed?: number
+  aiQuotaLimit?: number
   createdAt: string
   courseCount?: number
   submissionCount?: number
@@ -405,6 +443,9 @@ export interface CreateCoursePayload {
   difficultyLevel: DifficultyLevel
   estimatedDuration: number
   passThreshold: number
+  priceVnd?: number
+  originalPriceVnd?: number
+  featured?: boolean
 }
 
 export interface CreateSectionPayload {
@@ -854,4 +895,221 @@ export interface SystemHealthItem {
 export interface SystemHealthStatus {
   checkedAt: string
   services: SystemHealthItem[]
+}
+
+export interface BankInfo {
+  bankId: string
+  accountNo: string
+  accountName: string
+}
+
+export interface PlanOffer {
+  id: string
+  tier: PlanTier
+  name: string
+  tagline: string
+  priceVnd: number
+  originalPriceVnd: number
+  aiQuotaMonthly: number
+  durationDays: number
+  popular: boolean
+  features: string[]
+}
+
+export interface VoucherItem {
+  id: string
+  code: string
+  description: string | null
+  discountPercent: number
+  maxDiscountVnd: number
+  minOrderVnd: number
+  maxUses: number
+  usedCount: number
+  active: boolean
+  expiresAt: string | null
+}
+
+export interface PlansOverviewResponse {
+  currentTier: PlanTier
+  planExpiresAt: string | null
+  aiQuotaUsed: number
+  aiQuotaLimit: number
+  demoWebhookEnabled: boolean
+  bankInfo: BankInfo
+  plans: PlanOffer[]
+  activeVouchers: VoucherItem[]
+}
+
+export interface VoucherValidationResult {
+  valid: boolean
+  code: string
+  message: string
+  discountPercent: number
+  discountVnd: number
+  finalAmountVnd: number
+}
+
+export interface OrderItem {
+  id: string
+  orderCode: string
+  userId: string
+  userFullName: string
+  userEmail: string
+  orderType: OrderType
+  courseId: string | null
+  courseTitle: string | null
+  amountVnd: number
+  discountVnd: number
+  finalAmountVnd: number
+  voucherCode: string | null
+  paymentMethod: PaymentMethod
+  status: OrderStatus
+  qrUrl: string | null
+  transferContent: string | null
+  bankInfo: BankInfo
+  paidAt: string | null
+  createdAt: string
+}
+
+export interface AdminRevenueResponse {
+  totalRevenueVnd: number
+  paidOrdersCount: number
+  pendingOrdersCount: number
+  proUsersCount: number
+  vipUsersCount: number
+  totalUsersCount: number
+  revenueTrend: { label: string; revenueVnd: number; orderCount: number }[]
+  orders: OrderItem[]
+  vouchers: VoucherItem[]
+}
+
+export interface PublicCourseCard {
+  id: string
+  title: string
+  description: string
+  difficultyLevel: DifficultyLevel
+  estimatedDuration: number
+  passThreshold: number
+  teacherName: string
+  priceVnd: number
+  originalPriceVnd: number
+  featured: boolean
+  lessonCount: number
+  enrollmentCount: number
+  averageRating: number
+  reviewCount: number
+  sectionTitles: string[]
+}
+
+export interface PublicCatalogResponse {
+  stats: {
+    totalCourses: number
+    totalLessons: number
+    totalExercises: number
+    totalLearners: number
+  }
+  courses: PublicCourseCard[]
+  plans: PlanOffer[]
+  featuredReviews: {
+    id: string
+    courseTitle: string
+    studentName: string
+    rating: number
+    comment: string
+    createdAt: string
+  }[]
+}
+
+export interface NotificationItem {
+  id: string
+  title: string
+  message: string
+  type: NotificationType
+  linkUrl: string | null
+  read: boolean
+  createdAt: string
+}
+
+export interface NotificationListResponse {
+  unreadCount: number
+  items: NotificationItem[]
+}
+
+export interface ReviewItem {
+  id: string
+  userId: string
+  userFullName: string
+  userAvatarUrl: string | null
+  rating: number
+  comment: string | null
+  createdAt: string
+}
+
+export interface CourseReviewsResponse {
+  averageRating: number
+  totalReviews: number
+  myReview: ReviewItem | null
+  reviews: ReviewItem[]
+}
+
+export interface DiscussionItem {
+  id: string
+  lessonId: string
+  parentId: string | null
+  userId: string
+  userFullName: string
+  userAvatarUrl: string | null
+  userRole: Role
+  content: string
+  createdAt: string
+}
+
+export interface CertificateItem {
+  id: string
+  certificateCode: string
+  courseId: string
+  courseTitle: string
+  studentName: string
+  teacherName: string
+  overallBand: number | null
+  cefrLevel: string | null
+  issuedAt: string
+}
+
+export interface CertificateVerifyResponse {
+  verified: boolean
+  certificateCode: string
+  studentName: string
+  courseTitle: string
+  teacherName: string
+  overallBand: number | null
+  cefrLevel: string | null
+  issuedAt: string
+}
+
+export interface PlacementAttemptItem {
+  id: string
+  grammarScore: number
+  vocabScore: number
+  readingScore: number
+  listeningScore: number
+  totalCorrect: number
+  totalQuestions: number
+  estimatedBand: number
+  recommendedLevel: DifficultyLevel
+  createdAt: string
+}
+
+export interface MediaUploadResponse {
+  url: string
+  category: string
+  filename: string
+  contentType: string
+  sizeBytes: number
+}
+
+export interface ForgotPasswordResponse {
+  message: string
+  expiresInMinutes: number
+  demoOtp: string | null
 }

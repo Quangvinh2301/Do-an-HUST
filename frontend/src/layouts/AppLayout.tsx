@@ -1,27 +1,28 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
+  Award,
   BarChart3,
-  Bell,
   BookOpen,
   ClipboardList,
   Compass,
+  Crown,
   Headphones,
   Layers,
   Menu,
+  Receipt,
   Search,
   UserRound,
   X,
 } from 'lucide-react'
 import { Logo } from '@/components/Logo'
+import { NotificationBell } from '@/components/NotificationBell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu'
 import { USE_MOCK } from '@/lib/api'
-import { formatBand } from '@/lib/band'
-import { useMyCourses, useMySubmissions } from '@/lib/queries'
-import { cn, SKILL_LABEL } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { ThemeToggle, UserMenu } from './UserMenu'
 
@@ -29,7 +30,7 @@ const NAV_GROUPS = [
   {
     title: 'Học tập',
     items: [
-      { to: '/', label: 'Bảng điều khiển', icon: ClipboardList, end: true },
+      { to: '/dashboard', label: 'Bảng điều khiển', icon: ClipboardList, end: true },
       { to: '/placement-test', label: 'Test đầu vào 12p', icon: Compass },
       { to: '/courses', label: 'Khóa học IELTS', icon: BookOpen },
       { to: '/flashcards', label: 'Flashcards', icon: Layers },
@@ -43,8 +44,11 @@ const NAV_GROUPS = [
     ],
   },
   {
-    title: 'Cá nhân',
+    title: 'Gói & Cá nhân',
     items: [
+      { to: '/pricing', label: 'Gói Pro & Quota AI', icon: Crown },
+      { to: '/certificates', label: 'Chứng chỉ của tôi', icon: Award },
+      { to: '/orders', label: 'Đơn hàng & Thanh toán', icon: Receipt },
       { to: '/history', label: 'Tiến độ & Lịch sử', icon: BarChart3 },
       { to: '/profile', label: 'Hồ sơ cá nhân', icon: UserRound },
     ],
@@ -58,6 +62,11 @@ function SideNav({
   collapsed?: boolean
   onNavigate?: () => void
 }) {
+  const user = useAuthStore((s) => s.user)
+  const tier = user?.planTier ?? 'FREE'
+  const used = user?.aiQuotaUsed ?? 0
+  const limit = user?.aiQuotaLimit ?? 10
+
   return (
     <div className="flex h-full flex-col justify-between">
       <nav className="space-y-5 p-3" aria-label="Điều hướng chính">
@@ -80,15 +89,15 @@ function SideNav({
                     'group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150',
                     collapsed && 'justify-center px-2',
                     isActive
-                      ? 'bg-primary-soft font-semibold text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.14)]'
-                      : 'text-muted-foreground hover:bg-muted/75 hover:text-foreground',
+                      ? 'bg-gradient-to-r from-primary-soft via-primary-soft/80 to-transparent font-semibold text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.18)]'
+                      : 'text-muted-foreground hover:translate-x-0.5 hover:bg-muted/70 hover:text-foreground',
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
                     {isActive && !collapsed && (
-                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" />
+                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-gradient-to-b from-blue-600 to-teal-500 shadow-[0_0_10px_rgba(37,99,235,0.65)]" />
                     )}
                     <Icon
                       className={cn(
@@ -106,18 +115,33 @@ function SideNav({
       </nav>
 
       {!collapsed && (
-        <div className="m-3 rounded-2xl border border-border/70 bg-muted/45 p-3.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-success" />
+        <Link
+          to="/pricing"
+          onClick={onNavigate}
+          className="bento-hero-blue btn-shimmer m-3 block p-4 transition-transform duration-200 hover:-translate-y-0.5"
+        >
+          <div className="flex items-center justify-between text-xs font-extrabold text-white">
+            <span className="inline-flex items-center gap-1.5">
+              <Crown className="size-3.5 text-amber-300" /> Gói {tier}
             </span>
-            IELTS HUST AI Engine
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold backdrop-blur-sm">
+              {limit < 0 ? 'AI ∞' : `${used}/${limit} AI`}
+            </span>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            Camera Focus Offline · Chấm AI 5 Tab · Whisper ASR
+          {limit > 0 && (
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/20">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-300 to-emerald-300 transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.round((used / Math.max(1, limit)) * 100))}%` }}
+              />
+            </div>
+          )}
+          <p className="mt-2 text-[11px] leading-snug text-blue-100/90">
+            {tier === 'FREE'
+              ? 'Nâng cấp Pro/VIP mở 8 khóa & 50+ lượt chấm AI.'
+              : 'Đã mở khóa toàn bộ khóa học & chấm AI ưu tiên.'}
           </p>
-        </div>
+        </Link>
       )}
     </div>
   )
@@ -130,12 +154,6 @@ export function AppLayout() {
   const { sidebarCollapsed, toggleSidebar } = useSettingsStore()
   const location = useLocation()
   const navigate = useNavigate()
-  const mySubmissions = useMySubmissions()
-  const myCourses = useMyCourses()
-
-  const recentSubs = (mySubmissions.data ?? []).slice(0, 2)
-  const inProgressCourse = (myCourses.data ?? []).find((c) => c.progressPercentage < 100)
-  const hasNotifications = recentSubs.length > 0 || Boolean(inProgressCourse)
 
   useEffect(() => {
     setMobileOpen(false)
@@ -150,8 +168,14 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-full overflow-x-hidden bg-transparent">
-      {/* Frosted glass topbar */}
+    <div className="relative min-h-full overflow-x-hidden bg-transparent">
+      {/* Subtle Ambient Living Aurora + Architectural Grid across all authenticated student pages */}
+      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-65" />
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="animate-aurora-a absolute -left-32 top-16 size-[26rem] rounded-full bg-indigo-500/[0.08] blur-[110px] dark:bg-indigo-500/[0.14]" />
+        <div className="animate-aurora-b absolute -right-24 bottom-10 size-[28rem] rounded-full bg-teal-400/[0.08] blur-[110px] dark:bg-teal-400/[0.14]" />
+      </div>
+
       <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-3">
           <Button
@@ -212,75 +236,21 @@ export function AppLayout() {
             </Button>
           )}
 
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative rounded-full text-muted-foreground hover:text-foreground"
-                aria-label="Thông báo"
-              >
-                <Bell />
-                {hasNotifications && (
-                  <span className="absolute right-2 top-2 size-2 rounded-full bg-primary" />
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 p-4">
-              <p className="text-sm font-bold">Thông báo học tập</p>
-              {!hasNotifications ? (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Chưa có thông báo mới. Hãy bắt đầu một khóa học hoặc bài luyện tập IELTS!
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-2.5 text-xs text-muted-foreground">
-                  {recentSubs.map((sub) => (
-                    <li
-                      key={sub.id}
-                      onClick={() => navigate(`/submissions/${sub.id}`)}
-                      className="cursor-pointer rounded-xl bg-muted/60 p-2.5 transition-colors hover:bg-muted"
-                    >
-                      Bài <b className="text-foreground">{sub.exerciseTitle}</b> (
-                      {SKILL_LABEL[sub.skillType]}) đã có kết quả:{' '}
-                      <b className="text-primary">
-                        {sub.aiScore != null
-                          ? `Band ${formatBand(sub.aiScore)}`
-                          : `${sub.score ?? 0}/${sub.maxScore ?? '?'}`}
-                      </b>
-                      .
-                    </li>
-                  ))}
-                  {inProgressCourse && (
-                    <li
-                      onClick={() => navigate(`/courses/${inProgressCourse.courseId}`)}
-                      className="cursor-pointer rounded-xl bg-muted/60 p-2.5 transition-colors hover:bg-muted"
-                    >
-                      Khóa <b className="text-foreground">{inProgressCourse.title}</b> đạt{' '}
-                      <b className="text-primary">{Math.round(inProgressCourse.progressPercentage)}%</b>{' '}
-                      ({inProgressCourse.completedLessons}/{inProgressCourse.totalLessons} bài học).
-                    </li>
-                  )}
-                </ul>
-              )}
-            </PopoverContent>
-          </Popover>
-
+          <NotificationBell />
           <ThemeToggle />
           <UserMenu />
         </div>
       </header>
 
-      {/* Desktop sidebar */}
       <aside
         className={cn(
-          'fixed bottom-0 left-0 top-16 z-20 hidden overflow-y-auto border-r bg-surface transition-all duration-200 lg:block',
+          'fixed bottom-0 left-0 top-16 z-20 hidden overflow-y-auto border-r border-border/75 bg-surface/80 backdrop-blur-2xl transition-all duration-200 lg:block',
           sidebarCollapsed ? 'w-20' : 'w-64',
         )}
       >
         <SideNav collapsed={sidebarCollapsed} />
       </aside>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-slate-950/40" onClick={() => setMobileOpen(false)} />
@@ -301,14 +271,13 @@ export function AppLayout() {
         </div>
       )}
 
-      {/* Main canvas */}
       <main
         className={cn(
           'px-4 py-6 transition-all duration-200 lg:px-8 lg:py-8',
           sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64',
         )}
       >
-        <div key={location.pathname} className="animate-fade-up mx-auto max-w-6xl">
+        <div key={location.pathname} className="animate-page-morph mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>

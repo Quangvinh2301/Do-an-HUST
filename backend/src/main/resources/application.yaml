@@ -20,6 +20,46 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5174,http://127.0.0.1:5174,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}
 
+  auth:
+    demo-otp-enabled: ${AUTH_DEMO_OTP_ENABLED:true}
+
+  oauth:
+    demo-mode: ${OAUTH_DEMO_MODE:true}
+    public-base-url: ${OAUTH_PUBLIC_BASE_URL:http://localhost:8080}
+    frontend-callback-url: ${OAUTH_FRONTEND_CALLBACK_URL:http://localhost:5174/oauth/callback}
+    google:
+      client-id: ${OAUTH_GOOGLE_CLIENT_ID:}
+      client-secret: ${OAUTH_GOOGLE_CLIENT_SECRET:}
+    facebook:
+      client-id: ${OAUTH_FACEBOOK_CLIENT_ID:}
+      client-secret: ${OAUTH_FACEBOOK_CLIENT_SECRET:}
+    microsoft:
+      client-id: ${OAUTH_MICROSOFT_CLIENT_ID:}
+      client-secret: ${OAUTH_MICROSOFT_CLIENT_SECRET:}
+      tenant-id: ${OAUTH_MICROSOFT_TENANT_ID:organizations}
+
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    auth-per-minute: ${RATE_LIMIT_AUTH_PER_MIN:30}
+    ai-per-minute: ${RATE_LIMIT_AI_PER_MIN:20}
+
+  bootstrap:
+    admin-email: ${ADMIN_INIT_EMAIL:admin@ielts.local}
+    admin-password: ${ADMIN_INIT_PASSWORD:}
+    admin-name: ${ADMIN_INIT_NAME:Quản trị hệ thống IELTS HUST}
+
+  media:
+    upload-dir: ${MEDIA_UPLOAD_DIR:./data/uploads}
+    max-file-size-bytes: ${MEDIA_MAX_FILE_SIZE_BYTES:26214400}
+
+  commerce:
+    demo-webhook-enabled: ${COMMERCE_DEMO_WEBHOOK_ENABLED:true}
+    webhook-api-key: ${COMMERCE_WEBHOOK_API_KEY:}
+    vietqr:
+      bank-id: ${VIETQR_BANK_ID:MB}
+      account-no: ${VIETQR_ACCOUNT_NO:0369230104}
+      account-name: ${VIETQR_ACCOUNT_NAME:NGUYEN QUANG VINH}
+
   ai:
     webhook-api-key: ${AI_WEBHOOK_API_KEY:}
 
@@ -31,7 +71,7 @@ app:
     max-tokens: ${LLM_MAX_TOKENS:8192}
     timeout-seconds: ${LLM_TIMEOUT_SECONDS:60}
   speaking:
-    audio-dir: ${SPEAKING_AUDIO_DIR:${java.io.tmpdir}/ielts-speaking}
+    audio-dir: ${SPEAKING_AUDIO_DIR:./data/speaking}
     max-file-size-bytes: ${SPEAKING_MAX_FILE_SIZE_BYTES:31457280}
     min-transcript-words: ${SPEAKING_MIN_TRANSCRIPT_WORDS:10}
     asr:

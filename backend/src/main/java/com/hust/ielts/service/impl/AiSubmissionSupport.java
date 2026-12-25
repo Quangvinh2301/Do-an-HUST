@@ -18,6 +18,7 @@ import com.hust.ielts.repository.FinalExamSessionRepository;
 import com.hust.ielts.repository.QuestionAnswerRepository;
 import com.hust.ielts.repository.QuestionRepository;
 import com.hust.ielts.repository.UserSubmissionRepository;
+import com.hust.ielts.service.AiQuotaService;
 import com.hust.ielts.service.CourseAccessService;
 import com.hust.ielts.service.FinalExamService;
 import java.math.BigDecimal;
@@ -25,13 +26,12 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
-@RequiredArgsConstructor
 public class AiSubmissionSupport {
 
     private static final BigDecimal MAX_IELTS_BAND = BigDecimal.valueOf(9.0);
@@ -44,6 +44,42 @@ public class AiSubmissionSupport {
     private final FinalExamService finalExamService;
     private final FinalExamSessionRepository finalExamSessionRepository;
     private final TransactionTemplate transactionTemplate;
+    private final AiQuotaService aiQuotaService;
+
+    public AiSubmissionSupport(
+            ExerciseRepository exerciseRepository,
+            QuestionRepository questionRepository,
+            UserSubmissionRepository userSubmissionRepository,
+            QuestionAnswerRepository questionAnswerRepository,
+            CourseAccessService courseAccessService,
+            FinalExamService finalExamService,
+            FinalExamSessionRepository finalExamSessionRepository,
+            TransactionTemplate transactionTemplate) {
+        this(exerciseRepository, questionRepository, userSubmissionRepository, questionAnswerRepository,
+                courseAccessService, finalExamService, finalExamSessionRepository, transactionTemplate, null);
+    }
+
+    @Autowired
+    public AiSubmissionSupport(
+            ExerciseRepository exerciseRepository,
+            QuestionRepository questionRepository,
+            UserSubmissionRepository userSubmissionRepository,
+            QuestionAnswerRepository questionAnswerRepository,
+            CourseAccessService courseAccessService,
+            FinalExamService finalExamService,
+            FinalExamSessionRepository finalExamSessionRepository,
+            TransactionTemplate transactionTemplate,
+            AiQuotaService aiQuotaService) {
+        this.exerciseRepository = exerciseRepository;
+        this.questionRepository = questionRepository;
+        this.userSubmissionRepository = userSubmissionRepository;
+        this.questionAnswerRepository = questionAnswerRepository;
+        this.courseAccessService = courseAccessService;
+        this.finalExamService = finalExamService;
+        this.finalExamSessionRepository = finalExamSessionRepository;
+        this.transactionTemplate = transactionTemplate;
+        this.aiQuotaService = aiQuotaService;
+    }
 
     public PendingAiAttempt startAttempt(UUID exerciseId, String email, SkillType expectedSkill) {
         return transactionTemplate.execute(status -> {
@@ -56,6 +92,9 @@ public class AiSubmissionSupport {
 
             User student = courseAccessService.requireStudent(email);
             courseAccessService.requireEnrolled(exercise.getCourse().getId(), student);
+            if (aiQuotaService != null) {
+                aiQuotaService.consumeAiGradingQuota(student);
+            }
 
             FinalExamSession finalExamSession = exercise.getExerciseType() == ExerciseType.FINAL_EXAM
                     ? finalExamService.requireActiveSession(student.getId(), exercise)

@@ -16,20 +16,27 @@ export function ExerciseHorizontalCard({
   const attempted = exercise.attemptsUsed > 0
   const target = to ?? `/run/${exercise.id}`
 
+  const handleMouseMove = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`)
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`)
+  }
+
   return (
     <Link
       to={target}
+      onMouseMove={handleMouseMove}
       className={cn(
-        'card-interactive group flex items-center gap-3.5 px-4 py-3.5',
+        'card-spotlight group flex items-center gap-3 px-3.5 py-3.5',
         className,
       )}
     >
-      <div className="transition-transform duration-200 group-hover:scale-105">
+      <div className="shrink-0 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:rotate-3">
         <SkillArtwork skill={exercise.skillType} />
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+        <p className="line-clamp-2 text-sm font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
           {exercise.title}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -49,7 +56,7 @@ export function ExerciseHorizontalCard({
         </div>
       </div>
 
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted/50 text-muted-foreground transition-all duration-200 group-hover:bg-primary-soft group-hover:text-primary">
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted/55 text-muted-foreground transition-all duration-200 group-hover:bg-primary group-hover:text-white group-hover:shadow-md">
         <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
       </div>
     </Link>

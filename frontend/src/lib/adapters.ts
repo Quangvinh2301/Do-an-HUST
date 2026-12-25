@@ -71,6 +71,13 @@ export function adaptUserProfile(raw: RawRecord): User {
     currentLevel: (raw.currentLevel as DifficultyLevel) ?? 'INTERMEDIATE',
     qualification: raw.qualification ?? undefined,
     bio: raw.bio ?? undefined,
+    planTier: raw.planTier ?? 'FREE',
+    planExpiresAt: raw.planExpiresAt ?? null,
+    aiQuotaUsed: num(raw.aiQuotaUsed, 0),
+    aiQuotaLimit: raw.aiQuotaLimit !== undefined && raw.aiQuotaLimit !== null ? Number(raw.aiQuotaLimit) : 10,
+    authProvider: raw.authProvider ?? 'LOCAL',
+    emailVerified: Boolean(raw.emailVerified),
+    studentOrg: raw.studentOrg ?? null,
   }
 }
 
@@ -87,6 +94,10 @@ export function adaptCourse(raw: RawRecord): Course {
     active: raw.active !== false,
     publishedAt: raw.publishedAt ?? null,
     createdAt: raw.createdAt ?? new Date().toISOString(),
+    priceVnd: num(raw.priceVnd, 0),
+    originalPriceVnd: num(raw.originalPriceVnd, 0),
+    featured: Boolean(raw.featured),
+    thumbnailUrl: raw.thumbnailUrl ?? null,
   }
 }
 
@@ -160,6 +171,10 @@ export function adaptCourseDetail(raw: RawRecord): CourseDetail {
     completedFlashcardDecks: num(raw.completedFlashcardDecks, 0),
     totalFlashcardDecks: num(raw.totalFlashcardDecks, 0),
     sections,
+    priceVnd: num(raw.priceVnd, 0),
+    originalPriceVnd: num(raw.originalPriceVnd, 0),
+    featured: Boolean(raw.featured),
+    thumbnailUrl: raw.thumbnailUrl ?? null,
   }
 }
 

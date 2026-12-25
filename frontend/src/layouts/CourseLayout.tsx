@@ -77,8 +77,14 @@ export function CourseLayout() {
   }
 
   return (
-    <div className="min-h-full bg-background">
-      <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-surface px-4 lg:px-6">
+    <div className="relative min-h-full bg-transparent">
+      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-65" />
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="animate-aurora-a absolute -left-32 top-16 size-[26rem] rounded-full bg-blue-500/[0.08] blur-[110px] dark:bg-blue-500/[0.14]" />
+        <div className="animate-aurora-b absolute -right-24 bottom-10 size-[28rem] rounded-full bg-teal-400/[0.08] blur-[110px] dark:bg-teal-400/[0.14]" />
+      </div>
+
+      <header className="glass-bar sticky top-0 z-30 flex h-16 items-center gap-3 px-4 lg:px-6">
         <Button variant="outline" size="icon" asChild aria-label="Quay lại khóa học">
           <Link to={`/courses/${course.id}`}>
             <ArrowLeft />
@@ -116,12 +122,12 @@ export function CourseLayout() {
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col lg:flex-row">
-        <aside className="border-b bg-surface lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <aside className="border-b border-border/75 bg-surface/80 backdrop-blur-2xl lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <nav className="flex gap-1 overflow-x-auto p-3 lg:block lg:space-y-1 lg:p-4">
             {GROUPS.map((group) => (
               <div key={group.title ?? 'main'} className="flex gap-1 lg:block lg:space-y-1">
                 {group.title && (
-                  <p className="hidden px-3 pb-1 pt-5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground lg:block">
+                  <p className="hidden px-3 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/80 lg:block">
                     {group.title}
                   </p>
                 )}
@@ -131,22 +137,29 @@ export function CourseLayout() {
                     to={to}
                     className={({ isActive }) =>
                       cn(
-                        'flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors',
+                        'group relative flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-all duration-150',
                         isActive
-                          ? 'bg-nav-active-soft/70 font-semibold text-nav-active'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                          ? 'bg-gradient-to-r from-primary-soft via-primary-soft/80 to-transparent font-semibold text-primary shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.18)]'
+                          : 'text-muted-foreground hover:translate-x-0.5 hover:bg-muted/70 hover:text-foreground',
                       )
                     }
                   >
-                    <Icon className="size-5 shrink-0" />
-                    <span>
-                      <span className="block">{label}</span>
-                      {'hint' in rest && (
-                        <span className="hidden text-xs font-normal text-muted-foreground lg:block">
-                          {rest.hint}
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <span className="absolute bottom-2 left-0 top-2 hidden w-1 rounded-r-full bg-gradient-to-b from-blue-600 to-teal-500 shadow-[0_0_10px_rgba(37,99,235,0.65)] lg:block" />
+                        )}
+                        <Icon className="size-5 shrink-0 transition-transform duration-150 group-hover:scale-105" />
+                        <span>
+                          <span className="block">{label}</span>
+                          {'hint' in rest && (
+                            <span className="hidden text-xs font-normal text-muted-foreground lg:block">
+                              {rest.hint}
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
+                      </>
+                    )}
                   </NavLink>
                 ))}
               </div>
@@ -155,7 +168,7 @@ export function CourseLayout() {
         </aside>
 
         <main className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-8">
-          <div className="mx-auto max-w-4xl">
+          <div className="animate-page-morph mx-auto max-w-4xl">
             <Outlet context={{ course, section } satisfies CourseContext} />
           </div>
         </main>

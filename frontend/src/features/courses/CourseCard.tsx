@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { ProgressBar } from '@/components/ui/progress'
 import { formatBand } from '@/lib/band'
 import type { Course, MyCourse } from '@/lib/types'
-import { DIFFICULTY_SHORT } from '@/lib/utils'
+import { DIFFICULTY_SHORT, formatVnd } from '@/lib/utils'
 
 function pickCourseTheme(course: Course) {
   const title = course.title.toLowerCase()
@@ -101,11 +101,20 @@ export function CourseCard({
       ? `Band ${formatBand(course.passThreshold)}`
       : `Đạt ${Math.round(course.passThreshold)}%`
 
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`)
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`)
+  }
+
   return (
-    <article className="card-interactive group flex flex-col justify-between overflow-hidden">
+    <article
+      onMouseMove={handleMouseMove}
+      className="card-spotlight group flex flex-col justify-between overflow-hidden"
+    >
       <div>
-        {/* Airy Prep-style pastel cover strip with subtle concentric geometry */}
-        <div className={`relative h-28 overflow-hidden border-b border-border/60 bg-gradient-to-br ${cover} p-5`}>
+        {/* Airy Prep-style pastel cover strip with glossy sweep & concentric geometry */}
+        <div className={`btn-shimmer relative h-28 overflow-hidden border-b border-border/60 bg-gradient-to-br ${cover} p-5`}>
           <svg
             viewBox="0 0 120 120"
             className="pointer-events-none absolute -right-4 -top-4 size-32"
@@ -117,7 +126,7 @@ export function CourseCard({
           <div className="relative flex h-full flex-col justify-between">
             <div className="flex items-start justify-between gap-2">
               <div
-                className={`flex size-11 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${iconBg}`}
+                className={`flex size-11 shrink-0 items-center justify-center rounded-2xl transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-110 group-hover:rotate-3 ${iconBg}`}
               >
                 <Icon className="size-5" />
               </div>
@@ -155,6 +164,24 @@ export function CourseCard({
             <GraduationCap className="size-3.5 text-primary" /> {passLabel}
           </span>
         </div>
+
+        {!enrolled && (
+          <div className="flex items-baseline justify-between">
+            <span
+              className={`text-base font-extrabold ${
+                (course.priceVnd ?? 0) <= 0 ? 'text-success' : 'text-primary'
+              }`}
+            >
+              {formatVnd(course.priceVnd)}
+            </span>
+            {(course.originalPriceVnd ?? 0) > (course.priceVnd ?? 0) &&
+              (course.priceVnd ?? 0) > 0 && (
+                <span className="text-xs text-muted-foreground line-through">
+                  {formatVnd(course.originalPriceVnd)}
+                </span>
+              )}
+          </div>
+        )}
 
         {enrolled && (
           <div>

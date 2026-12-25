@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -20,7 +21,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
-import org.hibernate.validator.constraints.URL;
 
 @Getter
 @Setter
@@ -47,7 +47,7 @@ public class Lesson extends BaseEntity {
     private LessonType lessonType;
 
     @Size(max = 500)
-    @URL
+    @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "Video URL must be a valid URL")
     @Column(name = "video_url", length = 500)
     private String videoUrl;
 
@@ -56,7 +56,7 @@ public class Lesson extends BaseEntity {
     private Integer videoDuration;
 
     @Size(max = 500)
-    @URL
+    @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "Document URL must be a valid URL")
     @Column(name = "document_url", length = 500)
     private String documentUrl;
 

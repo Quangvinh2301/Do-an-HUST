@@ -17,4 +17,6 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID> {
     List<Enrollment> findByUserIdOrderByEnrollmentDateDesc(UUID userId);
 
     boolean existsByUserIdAndCourseId(UUID userId, UUID courseId);
+
+    long countByCourseId(UUID courseId);
 }

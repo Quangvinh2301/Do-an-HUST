@@ -16,6 +16,7 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -25,7 +26,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
-import org.hibernate.validator.constraints.URL;
 
 @Getter
 @Setter
@@ -63,7 +63,7 @@ public class Exercise extends BaseEntity {
     private SkillType skillType;
 
     @Size(max = 500)
-    @URL
+    @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "Audio URL must be a valid URL")
     @Column(name = "audio_url", length = 500)
     private String audioUrl;
 

@@ -40,4 +40,12 @@ public class CreateCourseRequest {
     @DecimalMax(value = "100.00", message = "passThreshold must be at most 100.00")
     @Digits(integer = 3, fraction = 2, message = "passThreshold must have at most 3 integer digits and 2 decimal places")
     private BigDecimal passThreshold;
+
+    @jakarta.validation.constraints.Min(value = 0, message = "priceVnd must be >= 0")
+    private Long priceVnd;
+
+    @jakarta.validation.constraints.Min(value = 0, message = "originalPriceVnd must be >= 0")
+    private Long originalPriceVnd;
+
+    private Boolean featured;
 }

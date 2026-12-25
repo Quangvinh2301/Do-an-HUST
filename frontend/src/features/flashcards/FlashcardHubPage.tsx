@@ -9,7 +9,6 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,6 +17,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Field, Input, Textarea } from '@/components/ui/input'
+import { Reveal, SpotlightCard } from '@/components/ui/MotionReveal'
+import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
 import { ProgressBar } from '@/components/ui/progress'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
@@ -142,25 +143,43 @@ export function FlashcardHubPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle
-        title="Flashcards Từ Vựng IELTS"
-        subtitle="Học từ vựng theo chủ đề IELTS, phát âm chuẩn UK/US và tự kiểm tra trắc nghiệm & điền từ."
-        actions={
-          <Button onClick={openCreate}>
-            <Plus /> Tạo bộ thẻ riêng
+      <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
+        <NeuralAuroraCanvas variant="dark" density={16} className="opacity-80" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-sky-300/25 blur-3xl" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-amber-300/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+              <Sparkles className="size-3 text-amber-300" />
+              Spaced Repetition · Phát âm UK/US · Quiz tự kiểm tra
+            </span>
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              Flashcards Từ Vựng IELTS
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-blue-100/90">
+              Học từ vựng học thuật theo chủ đề IELTS, luyện nghe phát âm chuẩn và tạo bộ thẻ cá nhân hóa từ bài đọc.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            className="shrink-0 bg-white bg-none text-blue-700 shadow-lg hover:bg-blue-50"
+            onClick={openCreate}
+          >
+            <Plus className="size-4" /> Tạo bộ thẻ riêng
           </Button>
-        }
-      />
+        </div>
+      </section>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="inline-flex rounded-2xl border bg-surface p-1">
+        <div className="inline-flex rounded-2xl border border-border/80 bg-surface/85 p-1 shadow-xs backdrop-blur-md">
           <button
             type="button"
             onClick={() => setTab('system')}
             className={cn(
-              'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors',
+              'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200',
               tab === 'system'
-                ? 'bg-primary text-primary-foreground shadow-sm'
+                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -174,9 +193,9 @@ export function FlashcardHubPage() {
               setTopic('')
             }}
             className={cn(
-              'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors',
+              'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200',
               tab === 'my'
-                ? 'bg-primary text-primary-foreground shadow-sm'
+                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -263,12 +282,10 @@ export function FlashcardHubPage() {
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {decks.map((deck) => (
-            <div
-              key={deck.id}
-              className="card flex flex-col justify-between gap-4 p-5 transition-shadow hover:shadow-md"
-            >
-              <div className="space-y-2.5">
+          {decks.map((deck, idx) => (
+            <Reveal key={deck.id} delay={idx * 40} className="h-full">
+              <SpotlightCard className="flex h-full flex-col justify-between gap-4 p-5">
+                <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={deck.scope === 'PERSONAL' ? 'info' : 'lavender'}>
@@ -349,7 +366,8 @@ export function FlashcardHubPage() {
                   )}
                 </div>
               </div>
-            </div>
+              </SpotlightCard>
+            </Reveal>
           ))}
         </div>
       )}

@@ -649,7 +649,7 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
           variant === 'floating'
             ? cn(
                 'fixed bottom-20 right-4 z-40 shadow-2xl',
-                expanded ? 'w-[390px] max-w-[calc(100vw-2rem)] p-3.5' : 'w-auto p-2.5',
+                expanded ? 'w-[284px] max-w-[calc(100vw-2rem)] p-3' : 'w-auto p-2.5',
               )
             : 'p-4',
         )}
@@ -789,6 +789,13 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
                 </span>
               </div>
             )}
+
+            <p className="pt-1 text-[10px] leading-snug text-muted-foreground">
+              MediaPipe xử lý 100% cục bộ trên trình duyệt — không lưu hay tải video khuôn mặt lên máy chủ.{' '}
+              <a href="/privacy" target="_blank" rel="noreferrer" className="font-semibold text-primary hover:underline">
+                Chính sách bảo mật
+              </a>
+            </p>
           </div>
         </div>
       </div>

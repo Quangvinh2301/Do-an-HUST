@@ -385,14 +385,15 @@ export function FlashcardStudyPage() {
               }}
               className="relative grid min-h-[300px] w-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             >
-              {/* Front Face */}
+              {/* Front Face (solid surface without backdrop-filter so Chrome 3D preserve-3d works flawlessly) */}
               <div
                 style={{
                   backfaceVisibility: 'hidden',
                   WebkitBackfaceVisibility: 'hidden',
+                  transform: 'rotateY(0deg)',
                 }}
                 className={cn(
-                  'card col-start-1 row-start-1 flex min-h-[300px] flex-col items-center justify-center p-8 text-center transition-colors hover:border-primary/50 hover:shadow-md',
+                  'col-start-1 row-start-1 flex min-h-[300px] flex-col items-center justify-center rounded-3xl border border-border/80 bg-surface p-8 text-center shadow-lg transition-colors hover:border-primary/50',
                   flipped && 'pointer-events-none',
                 )}
               >
@@ -446,7 +447,7 @@ export function FlashcardStudyPage() {
                   transform: 'rotateY(180deg)',
                 }}
                 className={cn(
-                  'card col-start-1 row-start-1 flex min-h-[300px] flex-col items-center justify-center border-primary/40 bg-primary-soft/15 p-8 text-center transition-colors hover:shadow-md',
+                  'col-start-1 row-start-1 flex min-h-[300px] flex-col items-center justify-center rounded-3xl border border-primary/40 bg-surface p-8 text-center shadow-lg transition-colors',
                   !flipped && 'pointer-events-none',
                 )}
               >

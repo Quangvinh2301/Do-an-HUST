@@ -20,8 +20,11 @@ import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/menu'
+import { SpotlightCard } from '@/components/ui/MotionReveal'
+import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
 import { ProgressBar, ProgressRing } from '@/components/ui/progress'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
+import { TiltStage3D } from '@/components/ui/TiltStage3D'
 import { errorMessage } from '@/lib/api'
 import { estimateBand, formatBand } from '@/lib/band'
 import {
@@ -253,45 +256,60 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Row 1: Bright Apple/Prep Bento Hero (8 + 4 cols) */}
+      {/* Row 1: Flagship Cinematic Neural Aurora Hero + 3D Rotating-Beam Band Card */}
       <section className="grid gap-5 lg:grid-cols-12">
-        <div className="bento-hero flex flex-col justify-between p-6 sm:p-7 lg:col-span-8">
-          <div className="dot-grid pointer-events-none absolute inset-0 opacity-60" />
-          <div className="pointer-events-none absolute -right-12 -top-12 size-60 rounded-full bg-blue-400/15 blur-3xl" />
+        <div className="bento-hero-blue animate-fade-up flex flex-col justify-between p-6 sm:p-7 lg:col-span-8">
+          <NeuralAuroraCanvas variant="dark" density={22} className="opacity-85" />
+          <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-64 rounded-full bg-sky-300/25 blur-3xl" />
+          <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-emerald-300/25 blur-3xl" />
 
-          <div className="relative flex items-start gap-4">
-            <div className="rounded-2xl bg-white p-1 shadow-sm ring-1 ring-blue-100 dark:bg-surface dark:ring-blue-500/20">
+          <div className="relative z-10 flex items-start gap-4">
+            <div className="rounded-2xl bg-white/15 p-1 shadow-lg ring-1 ring-white/30 backdrop-blur-md">
               <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200/80 bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700 shadow-xs dark:border-blue-500/30 dark:bg-blue-950/60 dark:text-blue-300">
-                  <Sparkles className="size-3 text-teal-600 dark:text-teal-400" />
-                  Lộ trình IELTS AI
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+                  <Sparkles className="size-3 text-amber-300" />
+                  {user?.studentOrg ?? 'Lộ trình IELTS AI'}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                  <Flame className={cn('size-3', streakDays > 0 ? 'text-amber-500' : 'text-muted-foreground')} />
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200 backdrop-blur-md">
+                  <Flame className={cn('size-3', streakDays > 0 ? 'animate-pulse text-amber-300' : 'text-white/70')} />
                   Chuỗi {streakDays} ngày
                 </span>
+                {user?.planTier && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-200 backdrop-blur-md">
+                    Gói {user.planTier}
+                  </span>
+                )}
               </div>
-              <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-foreground sm:text-[28px]">
+              <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-[30px]">
                 Xin chào, {user?.fullName ?? 'Học viên'}
               </h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Mục tiêu hiện tại <b className="text-primary">Band {formatBand(targetBand)}</b> ·
+              <p className="mt-1 text-sm text-blue-100/90">
+                Mục tiêu hiện tại <b className="text-amber-200">Band {formatBand(targetBand)}</b> ·
                 Hãy hoàn thành bài luyện tập hôm nay để giữ nhịp tiến độ.
               </p>
             </div>
           </div>
 
-          <div className="relative mt-6 flex flex-wrap items-center gap-2.5">
-            <Button size="sm" asChild>
+          <div className="relative z-10 mt-6 flex flex-wrap items-center gap-2.5">
+            <Button
+              size="sm"
+              className="bg-white bg-none text-blue-700 shadow-lg hover:bg-blue-50"
+              asChild
+            >
               <Link to={primaryCourse ? `/courses/${primaryCourse.courseId}` : '/courses'}>
                 <GraduationCap className="size-4" />
                 {primaryCourse ? 'Tiếp tục khóa học' : 'Khám phá khóa học'}
               </Link>
             </Button>
-            <Button size="sm" variant="outline" className="bg-white/90 dark:bg-surface" asChild>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-white/30 bg-white/[0.12] text-white hover:border-white/50 hover:bg-white/20"
+              asChild
+            >
               <Link to="/placement-test">
                 <Compass className="size-4" /> Test đầu vào 12p
               </Link>
@@ -299,99 +317,105 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Right Bento: Band Estimate + Profile Completion Ring */}
-        <div className="card flex flex-col justify-between p-6 lg:col-span-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Band ước lượng TB
-              </p>
-              <div className="mt-1.5 flex items-baseline gap-1.5">
-                <span className="text-gradient text-4xl font-extrabold leading-none tabular-nums">
-                  {overallBand != null ? formatBand(overallBand) : '—'}
-                </span>
-                <span className="text-xs font-semibold text-muted-foreground">/ 9.0</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">{subsList.length} bài đã nộp</p>
-            </div>
+        {/* Right Bento: 3D Tilt + Conic Light-Beam Band Estimate Card */}
+        <div className="animate-fade-up stagger-1 lg:col-span-4">
+          <TiltStage3D maxTilt={5} className="h-full rounded-3xl">
+            <div className="beam-card h-full">
+              <div className="beam-card-inner flex flex-col justify-between p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Band ước lượng TB
+                    </p>
+                    <div className="mt-1.5 flex items-baseline gap-1.5">
+                      <span className="text-gradient text-4xl font-extrabold leading-none tabular-nums">
+                        {overallBand != null ? formatBand(overallBand) : '—'}
+                      </span>
+                      <span className="text-xs font-semibold text-muted-foreground">/ 9.0</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">{subsList.length} bài đã nộp</p>
+                  </div>
 
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="flex flex-col items-center rounded-2xl border border-border/80 bg-background/60 p-2.5 transition-all hover:border-primary/40 hover:bg-primary-soft/30"
-                  title="Xem tiến độ hồ sơ học tập"
-                >
-                  <ProgressRing value={profilePct} size={58} stroke={5} />
-                  <span className="mt-1 flex items-center gap-0.5 text-[10px] font-bold text-primary">
-                    Hồ sơ <ChevronRight className="size-3" />
-                  </span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 rounded-2xl p-4">
-                <div className="mb-3 flex items-center justify-between border-b pb-2.5 text-xs font-bold">
-                  <span>{profilePct}% hoàn thành</span>
-                  <span className="text-muted-foreground">Lộ trình khởi đầu</span>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex flex-col items-center rounded-2xl border border-border/80 bg-background/70 p-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-primary-soft/35 hover:shadow-md"
+                        title="Xem tiến độ hồ sơ học tập"
+                      >
+                        <ProgressRing value={profilePct} size={58} stroke={5} />
+                        <span className="mt-1 flex items-center gap-0.5 text-[10px] font-bold text-primary">
+                          Hồ sơ <ChevronRight className="size-3" />
+                        </span>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-72 rounded-2xl p-4">
+                      <div className="mb-3 flex items-center justify-between border-b pb-2.5 text-xs font-bold">
+                        <span>{profilePct}% hoàn thành</span>
+                        <span className="text-muted-foreground">Lộ trình khởi đầu</span>
+                      </div>
+                      <ul className="space-y-2">
+                        {checklist.map((c) => {
+                          const completed = c.done >= c.total
+                          return (
+                            <li key={c.id}>
+                              <Link
+                                to={c.to}
+                                className="flex items-center justify-between rounded-xl px-2 py-1.5 text-sm hover:bg-muted"
+                              >
+                                <span className="flex items-center gap-2">
+                                  {completed ? (
+                                    <span className="flex size-4 items-center justify-center rounded-full bg-primary text-white">
+                                      <Check className="size-3" />
+                                    </span>
+                                  ) : (
+                                    <Circle className="size-4 text-muted-foreground/50" />
+                                  )}
+                                  <span className={completed ? 'text-foreground' : 'text-muted-foreground'}>
+                                    {c.label}
+                                  </span>
+                                </span>
+                                <span className="text-xs font-semibold text-muted-foreground">
+                                  {c.done}/{c.total}
+                                </span>
+                              </Link>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </PopoverContent>
+                  </Popover>
                 </div>
-                <ul className="space-y-2">
-                  {checklist.map((c) => {
-                    const completed = c.done >= c.total
-                    return (
-                      <li key={c.id}>
-                        <Link
-                          to={c.to}
-                          className="flex items-center justify-between rounded-xl px-2 py-1.5 text-sm hover:bg-muted"
-                        >
-                          <span className="flex items-center gap-2">
-                            {completed ? (
-                              <span className="flex size-4 items-center justify-center rounded-full bg-primary text-white">
-                                <Check className="size-3" />
-                              </span>
-                            ) : (
-                              <Circle className="size-4 text-muted-foreground/50" />
-                            )}
-                            <span className={completed ? 'text-foreground' : 'text-muted-foreground'}>
-                              {c.label}
-                            </span>
-                          </span>
-                          <span className="text-xs font-semibold text-muted-foreground">
-                            {c.done}/{c.total}
-                          </span>
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </PopoverContent>
-            </Popover>
-          </div>
 
-          <div className="mt-4 flex items-center justify-between border-t pt-3.5 text-xs">
-            <span className="text-muted-foreground">
-              Tập trung AI:{' '}
-              <b className="text-foreground">
-                {eng?.avgFocusScore != null ? `${Number(eng.avgFocusScore).toFixed(0)}%` : '—'}
-              </b>
-            </span>
-            <Link to="/history" className="font-semibold text-primary hover:underline">
-              Xem báo cáo →
-            </Link>
-          </div>
+                <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3.5 text-xs">
+                  <span className="truncate text-muted-foreground">
+                    Tập trung AI:{' '}
+                    <b className="text-foreground">
+                      {eng?.avgFocusScore != null ? `${Number(eng.avgFocusScore).toFixed(0)}%` : '—'}
+                    </b>
+                  </span>
+                  <Link to="/history" className="shrink-0 whitespace-nowrap font-bold text-primary hover:underline">
+                    Xem báo cáo →
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </TiltStage3D>
         </div>
       </section>
 
-      {/* Row 2: 4 Clean Bento KPI Cards */}
+      {/* Row 2: 4 Staggered Spotlight KPI Cards with Luminous Gradient Icons */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="card flex items-center gap-3.5 p-4 sm:p-5">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+        <SpotlightCard className="animate-fade-up stagger-1 flex items-center gap-3 p-4 xl:gap-3.5 xl:p-5">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25 xl:size-12">
             <Trophy className="size-5" />
           </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Mục tiêu cá nhân</p>
-            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-medium text-muted-foreground">Mục tiêu cá nhân</p>
+            <p className="mt-0.5 whitespace-nowrap text-xl font-extrabold tabular-nums text-foreground xl:text-2xl">
               Band {formatBand(targetBand)}
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="truncate text-[11px] text-muted-foreground">
               {overallBand != null
                 ? overallBand >= targetBand
                   ? 'Đã đạt mục tiêu'
@@ -399,57 +423,63 @@ export function HomePage() {
                 : 'Chưa có bài chấm'}
             </p>
           </div>
-        </div>
+        </SpotlightCard>
 
-        <Link to="/ai-lab" className="card-interactive flex items-center gap-3.5 p-4 sm:p-5">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-            <Activity className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Tập trung Camera AI</p>
-            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
-              {eng?.avgFocusScore != null ? `${Number(eng.avgFocusScore).toFixed(0)}%` : '—'}
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              {eng?.totalSessions ?? 0} phiên · Sindex{' '}
-              {eng?.avgSatisfactionIndex != null ? `${eng.avgSatisfactionIndex}` : '—'}
-            </p>
-          </div>
+        <Link to="/ai-lab" className="block animate-fade-up stagger-2">
+          <SpotlightCard className="flex h-full items-center gap-3 p-4 xl:gap-3.5 xl:p-5">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-teal-500/25 xl:size-12">
+              <Activity className="size-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-muted-foreground">Tập trung Camera AI</p>
+              <p className="mt-0.5 whitespace-nowrap text-xl font-extrabold tabular-nums text-foreground xl:text-2xl">
+                {eng?.avgFocusScore != null ? `${Number(eng.avgFocusScore).toFixed(0)}%` : '—'}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {eng?.totalSessions ?? 0} phiên · Sindex{' '}
+                {eng?.avgSatisfactionIndex != null ? `${eng.avgSatisfactionIndex}` : '—'}
+              </p>
+            </div>
+          </SpotlightCard>
         </Link>
 
-        <Link to="/flashcards" className="card-interactive flex items-center gap-3.5 p-4 sm:p-5">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
-            <Layers className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Flashcards đã thuộc</p>
-            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
-              {flashcardStats.mastered}
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              {vocab?.totalEntries ?? 0} từ tra AI hôm nay
-            </p>
-          </div>
+        <Link to="/flashcards" className="block animate-fade-up stagger-3">
+          <SpotlightCard className="flex h-full items-center gap-3 p-4 xl:gap-3.5 xl:p-5">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25 xl:size-12">
+              <Layers className="size-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-muted-foreground">Flashcards đã thuộc</p>
+              <p className="mt-0.5 whitespace-nowrap text-xl font-extrabold tabular-nums text-foreground xl:text-2xl">
+                {flashcardStats.mastered}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {vocab?.totalEntries ?? 0} từ tra AI hôm nay
+              </p>
+            </div>
+          </SpotlightCard>
         </Link>
 
         <Link
           to={primaryCourse ? `/courses/${primaryCourse.courseId}` : '/courses'}
-          className="card-interactive flex items-center gap-3.5 p-4 sm:p-5"
+          className="block animate-fade-up stagger-4"
         >
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400">
-            <GraduationCap className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">Tiến độ khóa học</p>
-            <p className="mt-0.5 text-2xl font-extrabold tabular-nums text-foreground">
-              {primaryCourse ? `${Math.round(primaryCourse.progressPercentage)}%` : '0%'}
-            </p>
-            <p className="truncate text-[11px] text-muted-foreground">
-              {primaryCourse
-                ? `${primaryCourse.completedLessons}/${primaryCourse.totalLessons} bài giảng`
-                : 'Chưa đăng ký khóa học'}
-            </p>
-          </div>
+          <SpotlightCard className="flex h-full items-center gap-3 p-4 xl:gap-3.5 xl:p-5">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/25 xl:size-12">
+              <GraduationCap className="size-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-muted-foreground">Tiến độ khóa học</p>
+              <p className="mt-0.5 whitespace-nowrap text-xl font-extrabold tabular-nums text-foreground xl:text-2xl">
+                {primaryCourse ? `${Math.round(primaryCourse.progressPercentage)}%` : '0%'}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {primaryCourse
+                  ? `${primaryCourse.completedLessons}/${primaryCourse.totalLessons} bài giảng`
+                  : 'Chưa đăng ký khóa học'}
+              </p>
+            </div>
+          </SpotlightCard>
         </Link>
       </section>
 
@@ -570,11 +600,11 @@ export function HomePage() {
         {/* Right rail: 3 calm, non-duplicated cards */}
         <aside className="space-y-5 lg:col-span-4">
           {/* 1. 4-Skill Radar Chart & Compact Band Breakdown */}
-          <section className="card space-y-4 p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-foreground">Bản đồ năng lực 4 kỹ năng</h2>
-              <Link to="/history" className="text-xs font-semibold text-primary hover:underline">
-                Phân tích
+          <SpotlightCard className="space-y-4 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="truncate text-sm font-bold text-foreground">Năng lực 4 kỹ năng</h2>
+              <Link to="/history" className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary hover:underline">
+                Phân tích →
               </Link>
             </div>
             <SkillRadarChart stats={skillStats} />
@@ -582,19 +612,19 @@ export function HomePage() {
               {skillStats.map((sk) => (
                 <div
                   key={sk.key}
-                  className="flex items-center justify-between rounded-xl border border-border/70 bg-background/60 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-1.5 rounded-xl border border-border/70 bg-background/60 px-2.5 py-2 text-xs transition-colors hover:border-primary/35"
                 >
-                  <span className="font-medium text-muted-foreground">{sk.label}</span>
-                  <span className="font-bold tabular-nums text-foreground">
+                  <span className="truncate font-medium text-muted-foreground">{sk.label}</span>
+                  <span className="shrink-0 font-bold tabular-nums text-foreground">
                     {sk.bestBand != null ? formatBand(sk.bestBand) : '—'}
                   </span>
                 </div>
               ))}
             </div>
-          </section>
+          </SpotlightCard>
 
           {/* 2. Active Course / Draft */}
-          <section className="card space-y-3.5 p-5">
+          <SpotlightCard className="space-y-3.5 p-5">
             <h2 className="text-sm font-bold">
               {primaryCourse ? primaryCourse.title : 'Khóa học của bạn'}
             </h2>
@@ -640,10 +670,10 @@ export function HomePage() {
                 {primaryCourse ? 'Vào học tiếp' : 'Xem tất cả khóa học'}
               </Link>
             </Button>
-          </section>
+          </SpotlightCard>
 
           {/* 3. Quick Practice Tools & Today's Vocab */}
-          <section className="card space-y-3 p-5">
+          <SpotlightCard className="space-y-3 p-5">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-1.5 text-sm font-bold">
                 <BookMarked className="size-4 text-primary" /> Ôn luyện nhanh
@@ -672,7 +702,7 @@ export function HomePage() {
                 <ChevronRight className="size-4 text-muted-foreground" />
               </Link>
             </div>
-          </section>
+          </SpotlightCard>
         </aside>
       </div>
     </div>

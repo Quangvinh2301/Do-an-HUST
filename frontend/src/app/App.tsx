@@ -59,6 +59,12 @@ function AuthSync() {
             currentLevel: profile.currentLevel,
             qualification: profile.qualification,
             bio: profile.bio,
+            planTier: profile.planTier,
+            planExpiresAt: profile.planExpiresAt,
+            aiQuotaUsed: profile.aiQuotaUsed,
+            aiQuotaLimit: profile.aiQuotaLimit,
+            authProvider: profile.authProvider,
+            studentOrg: profile.studentOrg,
           })
         }
       })

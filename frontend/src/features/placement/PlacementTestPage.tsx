@@ -15,15 +15,16 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react'
-import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
 import { ProgressBar } from '@/components/ui/progress'
+import { useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '@/lib/api'
 import { formatBand } from '@/lib/band'
-import { useCourses } from '@/lib/queries'
+import { useCourses, useMyPlacementAttempts } from '@/lib/queries'
 import type { DifficultyLevel } from '@/lib/types'
-import { cn, DIFFICULTY_LABEL, formatClock } from '@/lib/utils'
+import { cn, DIFFICULTY_LABEL, formatClock, formatDateTime } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/stores/toast'
 
@@ -292,7 +293,9 @@ function computePlacementOutcome(answers: Record<string, number>) {
 export function PlacementTestPage() {
   const user = useAuthStore((s) => s.user)
   const updateUser = useAuthStore((s) => s.updateUser)
+  const qc = useQueryClient()
   const coursesQuery = useCourses()
+  const attemptsQuery = useMyPlacementAttempts()
 
   const [phase, setPhase] = useState<'intro' | 'running' | 'result'>('intro')
   const [currentIdx, setCurrentIdx] = useState(0)
@@ -363,8 +366,19 @@ export function PlacementTestPage() {
     if (!user) return
     setSavingProfile(true)
     try {
+      await api.savePlacementAttempt({
+        grammarScore: outcome.byCategory.GRAMMAR.correct,
+        vocabScore: outcome.byCategory.VOCAB.correct,
+        readingScore: outcome.byCategory.READING.correct,
+        listeningScore: outcome.byCategory.LISTENING.correct,
+        totalCorrect: outcome.correctCount,
+        totalQuestions: outcome.totalCount,
+        estimatedBand: outcome.estimatedBand,
+        recommendedLevel: outcome.recommendedLevel,
+      })
       const updated = await api.updateProfile({
         fullName: user.fullName,
+        avatarUrl: user.avatarUrl ?? null,
         phone: user.phone ?? null,
         targetBand: Math.max(user.targetBand ?? 6.5, Math.min(9.0, outcome.estimatedBand + 1.0)),
         currentLevel: outcome.recommendedLevel,
@@ -372,9 +386,10 @@ export function PlacementTestPage() {
         bio: user.bio ?? null,
       })
       updateUser(updated)
+      qc.invalidateQueries({ queryKey: ['my-placement-attempts'] })
       setSavedProfile(true)
       toast.success(
-        'Đã lưu trình độ vào Hồ sơ',
+        'Đã lưu lịch sử Placement Test & Hồ sơ',
         `Trình độ hiện tại: ${DIFFICULTY_LABEL[outcome.recommendedLevel]} · Band ${formatBand(outcome.estimatedBand)}`,
       )
     } catch (err) {
@@ -386,13 +401,40 @@ export function PlacementTestPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle
-        title="Kiểm tra đầu vào IELTS (12 phút)"
-        subtitle="Đánh giá nhanh năng lực Ngữ pháp, Từ vựng, Reading & Listening để ước lượng Band điểm, quy đổi CEFR và gợi ý lộ trình khóa học phù hợp."
-      />
+      <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
+        <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-50" />
+        <NeuralAuroraCanvas variant="dark" density={18} className="opacity-85" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-indigo-400/25 blur-3xl" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-teal-300/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+              <Compass className="size-3 text-amber-300" />
+              IELTS Diagnostic Placement Test · 12 phút
+            </span>
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              Kiểm tra đầu vào IELTS (12 phút)
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-blue-100/90">
+              Đánh giá nhanh năng lực Ngữ pháp, Từ vựng, Reading &amp; Listening để ước lượng Band điểm, quy đổi CEFR và gợi ý lộ trình khóa học phù hợp.
+            </p>
+          </div>
+          {phase === 'intro' && (
+            <Button
+              size="sm"
+              className="shrink-0 bg-white bg-none text-blue-700 shadow-lg hover:bg-blue-50"
+              onClick={startTest}
+            >
+              <Sparkles className="size-4" /> Bắt đầu làm bài ngay
+            </Button>
+          )}
+        </div>
+      </section>
 
       {phase === 'intro' && (
-        <div className="card space-y-6 p-6 lg:p-8">
+        <div className="beam-card animate-fade-up stagger-1">
+          <div className="beam-card-inner space-y-6 p-6 lg:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-2">
               <Badge tone="lavender" className="gap-1.5">
@@ -426,6 +468,29 @@ export function PlacementTestPage() {
                       ? 'Đọc hiểu suy luận & dạng True/False/Not Given.'
                       : 'Phân loại từ Band 4.0 đến Band 7.5+.'}
                 </p>
+              </div>
+            ))}
+          </div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'intro' && (attemptsQuery.data ?? []).length > 0 && (
+        <div className="card space-y-3 p-5">
+          <h3 className="text-sm font-bold">Lịch sử đánh giá đầu vào đã lưu</h3>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {(attemptsQuery.data ?? []).slice(0, 4).map((att) => (
+              <div
+                key={att.id}
+                className="flex items-center justify-between rounded-xl border bg-muted/30 px-3.5 py-2.5 text-xs"
+              >
+                <div>
+                  <p className="font-bold text-primary">Band {formatBand(att.estimatedBand)}</p>
+                  <p className="text-muted-foreground">
+                    Đúng {att.totalCorrect}/{att.totalQuestions} · {formatDateTime(att.createdAt)}
+                  </p>
+                </div>
+                <Badge tone="lavender">{DIFFICULTY_LABEL[att.recommendedLevel]}</Badge>
               </div>
             ))}
           </div>

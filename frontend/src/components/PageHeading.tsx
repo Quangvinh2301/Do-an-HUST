@@ -12,9 +12,9 @@ export function PageTitle({
   className?: string
 }) {
   return (
-    <div className={cn('mb-6 flex flex-wrap items-end justify-between gap-4', className)}>
+    <div className={cn('animate-fade-up mb-6 flex flex-wrap items-end justify-between gap-4', className)}>
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground lg:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground lg:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

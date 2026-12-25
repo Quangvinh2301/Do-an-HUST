@@ -28,9 +28,10 @@ import {
   ZERO_EXPRESSION,
 } from '@ai-sdk/core/index.js'
 import { loadLandmarker } from '@/components/ai/AiEngagementWidget'
-import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SpotlightCard } from '@/components/ui/MotionReveal'
+import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
 import { cn } from '@/lib/utils'
 import { toast } from '@/stores/toast'
 
@@ -83,7 +84,7 @@ function SignalWaveform({
   }
 
   return (
-    <div className="card space-y-2 p-4">
+    <SpotlightCard className="space-y-2 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold text-foreground">
           {title} <span className="font-normal text-muted-foreground">({unit})</span>
@@ -189,7 +190,7 @@ function SignalWaveform({
           </text>
         )}
       </svg>
-    </div>
+    </SpotlightCard>
   )
 }
 
@@ -501,21 +502,55 @@ export function AiTelemetryLabPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle
-        title="Phòng thí nghiệm Tín hiệu Camera AI (Live Telemetry)"
-        subtitle="Hiển thị trực tiếp 6 điểm mốc 3D POSIT, đường bao mắt EAR, đồ thị sóng Yaw/Pitch/Roll, EAR và điểm tập trung A_score(t) theo thời gian thực ở 10 FPS ngay trên trình duyệt."
-        actions={
-          <div className="flex flex-wrap gap-2">
+      <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
+        <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-50" />
+        <NeuralAuroraCanvas variant="dark" density={20} className="opacity-85" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-60 rounded-full bg-emerald-400/25 blur-3xl" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-indigo-400/25 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+              <span className="relative flex size-2">
+                <span className={cn('absolute inline-flex h-full w-full rounded-full bg-emerald-300', running && 'animate-ping')} />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+              </span>
+              MediaPipe 478 Landmarks · 10 FPS Local Telemetry
+            </span>
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              Phòng thí nghiệm Tín hiệu Camera AI
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-blue-100/90">
+              Hiển thị trực tiếp 6 điểm mốc 3D POSIT, đường bao mắt EAR, đồ thị sóng Yaw/Pitch/Roll và điểm tập trung A_score(t) theo thời gian thực ngay trên trình duyệt.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
             {!running ? (
-              <Button onClick={startCamera} loading={loading}>
-                <Camera className="size-4" /> Bật Camera AI & Đo tín hiệu
+              <Button
+                className="bg-white bg-none text-blue-700 shadow-lg hover:bg-blue-50"
+                onClick={startCamera}
+                loading={loading}
+              >
+                <Camera className="size-4" /> Bật Camera AI &amp; Đo tín hiệu
               </Button>
             ) : (
               <>
-                <Button variant="outline" size="sm" onClick={triggerCalibration} disabled={calibrating}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-white/30 bg-white/[0.12] text-white hover:bg-white/20"
+                  onClick={triggerCalibration}
+                  disabled={calibrating}
+                >
                   <Crosshair className="size-4" /> {calibrating ? 'Đang hiệu chỉnh...' : 'Hiệu chỉnh gốc 2s'}
                 </Button>
-                <Button variant="outline" size="sm" onClick={exportCsv} disabled={!samples.length}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-white/30 bg-white/[0.12] text-white hover:bg-white/20"
+                  onClick={exportCsv}
+                  disabled={!samples.length}
+                >
                   <Download className="size-4" /> Xuất tín hiệu CSV
                 </Button>
                 <Button variant="danger" size="sm" onClick={stopCamera}>
@@ -524,13 +559,14 @@ export function AiTelemetryLabPage() {
               </>
             )}
           </div>
-        }
-      />
+        </div>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Live Webcam + Landmark Canvas + Readout Metrics */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="card overflow-hidden p-4">
+          <div className="beam-card">
+            <div className="beam-card-inner overflow-hidden p-4">
             <div className="mb-3 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 MediaPipe 478 Landmarks Overlay
@@ -584,6 +620,7 @@ export function AiTelemetryLabPage() {
               <span className="inline-flex items-center gap-1.5">
                 <span className="size-2.5 rounded-full bg-red-500" /> Mắt nhắm (EAR &lt; T)
               </span>
+            </div>
             </div>
           </div>
 

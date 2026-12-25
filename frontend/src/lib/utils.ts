@@ -71,6 +71,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 export function homePathForRole(role?: Role | null): string {
   if (role === 'ADMIN') return '/admin'
   if (role === 'TEACHER') return '/teacher'
+  if (role === 'STUDENT') return '/dashboard'
   return '/'
 }
 
@@ -123,4 +124,10 @@ export function countWords(text: string): number {
   const trimmed = text.trim()
   if (!trimmed) return 0
   return trimmed.split(/\s+/).length
+}
+
+export function formatVnd(amount: number | null | undefined): string {
+  const val = Number(amount ?? 0)
+  if (!Number.isFinite(val) || val <= 0) return 'Miễn phí'
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(val))}đ`
 }

@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Lock, LogOut } from 'lucide-react'
+import { Camera, Crown, KeyRound, Lock, LogOut } from 'lucide-react'
 import { PageTitle } from '@/components/PageHeading'
 import { Avatar } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
+import { SpotlightCard } from '@/components/ui/MotionReveal'
+import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
 import { Select } from '@/components/ui/select'
 import { api, errorMessage } from '@/lib/api'
 import type { DifficultyLevel } from '@/lib/types'
@@ -36,6 +37,33 @@ export function ProfilePage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [changingPwd, setChangingPwd] = useState(false)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const avatarInputRef = useRef<HTMLInputElement | null>(null)
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !user) return
+    setUploadingAvatar(true)
+    try {
+      const uploaded = await api.uploadMedia(file, 'avatars')
+      const updated = await api.updateProfile({
+        fullName: user.fullName,
+        avatarUrl: uploaded.url,
+        phone: user.phone ?? null,
+        targetBand: user.targetBand ?? 7.5,
+        currentLevel: user.currentLevel ?? 'INTERMEDIATE',
+        qualification: user.qualification ?? null,
+        bio: user.bio ?? null,
+      })
+      updateUser(updated)
+      toast.success('Đã cập nhật ảnh đại diện mới')
+    } catch (err) {
+      toast.error('Không thể tải ảnh đại diện', errorMessage(err))
+    } finally {
+      setUploadingAvatar(false)
+      e.target.value = ''
+    }
+  }
 
   const { register, handleSubmit } = useForm<ProfileForm>({
     defaultValues: {
@@ -108,37 +136,118 @@ export function ProfilePage() {
         subtitle="Cập nhật thông tin và mục tiêu IELTS để hoàn thiện tiến độ lộ trình trên Dashboard."
       />
 
-      <div className="card flex flex-wrap items-center gap-4 p-6">
-        <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
-        <div className="min-w-0 flex-1">
+      <div className="bento-hero-blue animate-fade-up flex flex-wrap items-center gap-5 p-6 sm:p-7">
+        <NeuralAuroraCanvas variant="dark" density={18} className="opacity-80" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-56 rounded-full bg-sky-300/25 blur-3xl" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20 blur-3xl" />
+
+        <div className="relative z-10">
+          <div className="rounded-2xl bg-white/15 p-1 shadow-xl ring-1 ring-white/30 backdrop-blur-md">
+            <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
+          </div>
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={handleAvatarChange}
+          />
+          <button
+            type="button"
+            disabled={uploadingAvatar}
+            onClick={() => avatarInputRef.current?.click()}
+            title="Tải ảnh đại diện mới"
+            className="absolute -bottom-1.5 -right-1.5 flex size-8 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-blue-600 to-teal-500 text-white shadow-lg transition-transform hover:scale-110 disabled:opacity-60"
+          >
+            <Camera className="size-3.5" />
+          </button>
+        </div>
+        <div className="relative z-10 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold">{user?.fullName}</h2>
-            <Badge tone="lavender">{user ? ROLE_LABEL[user.role] : 'Học viên'}</Badge>
+            <h2 className="text-xl font-extrabold text-white sm:text-2xl">{user?.fullName}</h2>
+            <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+              {user ? ROLE_LABEL[user.role] : 'Học viên'}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200 backdrop-blur-md">
+              <Crown className="size-3" /> Gói {user?.planTier ?? 'FREE'}
+            </span>
+            {user?.studentOrg && (
+              <span className="inline-flex items-center rounded-full bg-sky-400/25 px-2.5 py-0.5 text-[11px] font-bold text-sky-100 backdrop-blur-md">
+                {user.studentOrg}
+              </span>
+            )}
+            {user?.authProvider && user.authProvider !== 'LOCAL' && !user?.studentOrg && (
+              <span className="inline-flex items-center rounded-full bg-sky-400/25 px-2.5 py-0.5 text-[11px] font-bold text-sky-100 backdrop-blur-md">
+                Liên kết {user.authProvider === 'GOOGLE' ? 'Google (Gmail)' : 'Facebook'}
+              </span>
+            )}
             {accessToken && (
-              <Badge tone="success-soft">
-                <KeyRound className="size-3.5" /> JWT Bearer đang hoạt động
-              </Badge>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 backdrop-blur-md">
+                <KeyRound className="size-3" /> JWT Bearer
+              </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">{user?.email}</p>
+          <p className="mt-1 text-sm text-blue-100/90">{user?.email}</p>
+          <div className="mt-3.5 max-w-xs space-y-1.5">
+            <div className="flex justify-between text-[11px] font-bold text-white">
+              <span className="text-blue-100/90">Hạn mức chấm Writing/Speaking AI</span>
+              <span className="text-amber-200">
+                {(user?.aiQuotaLimit ?? 10) < 0
+                  ? 'Không giới hạn'
+                  : `${user?.aiQuotaUsed ?? 0}/${user?.aiQuotaLimit ?? 10} lượt`}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/20">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-300 via-emerald-300 to-cyan-200 transition-all duration-700"
+                style={{
+                  width: `${Math.max(
+                    8,
+                    (user?.aiQuotaLimit ?? 10) < 0
+                      ? 100
+                      : Math.min(
+                          100,
+                          Math.round(
+                            ((user?.aiQuotaUsed ?? 0) / Math.max(1, user?.aiQuotaLimit ?? 10)) * 100,
+                          ),
+                        ),
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="text-danger hover:border-danger/40 hover:bg-danger-soft/50"
-          onClick={() => {
-            logout()
-            qc.clear()
-            toast.info('Đã đăng xuất', 'Phiên đăng nhập đã được kết thúc.')
-            navigate('/login', { replace: true })
-          }}
-        >
-          <LogOut className="size-4" /> Đăng xuất
-        </Button>
+        <div className="relative z-10 flex flex-wrap items-center gap-2">
+          {user?.role === 'STUDENT' && (
+            <Button
+              size="sm"
+              className="bg-white bg-none text-blue-700 shadow-lg hover:bg-blue-50"
+              asChild
+            >
+              <Link to="/pricing">
+                <Crown className="size-4" /> Nâng cấp gói
+              </Link>
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="border-white/30 bg-white/[0.12] text-white hover:border-red-300/60 hover:bg-red-500/25"
+            onClick={() => {
+              logout()
+              qc.clear()
+              toast.info('Đã đăng xuất', 'Phiên đăng nhập đã được kết thúc.')
+              navigate('/login', { replace: true })
+            }}
+          >
+            <LogOut className="size-4" /> Đăng xuất
+          </Button>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-6">
+      <SpotlightCard className="animate-fade-up stagger-1 p-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Họ và tên" htmlFor="pf-name">
             <Input id="pf-name" {...register('fullName', { required: true })} />
@@ -187,9 +296,11 @@ export function ProfilePage() {
             Lưu thay đổi
           </Button>
         </div>
-      </form>
+        </form>
+      </SpotlightCard>
 
-      <form onSubmit={handleChangePassword} className="card space-y-4 p-6">
+      <SpotlightCard className="animate-fade-up stagger-2 p-6">
+        <form onSubmit={handleChangePassword} className="space-y-4">
         <div className="flex items-center gap-2">
           <Lock className="size-4 text-primary" />
           <h3 className="text-base font-bold">Đổi mật khẩu</h3>
@@ -230,7 +341,8 @@ export function ProfilePage() {
             Cập nhật mật khẩu
           </Button>
         </div>
-      </form>
+        </form>
+      </SpotlightCard>
     </div>
   )
 }

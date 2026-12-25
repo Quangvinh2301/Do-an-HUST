@@ -4,12 +4,12 @@ import com.hust.ielts.enums.DifficultyLevel;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.validator.constraints.URL;
 
 @Getter
 @Setter
@@ -21,7 +21,7 @@ public class UpdateProfileRequest {
     private String fullName;
 
     @Size(max = 500)
-    @URL(message = "Avatar URL must be a valid URL")
+    @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "Avatar URL must be a valid URL")
     private String avatarUrl;
 
     @Size(max = 30)

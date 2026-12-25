@@ -17,6 +17,8 @@ import com.hust.ielts.entity.StudySession;
 import com.hust.ielts.entity.User;
 import com.hust.ielts.entity.UserSubmission;
 import com.hust.ielts.enums.AppealStatus;
+import com.hust.ielts.enums.NotificationType;
+import com.hust.ielts.service.NotificationService;
 import com.hust.ielts.enums.QuestionType;
 import com.hust.ielts.enums.Role;
 import com.hust.ielts.enums.SubmissionStatus;
@@ -75,8 +77,11 @@ public class SubmissionServiceImpl implements SubmissionService {
     private final StudySessionRepository studySessionRepository;
     private final LessonProgressRepository lessonProgressRepository;
 
-    @Value("${app.speaking.audio-dir:${java.io.tmpdir}/ielts-speaking}")
-    private String audioDir = System.getProperty("java.io.tmpdir") + "/ielts-speaking";
+    @Autowired(required = false)
+    private NotificationService notificationService;
+
+    @Value("${app.speaking.audio-dir:./data/speaking}")
+    private String audioDir = "./data/speaking";
 
     public SubmissionServiceImpl(
             UserSubmissionRepository userSubmissionRepository,
@@ -221,6 +226,16 @@ public class SubmissionServiceImpl implements SubmissionService {
         submission.setReviewedAt(LocalDateTime.now());
         submission.setAppealStatus(AppealStatus.RESOLVED);
         UserSubmission saved = userSubmissionRepository.save(submission);
+        if (notificationService != null) {
+            notificationService.notifyUser(
+                    saved.getUser(),
+                    "Giảng viên đã chấm phúc khảo bài làm của bạn",
+                    "Bài \"" + saved.getExercise().getTitle() + "\" đã được " + reviewer.getFullName()
+                            + " chấm lại: Band " + saved.getScore() + ".",
+                    NotificationType.APPEAL,
+                    "/submissions/" + saved.getId()
+            );
+        }
         return buildDetailResponse(saved);
     }
 

@@ -45,6 +45,7 @@ import { cn, formatClock, formatDuration, SKILL_LABEL } from '@/lib/utils'
 import { toast } from '@/stores/toast'
 import { CourseraVideoPlayer } from './CourseraVideoPlayer'
 import { getLessonCurriculum, openPrintableStudyGuide } from './lessonCurriculum'
+import { LessonDiscussionPanel } from './LessonDiscussionPanel'
 
 type RightTab = 'transcript' | 'notes' | 'files' | null
 
@@ -792,6 +793,9 @@ export function LessonPage() {
                 </div>
               </section>
             )}
+
+            {/* Q&A Discussions */}
+            <LessonDiscussionPanel lessonId={lesson.id} />
           </div>
         </main>
 

@@ -1,6 +1,7 @@
 package com.hust.ielts.config;
 
 import com.hust.ielts.security.JwtAuthenticationFilter;
+import com.hust.ielts.security.RateLimitFilter;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -34,15 +35,18 @@ public class SecurityConfig {
 
     private final HandlerExceptionResolver exceptionResolver;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final RateLimitFilter rateLimitFilter;
     private final List<String> allowedOrigins;
 
     public SecurityConfig(
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
             JwtAuthenticationFilter jwtAuthenticationFilter,
+            RateLimitFilter rateLimitFilter,
             @Value("${app.cors.allowed-origins:http://localhost:5174,http://127.0.0.1:5174,http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173}")
             String allowedOriginsConfig) {
         this.exceptionResolver = exceptionResolver;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.rateLimitFilter = rateLimitFilter;
         this.allowedOrigins = Arrays.stream(allowedOriginsConfig.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
@@ -56,16 +60,24 @@ public class SecurityConfig {
         AccessDeniedHandler accessDeniedHandler =
                 (request, response, ex) -> exceptionResolver.resolveException(request, response, null, ex);
 
-        // Webhook /api/v1/sessions/ai-analytics is verified via shared X-API-Key inside StudySessionController.
         http
         .cors(Customizer.withDefaults())
         .csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                        "/api/v1/public/**",
+                        "/api/v1/media/**",
+                        "/api/v1/commerce/plans",
+                        "/api/v1/auth/oauth/**").permitAll()
                 .requestMatchers(HttpMethod.POST,
                         "/api/v1/auth/login",
                         "/api/v1/auth/register",
+                        "/api/v1/auth/forgot-password",
+                        "/api/v1/auth/reset-password",
+                        "/api/v1/auth/oauth/demo",
+                        "/api/v1/commerce/webhook",
                         "/api/v1/sessions/ai-analytics").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
@@ -95,6 +107,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/manage/flashcard-decks/**").hasAnyRole("TEACHER", "ADMIN")
                 .anyRequest().authenticated()
         )
+        .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
         .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(entryPoint)
@@ -124,6 +137,5 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
-    }    
-    
+    }
 }

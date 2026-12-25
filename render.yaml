@@ -1,0 +1,54 @@
+# Render.com Blueprint cho IELTS HUST AI (Backend Spring Boot + PostgreSQL + Engagement AI)
+# Frontend có thể deploy song song trên Vercel (trỏ VITE_API_BASE_URL về URL của ielts-hust-backend + /api/v1)
+services:
+  - type: web
+    name: ielts-hust-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_URL
+        fromDatabase:
+          name: ielts-hust-db
+          property: connectionString
+      - key: DB_USERNAME
+        fromDatabase:
+          name: ielts-hust-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: ielts-hust-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ENGAGEMENT_AI_SERVICE_URL
+        sync: false # Đặt https://<tên-service-ielts-hust-ai>.onrender.com sau khi tạo Blueprint
+      - key: AUTH_DEMO_OTP_ENABLED
+        value: "true"
+      - key: COMMERCE_DEMO_WEBHOOK_ENABLED
+        value: "true"
+
+  - type: web
+    name: ielts-hust-ai
+    runtime: docker
+    dockerfilePath: ./ai/Dockerfile
+    dockerContext: ./ai
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: SENTIMENT_BACKEND
+        value: auto
+
+databases:
+  - name: ielts-hust-db
+    databaseName: ielts_db
+    user: ielts_user
+    plan: free

@@ -9,6 +9,7 @@ import { api, errorMessage } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/stores/toast'
 import { AuthShell } from './AuthShell'
+import { SocialAuthSection } from './SocialAuthSection'
 
 const schema = z
   .object({
@@ -52,9 +53,11 @@ export function RegisterPage() {
       title="Tạo tài khoản học viên"
       subtitle="Bắt đầu hành trình luyện thi IELTS với lộ trình cá nhân hóa."
     >
+      <SocialAuthSection mode="register" />
+
       <form
         onSubmit={handleSubmit((v) => registerMutation.mutate(v))}
-        className="space-y-4"
+        className="mt-4 space-y-4"
         noValidate
       >
         <Field label="Họ và tên" htmlFor="fullName" error={errors.fullName?.message}>

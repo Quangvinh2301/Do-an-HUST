@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { PageLoader } from '@/components/ui/states'
-import { errorMessage } from '@/lib/api'
+import { api, errorMessage } from '@/lib/api'
 import {
   useCourses,
   useCreateExercise,
@@ -348,13 +348,36 @@ export function TeacherExerciseEditorPage() {
         )}
 
         {skillType === 'LISTENING' && (
-          <Field label="URL Audio (tùy chọn)" htmlFor="ex-audio">
-            <Input
-              id="ex-audio"
-              value={audioUrl}
-              onChange={(e) => setAudioUrl(e.target.value)}
-              placeholder="https://..."
-            />
+          <Field label="URL Audio Listening (hoặc tải tệp MP3/WAV từ máy)" htmlFor="ex-audio">
+            <div className="flex gap-2">
+              <Input
+                id="ex-audio"
+                value={audioUrl}
+                onChange={(e) => setAudioUrl(e.target.value)}
+                placeholder="https://... hoặc /api/v1/media/audio/..."
+              />
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border bg-muted/50 px-3 text-xs font-semibold hover:bg-muted">
+                Tải MP3/WAV
+                <input
+                  type="file"
+                  accept="audio/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    try {
+                      const res = await api.uploadMedia(file, 'audio')
+                      setAudioUrl(res.url)
+                      toast.success('Đã tải file audio lên hệ thống')
+                    } catch (err) {
+                      toast.error('Không thể tải file audio', errorMessage(err))
+                    } finally {
+                      e.target.value = ''
+                    }
+                  }}
+                />
+              </label>
+            </div>
           </Field>
         )}
       </div>

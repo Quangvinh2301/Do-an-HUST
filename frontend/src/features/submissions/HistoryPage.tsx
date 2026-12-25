@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Eye, Flame, RotateCcw, Target } from 'lucide-react'
-import { PageTitle } from '@/components/PageHeading'
+import { AlertTriangle, BookOpen, Eye, Flame, Headphones, Mic, PenTool, RotateCcw, Sparkles, Target } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { SpotlightCard } from '@/components/ui/MotionReveal'
+import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
 import { ProgressBar } from '@/components/ui/progress'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
@@ -44,46 +45,76 @@ export function HistoryPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle
-        title="Tiến độ & Lịch sử làm bài"
-        subtitle="Theo dõi sự cải thiện Band điểm qua từng kỹ năng, chuỗi ngày học và phân tích điểm yếu theo từng dạng câu hỏi IELTS."
-        actions={
-          <Select
-            value={skillFilter}
-            onChange={(e) => setSkillFilter(e.target.value as SkillType | '')}
-            aria-label="Lọc theo kỹ năng"
-          >
-            <option value="">Tất cả kỹ năng</option>
-            {(['LISTENING', 'READING', 'WRITING', 'SPEAKING'] as SkillType[]).map((sk) => (
-              <option key={sk} value={sk}>
-                {SKILL_LABEL[sk]}
-              </option>
-            ))}
-          </Select>
-        }
-      />
+      <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
+        <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-50" />
+        <NeuralAuroraCanvas variant="dark" density={18} className="opacity-85" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-indigo-400/25 blur-3xl" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+              <Sparkles className="size-3 text-amber-300" />
+              Phân tích tiến độ &amp; Chuỗi ngày học IELTS AI
+            </span>
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              Tiến độ &amp; Lịch sử làm bài
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-blue-100/90">
+              Theo dõi sự cải thiện Band điểm qua từng kỹ năng, chuỗi ngày học và phân tích điểm yếu theo từng dạng câu hỏi IELTS.
+            </p>
+          </div>
+          <div className="shrink-0">
+            <Select
+              value={skillFilter}
+              onChange={(e) => setSkillFilter(e.target.value as SkillType | '')}
+              aria-label="Lọc theo kỹ năng"
+              className="border-white/30 bg-white/95 text-slate-900 shadow-lg"
+            >
+              <option value="">Tất cả kỹ năng</option>
+              {(['LISTENING', 'READING', 'WRITING', 'SPEAKING'] as SkillType[]).map((sk) => (
+                <option key={sk} value={sk}>
+                  {SKILL_LABEL[sk]}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+      </section>
 
       {/* Band summary across 4 skills */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {(['LISTENING', 'READING', 'WRITING', 'SPEAKING'] as SkillType[]).map((sk) => {
+        {(
+          [
+            { sk: 'LISTENING', Icon: Headphones, grad: 'from-sky-500 to-cyan-500 shadow-sky-500/25' },
+            { sk: 'READING', Icon: BookOpen, grad: 'from-blue-600 to-indigo-600 shadow-blue-500/25' },
+            { sk: 'WRITING', Icon: PenTool, grad: 'from-indigo-500 to-violet-600 shadow-indigo-500/25' },
+            { sk: 'SPEAKING', Icon: Mic, grad: 'from-emerald-500 to-teal-600 shadow-teal-500/25' },
+          ] as const
+        ).map(({ sk, Icon, grad }, idx) => {
           const avg = skillAvg(sk)
           return (
-            <div key={sk} className="card p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {SKILL_LABEL[sk]}
-              </p>
-              <p className="mt-2 text-3xl font-extrabold text-primary">
-                {avg !== null ? formatBand(avg) : '—'}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">Band ước lượng trung bình</p>
-            </div>
+            <SpotlightCard key={sk} className={`animate-fade-up stagger-${idx + 1} flex items-center gap-3.5 p-5`}>
+              <div className={`flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${grad}`}>
+                <Icon className="size-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {SKILL_LABEL[sk]}
+                </p>
+                <p className="text-gradient mt-0.5 text-2xl font-extrabold tabular-nums">
+                  {avg !== null ? `Band ${formatBand(avg)}` : '—'}
+                </p>
+                <p className="text-[11px] text-muted-foreground">Band ước lượng TB</p>
+              </div>
+            </SpotlightCard>
           )
         })}
       </div>
 
       {/* Study Streak & Question-Type Weakness Analytics */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <section className="card space-y-4 p-5 lg:col-span-5">
+        <SpotlightCard className="space-y-4 p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Flame className="size-4 text-warning" />
@@ -140,9 +171,9 @@ export function HistoryPage() {
               </div>
             </div>
           )}
-        </section>
+        </SpotlightCard>
 
-        <section className="card space-y-4 p-5 lg:col-span-7">
+        <SpotlightCard className="space-y-4 p-5 lg:col-span-7">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Target className="size-4 text-primary" />
@@ -189,7 +220,7 @@ export function HistoryPage() {
               })}
             </div>
           )}
-        </section>
+        </SpotlightCard>
       </div>
 
       {isLoading ? (

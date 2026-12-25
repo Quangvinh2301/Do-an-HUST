@@ -619,3 +619,71 @@ export function useDeleteManageCard(deckId: string) {
     },
   })
 }
+
+export function usePublicCatalog() {
+  return useQuery({
+    queryKey: ['public-catalog'],
+    queryFn: () => api.getPublicCatalog(),
+    staleTime: 60_000,
+  })
+}
+
+export function usePlansOverview() {
+  return useQuery({
+    queryKey: ['commerce-plans'],
+    queryFn: () => api.getPlansOverview(),
+  })
+}
+
+export function useMyOrders() {
+  return useQuery({
+    queryKey: ['my-orders'],
+    queryFn: () => api.getMyOrders(),
+  })
+}
+
+export function useAdminRevenue() {
+  return useQuery({
+    queryKey: ['admin-revenue'],
+    queryFn: () => api.getAdminRevenue(),
+  })
+}
+
+export function useNotifications(enabled = true) {
+  return useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => api.getNotifications(),
+    enabled,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useCourseReviews(courseId?: string) {
+  return useQuery({
+    queryKey: ['course-reviews', courseId],
+    queryFn: () => api.getCourseReviews(courseId!),
+    enabled: Boolean(courseId),
+  })
+}
+
+export function useLessonDiscussions(lessonId?: string) {
+  return useQuery({
+    queryKey: ['lesson-discussions', lessonId],
+    queryFn: () => api.getLessonDiscussions(lessonId!),
+    enabled: Boolean(lessonId),
+  })
+}
+
+export function useMyCertificates() {
+  return useQuery({
+    queryKey: ['my-certificates'],
+    queryFn: () => api.getMyCertificates(),
+  })
+}
+
+export function useMyPlacementAttempts() {
+  return useQuery({
+    queryKey: ['my-placement-attempts'],
+    queryFn: () => api.getMyPlacementAttempts(),
+  })
+}

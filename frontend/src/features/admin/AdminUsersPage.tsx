@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Lock, Plus, Search, Unlock } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Crown, KeyRound, Lock, Plus, Search, Unlock } from 'lucide-react'
 import { PageTitle } from '@/components/PageHeading'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -8,13 +9,14 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/states'
-import { errorMessage } from '@/lib/api'
-import { useAdminUsers, useCreateAdminUser, useToggleUserActive } from '@/lib/queries'
-import type { Role } from '@/lib/types'
-import { cn, formatDateSlash, ROLE_LABEL } from '@/lib/utils'
+import { api, errorMessage } from '@/lib/api'
+import { queryKeys, useAdminUsers, useCreateAdminUser, useToggleUserActive } from '@/lib/queries'
+import type { AdminUserItem, PlanTier, Role } from '@/lib/types'
+import { cn, formatDateSlash } from '@/lib/utils'
 import { toast } from '@/stores/toast'
 
 export function AdminUsersPage() {
+  const qc = useQueryClient()
   const { data, isLoading } = useAdminUsers()
   const createUser = useCreateAdminUser()
   const toggleActive = useToggleUserActive()
@@ -26,6 +28,10 @@ export function AdminUsersPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>('TEACHER')
+
+  const [resetTarget, setResetTarget] = useState<AdminUserItem | null>(null)
+  const [resetPwd, setResetPwd] = useState('')
+  const [resetting, setResetting] = useState(false)
 
   const list = (data ?? []).filter((u) => {
     if (roleTab !== 'ALL' && u.role !== roleTab) return false
@@ -59,11 +65,47 @@ export function AdminUsersPage() {
     )
   }
 
+  const handleRoleChange = async (userId: string, nextRole: Role) => {
+    try {
+      await api.adminUpdateUserRole(userId, nextRole)
+      qc.invalidateQueries({ queryKey: queryKeys.adminUsers })
+      toast.success('Đã cập nhật vai trò tài khoản')
+    } catch (err) {
+      toast.error('Không thể đổi vai trò', errorMessage(err))
+    }
+  }
+
+  const handlePlanChange = async (userId: string, planTier: PlanTier) => {
+    try {
+      await api.adminUpdateUserPlan(userId, planTier)
+      qc.invalidateQueries({ queryKey: queryKeys.adminUsers })
+      toast.success(`Đã chuyển gói người dùng sang ${planTier}`)
+    } catch (err) {
+      toast.error('Không thể đổi gói', errorMessage(err))
+    }
+  }
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!resetTarget || resetPwd.length < 6) return
+    setResetting(true)
+    try {
+      await api.adminResetUserPassword(resetTarget.id, resetPwd)
+      toast.success(`Đã đặt lại mật khẩu cho ${resetTarget.email}`)
+      setResetTarget(null)
+      setResetPwd('')
+    } catch (err) {
+      toast.error('Đặt lại mật khẩu thất bại', errorMessage(err))
+    } finally {
+      setResetting(false)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageTitle
         title="Giảng viên & Học viên"
-        subtitle="Quản lý danh sách tài khoản và phân quyền truy cập theo vai trò."
+        subtitle="Quản lý danh sách tài khoản, phân quyền vai trò, cấp gói Pro/VIP và đặt lại mật khẩu."
         actions={
           <Button onClick={() => setCreateOpen(true)}>
             <Plus /> Thêm tài khoản
@@ -116,64 +158,97 @@ export function AdminUsersPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-5 py-3.5 font-semibold">Người dùng</th>
-                  <th className="px-4 py-3.5 font-semibold">Vai trò</th>
-                  <th className="px-4 py-3.5 font-semibold">Trạng thái</th>
-                  <th className="px-4 py-3.5 font-semibold">Ngày tham gia</th>
-                  <th className="px-5 py-3.5 text-right font-semibold">Thao tác</th>
+                  <th className="px-4 py-3 font-semibold">Người dùng</th>
+                  <th className="px-3 py-3 font-semibold">Vai trò</th>
+                  <th className="px-3 py-3 font-semibold">Gói &amp; AI Quota</th>
+                  <th className="px-3 py-3 font-semibold">Trạng thái</th>
+                  <th className="hidden px-3 py-3 font-semibold xl:table-cell">Tham gia</th>
+                  <th className="px-4 py-3 text-right font-semibold">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {list.map((u) => (
                   <tr key={u.id} className="hover:bg-muted/25">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
                         <Avatar name={u.fullName} size="sm" />
-                        <div>
-                          <p className="font-bold">{u.fullName}</p>
-                          <p className="text-xs text-muted-foreground">{u.email}</p>
+                        <div className="min-w-0 max-w-[185px]">
+                          <p className="truncate font-bold">{u.fullName}</p>
+                          <p className="truncate text-xs text-muted-foreground">{u.email}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5">
-                      <Badge
-                        tone={
-                          u.role === 'ADMIN'
-                            ? 'primary'
-                            : u.role === 'TEACHER'
-                              ? 'info'
-                              : 'lavender'
-                        }
+                    <td className="px-3 py-3">
+                      <Select
+                        value={u.role}
+                        onChange={(e) => handleRoleChange(u.id, e.target.value as Role)}
+                        className="h-8 w-28 text-xs"
                       >
-                        {ROLE_LABEL[u.role]}
-                      </Badge>
+                        <option value="STUDENT">Học viên</option>
+                        <option value="TEACHER">Giảng viên</option>
+                        <option value="ADMIN">Quản trị</option>
+                      </Select>
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-3 py-3">
+                      <div className="flex items-center gap-1.5">
+                        <Select
+                          value={u.planTier ?? 'FREE'}
+                          onChange={(e) => handlePlanChange(u.id, e.target.value as PlanTier)}
+                          className="h-8 w-[76px] text-xs"
+                        >
+                          <option value="FREE">FREE</option>
+                          <option value="PRO">PRO</option>
+                          <option value="VIP">VIP</option>
+                        </Select>
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] text-muted-foreground">
+                          <Crown className="size-3 text-primary" />
+                          {(u.aiQuotaLimit ?? 10) < 0
+                            ? '∞'
+                            : `${u.aiQuotaUsed ?? 0}/${u.aiQuotaLimit ?? 10}`}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap">
                       <Badge tone={u.active ? 'success-soft' : 'danger'}>
-                        {u.active ? 'Đang hoạt động' : 'Đã khóa'}
+                        {u.active ? 'Hoạt động' : 'Đã khóa'}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                    <td className="hidden whitespace-nowrap px-3 py-3 text-xs text-muted-foreground xl:table-cell">
                       {formatDateSlash(u.createdAt)}
                     </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          toggleActive.mutate(u.id, {
-                            onSuccess: () =>
-                              toast.info(
-                                u.active ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản',
-                              ),
-                            onError: (err) =>
-                              toast.error('Không thể cập nhật trạng thái', errorMessage(err)),
-                          })
-                        }
-                      >
-                        {u.active ? <Lock /> : <Unlock />}
-                        {u.active ? 'Khóa' : 'Mở khóa'}
-                      </Button>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8"
+                          title="Đặt lại mật khẩu"
+                          onClick={() => {
+                            setResetTarget(u)
+                            setResetPwd('')
+                          }}
+                        >
+                          <KeyRound className="size-3.5" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 px-2.5 text-xs"
+                          onClick={() =>
+                            toggleActive.mutate(u.id, {
+                              onSuccess: () =>
+                                toast.info(
+                                  u.active ? 'Đã khóa tài khoản' : 'Đã mở khóa tài khoản',
+                                ),
+                              onError: (err) =>
+                                toast.error('Không thể cập nhật trạng thái', errorMessage(err)),
+                            })
+                          }
+                        >
+                          {u.active ? <Lock className="size-3.5" /> : <Unlock className="size-3.5" />}
+                          {u.active ? 'Khóa' : 'Mở'}
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -235,6 +310,37 @@ export function AdminUsersPage() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(resetTarget)} onOpenChange={(o) => !o && setResetTarget(null)}>
+        <DialogContent>
+          <DialogTitle className="text-lg font-bold">Đặt lại mật khẩu người dùng</DialogTitle>
+          {resetTarget && (
+            <form onSubmit={handleResetPassword} className="mt-4 space-y-4">
+              <p className="text-xs text-muted-foreground">
+                Tài khoản: <strong className="text-foreground">{resetTarget.fullName}</strong> ({resetTarget.email})
+              </p>
+              <Field label="Mật khẩu mới (tối thiểu 6 ký tự)" htmlFor="admin-reset-pwd">
+                <Input
+                  id="admin-reset-pwd"
+                  type="password"
+                  minLength={6}
+                  required
+                  value={resetPwd}
+                  onChange={(e) => setResetPwd(e.target.value)}
+                />
+              </Field>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setResetTarget(null)}>
+                  Hủy
+                </Button>
+                <Button type="submit" loading={resetting}>
+                  Xác nhận đổi mật khẩu
+                </Button>
+              </div>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </div>

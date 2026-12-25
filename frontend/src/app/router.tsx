@@ -1,11 +1,20 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AdminCoursesPage } from '@/features/admin/AdminCoursesPage'
 import { AdminDashboardPage } from '@/features/admin/AdminDashboardPage'
+import { AdminRevenuePage } from '@/features/admin/AdminRevenuePage'
 import { AdminUsersPage } from '@/features/admin/AdminUsersPage'
 import { AiTelemetryLabPage } from '@/features/ai-lab/AiTelemetryLabPage'
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { GuestOnly, RequireAuth, RequireRole } from '@/features/auth/guards'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { OAuthCallbackPage } from '@/features/auth/OAuthCallbackPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { CertificatesPage } from '@/features/certificates/CertificatesPage'
+import {
+  CheckoutPage,
+  OrdersHistoryPage,
+  PricingPage,
+} from '@/features/commerce/PricingAndCheckoutPage'
 import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
 import { CourseListPage } from '@/features/courses/CourseListPage'
 import { CourseFlashcardsPage } from '@/features/flashcards/CourseFlashcardsPage'
@@ -25,6 +34,12 @@ import { NotFoundPage } from '@/features/NotFoundPage'
 import { PlacementTestPage } from '@/features/placement/PlacementTestPage'
 import { PracticeLabPage } from '@/features/practice/PracticeLabPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
+import { LandingPage } from '@/features/public/LandingPage'
+import {
+  CertificateVerifyPage,
+  PrivacyPolicyPage,
+  TermsPage,
+} from '@/features/public/LegalAndVerifyPages'
 import { RouteError } from '@/features/RouteError'
 import { RunnerPage } from '@/features/runner/RunnerPage'
 import { HistoryPage } from '@/features/submissions/HistoryPage'
@@ -38,16 +53,34 @@ import { TeacherExerciseEditorPage } from '@/features/teacher/TeacherExerciseEdi
 import { AppLayout } from '@/layouts/AppLayout'
 import { CourseLayout } from '@/layouts/CourseLayout'
 import { AdminLayout, TeacherLayout } from '@/layouts/RoleShellLayout'
+import { homePathForRole } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth'
+
+function RootEntry() {
+  const user = useAuthStore((s) => s.user)
+  if (user) {
+    return <Navigate to={homePathForRole(user.role)} replace />
+  }
+  return <LandingPage />
+}
 
 export const router = createBrowserRouter([
   {
     errorElement: <RouteError />,
     children: [
+      { path: '/', element: <RootEntry /> },
+      { path: '/landing', element: <LandingPage /> },
+      { path: '/privacy', element: <PrivacyPolicyPage /> },
+      { path: '/terms', element: <TermsPage /> },
+      { path: '/verify', element: <CertificateVerifyPage /> },
+      { path: '/verify/:code', element: <CertificateVerifyPage /> },
+      { path: '/oauth/callback', element: <OAuthCallbackPage /> },
       {
         element: <GuestOnly />,
         children: [
           { path: '/login', element: <LoginPage /> },
           { path: '/register', element: <RegisterPage /> },
+          { path: '/forgot-password', element: <ForgotPasswordPage /> },
         ],
       },
       {
@@ -59,9 +92,13 @@ export const router = createBrowserRouter([
               {
                 element: <AppLayout />,
                 children: [
-                  { path: '/', element: <HomePage /> },
+                  { path: '/dashboard', element: <HomePage /> },
                   { path: '/courses', element: <CourseListPage /> },
                   { path: '/courses/:courseId', element: <CourseDetailPage /> },
+                  { path: '/pricing', element: <PricingPage /> },
+                  { path: '/checkout', element: <CheckoutPage /> },
+                  { path: '/orders', element: <OrdersHistoryPage /> },
+                  { path: '/certificates', element: <CertificatesPage /> },
                   { path: '/placement-test', element: <PlacementTestPage /> },
                   { path: '/practice-lab', element: <PracticeLabPage /> },
                   { path: '/ai-lab', element: <AiTelemetryLabPage /> },
@@ -125,6 +162,7 @@ export const router = createBrowserRouter([
                 element: <AdminLayout />,
                 children: [
                   { index: true, element: <AdminDashboardPage /> },
+                  { path: 'revenue', element: <AdminRevenuePage /> },
                   { path: 'analytics', element: <TeacherAnalyticsPage /> },
                   { path: 'ai-lab', element: <AiTelemetryLabPage /> },
                   { path: 'courses', element: <AdminCoursesPage /> },

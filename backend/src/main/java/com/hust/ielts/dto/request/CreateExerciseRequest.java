@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -18,7 +19,6 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.validator.constraints.URL;
 
 @Getter
 @Setter
@@ -42,7 +42,7 @@ public class CreateExerciseRequest {
     private SkillType skillType;
 
     @Size(max = 500, message = "audioUrl must be at most 500 characters")
-    @URL(message = "audioUrl must be a valid URL")
+    @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "audioUrl must be a valid URL")
     private String audioUrl;
 
     @Positive(message = "timeLimit must be greater than 0")
@@ -79,7 +79,7 @@ public class CreateExerciseRequest {
         private String groupInstruction;
         private String passageReference;
         @Size(max = 500)
-        @URL(message = "imageUrl must be a valid URL")
+        @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "imageUrl must be a valid URL")
         private String imageUrl;
         private QuestionType questionType;
         @Min(0)
@@ -97,10 +97,10 @@ public class CreateExerciseRequest {
         @NotNull(message = "questionType must not be null")
         private QuestionType questionType;
         @Size(max = 500)
-        @URL(message = "imageUrl must be a valid URL")
+        @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "imageUrl must be a valid URL")
         private String imageUrl;
         @Size(max = 500)
-        @URL(message = "audioUrl must be a valid URL")
+        @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "audioUrl must be a valid URL")
         private String audioUrl;
         private String explanation;
         @NotNull

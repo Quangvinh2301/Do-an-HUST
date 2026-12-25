@@ -11,7 +11,7 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      className="fixed right-4 top-20 z-[60] flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
     >
       {toasts.map((t) => {
         const Icon = t.tone === 'success' ? CheckCircle2 : t.tone === 'error' ? XCircle : Info

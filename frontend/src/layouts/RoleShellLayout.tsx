@@ -4,6 +4,7 @@ import {
   Activity,
   BarChart3,
   BookOpen,
+  DollarSign,
   FilePlus2,
   Layers,
   LayoutDashboard,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react'
 import { Logo } from '@/components/Logo'
+import { NotificationBell } from '@/components/NotificationBell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -54,6 +56,7 @@ const ADMIN_NAV_GROUPS: RoleNavGroup[] = [
     title: 'Giám sát hệ thống',
     items: [
       { to: '/admin', label: 'Tổng quan hệ thống', icon: LayoutDashboard, end: true },
+      { to: '/admin/revenue', label: 'Doanh thu & Đơn hàng', icon: DollarSign },
       { to: '/admin/analytics', label: 'Phân tích AI toàn trường', icon: BarChart3 },
       { to: '/admin/ai-lab', label: 'Tín hiệu Camera AI', icon: Activity },
     ],
@@ -87,15 +90,15 @@ function SideNav({ groups, onNavigate }: { groups: RoleNavGroup[]; onNavigate?: 
                   cn(
                     'group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150',
                     isActive
-                      ? 'bg-nav-active-soft font-semibold text-nav-active shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.14)]'
-                      : 'text-muted-foreground hover:bg-muted/75 hover:text-foreground',
+                      ? 'bg-gradient-to-r from-nav-active-soft via-nav-active-soft/80 to-transparent font-semibold text-nav-active shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.18)]'
+                      : 'text-muted-foreground hover:translate-x-0.5 hover:bg-muted/70 hover:text-foreground',
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" />
+                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-gradient-to-b from-blue-600 to-teal-500 shadow-[0_0_10px_rgba(37,99,235,0.65)]" />
                     )}
                     <Icon
                       className={cn(
@@ -149,7 +152,13 @@ export function RoleShellLayout({
   }, [location.pathname])
 
   return (
-    <div className="min-h-full bg-transparent">
+    <div className="relative min-h-full bg-transparent">
+      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-65" />
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="animate-aurora-a absolute -left-32 top-16 size-[26rem] rounded-full bg-indigo-500/[0.08] blur-[110px] dark:bg-indigo-500/[0.14]" />
+        <div className="animate-aurora-b absolute -right-24 bottom-10 size-[28rem] rounded-full bg-teal-400/[0.08] blur-[110px] dark:bg-teal-400/[0.14]" />
+      </div>
+
       <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-3">
           <Button
@@ -167,12 +176,13 @@ export function RoleShellLayout({
           </Badge>
         </div>
         <div className="flex items-center gap-2.5">
+          <NotificationBell />
           <ThemeToggle />
           <UserMenu />
         </div>
       </header>
 
-      <aside className="fixed bottom-0 left-0 top-16 z-20 hidden w-64 overflow-y-auto border-r border-border/80 bg-surface/95 backdrop-blur-md lg:block">
+      <aside className="fixed bottom-0 left-0 top-16 z-20 hidden w-64 overflow-y-auto border-r border-border/75 bg-surface/80 backdrop-blur-2xl lg:block">
         <SideNav groups={navGroups} />
       </aside>
 
@@ -192,7 +202,7 @@ export function RoleShellLayout({
       )}
 
       <main className="px-4 py-6 lg:ml-64 lg:px-8 lg:py-8">
-        <div key={location.pathname} className="animate-fade-up mx-auto max-w-6xl">
+        <div key={location.pathname} className="animate-page-morph mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>

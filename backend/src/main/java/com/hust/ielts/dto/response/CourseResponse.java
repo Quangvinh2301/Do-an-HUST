@@ -28,6 +28,10 @@ public class CourseResponse {
     private String createdBy;
     private LocalDateTime updatedAt;
     private String updatedBy;
+    private Long priceVnd;
+    private Long originalPriceVnd;
+    private Boolean featured;
+    private String thumbnailUrl;
 
     public static CourseResponse from(Course course) {
         return new CourseResponse(
@@ -43,7 +47,11 @@ public class CourseResponse {
                 course.getCreatedAt(),
                 course.getCreatedBy(),
                 course.getUpdatedAt(),
-                course.getUpdatedBy()
+                course.getUpdatedBy(),
+                course.getPriceVnd() != null ? course.getPriceVnd() : 0L,
+                course.getOriginalPriceVnd() != null ? course.getOriginalPriceVnd() : 0L,
+                Boolean.TRUE.equals(course.getFeatured()),
+                course.getThumbnailUrl()
         );
     }
 }

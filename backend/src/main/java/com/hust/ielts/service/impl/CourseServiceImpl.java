@@ -16,6 +16,8 @@ import com.hust.ielts.entity.Section;
 import com.hust.ielts.entity.User;
 import com.hust.ielts.enums.DifficultyLevel;
 import com.hust.ielts.enums.LessonProgressStatus;
+import com.hust.ielts.enums.OrderStatus;
+import com.hust.ielts.enums.PlanTier;
 import com.hust.ielts.enums.Role;
 import com.hust.ielts.exception.BadRequestException;
 import com.hust.ielts.exception.ForbiddenException;
@@ -24,6 +26,7 @@ import com.hust.ielts.repository.CourseRepository;
 import com.hust.ielts.repository.EnrollmentRepository;
 import com.hust.ielts.repository.LessonProgressRepository;
 import com.hust.ielts.repository.LessonRepository;
+import com.hust.ielts.repository.OrderRepository;
 import com.hust.ielts.repository.SectionRepository;
 import com.hust.ielts.repository.UserRepository;
 import com.hust.ielts.service.CourseAccessService;
@@ -56,6 +59,7 @@ public class CourseServiceImpl implements CourseService {
     private final LessonProgressRepository lessonProgressRepository;
     private final CourseAccessService courseAccessService;
     private final CourseProgressCalculator courseProgressCalculator;
+    private final OrderRepository orderRepository;
 
     public CourseServiceImpl(
             CourseRepository courseRepository,
@@ -66,7 +70,7 @@ public class CourseServiceImpl implements CourseService {
             LessonProgressRepository lessonProgressRepository,
             CourseAccessService courseAccessService) {
         this(courseRepository, userRepository, enrollmentRepository, sectionRepository,
-                lessonRepository, lessonProgressRepository, courseAccessService, null);
+                lessonRepository, lessonProgressRepository, courseAccessService, null, null);
     }
 
     @Autowired
@@ -78,7 +82,8 @@ public class CourseServiceImpl implements CourseService {
             LessonRepository lessonRepository,
             LessonProgressRepository lessonProgressRepository,
             CourseAccessService courseAccessService,
-            CourseProgressCalculator courseProgressCalculator) {
+            CourseProgressCalculator courseProgressCalculator,
+            OrderRepository orderRepository) {
         this.courseRepository = courseRepository;
         this.userRepository = userRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -87,6 +92,7 @@ public class CourseServiceImpl implements CourseService {
         this.lessonProgressRepository = lessonProgressRepository;
         this.courseAccessService = courseAccessService;
         this.courseProgressCalculator = courseProgressCalculator;
+        this.orderRepository = orderRepository;
     }
 
     @Override
@@ -126,6 +132,15 @@ public class CourseServiceImpl implements CourseService {
         course.setDifficultyLevel(request.getDifficultyLevel());
         course.setEstimatedDuration(request.getEstimatedDuration());
         course.setPassThreshold(request.getPassThreshold());
+        if (request.getPriceVnd() != null) {
+            course.setPriceVnd(request.getPriceVnd());
+        }
+        if (request.getOriginalPriceVnd() != null) {
+            course.setOriginalPriceVnd(request.getOriginalPriceVnd());
+        }
+        if (request.getFeatured() != null) {
+            course.setFeatured(request.getFeatured());
+        }
 
         return CourseResponse.from(courseRepository.save(course));
     }
@@ -243,7 +258,11 @@ public class CourseServiceImpl implements CourseService {
                 enrollmentOpt.map(e -> EnrollmentResponse.from(e, false)).orElse(null),
                 deckStats.completedDecks(),
                 deckStats.totalMandatoryDecks(),
-                sectionResponses
+                sectionResponses,
+                course.getPriceVnd() != null ? course.getPriceVnd() : 0L,
+                course.getOriginalPriceVnd() != null ? course.getOriginalPriceVnd() : 0L,
+                Boolean.TRUE.equals(course.getFeatured()),
+                course.getThumbnailUrl()
         );
     }
 
@@ -259,6 +278,18 @@ public class CourseServiceImpl implements CourseService {
         Optional<Enrollment> existing = enrollmentRepository.findByUserIdAndCourseId(student.getId(), courseId);
         if (existing.isPresent()) {
             return EnrollmentResponse.from(existing.get(), false);
+        }
+
+        long price = course.getPriceVnd() != null ? course.getPriceVnd() : 0L;
+        if (price > 0) {
+            boolean hasActivePlan = (student.getPlanTier() == PlanTier.PRO || student.getPlanTier() == PlanTier.VIP)
+                    && (student.getPlanExpiresAt() == null || student.getPlanExpiresAt().isAfter(LocalDateTime.now()));
+            boolean hasPaidOrder = orderRepository != null
+                    && orderRepository.existsByUserIdAndCourseIdAndStatus(student.getId(), courseId, OrderStatus.PAID);
+            if (!hasActivePlan && !hasPaidOrder) {
+                throw new ForbiddenException(
+                        "Khóa học này có thu phí (" + price + "đ). Vui lòng thanh toán qua VietQR hoặc nâng cấp gói Pro/VIP để mở khóa.");
+            }
         }
 
         Enrollment enrollment = new Enrollment();
@@ -323,6 +354,15 @@ public class CourseServiceImpl implements CourseService {
         }
         if (request.getActive() != null) {
             course.setActive(request.getActive());
+        }
+        if (request.getPriceVnd() != null) {
+            course.setPriceVnd(request.getPriceVnd());
+        }
+        if (request.getOriginalPriceVnd() != null) {
+            course.setOriginalPriceVnd(request.getOriginalPriceVnd());
+        }
+        if (request.getFeatured() != null) {
+            course.setFeatured(request.getFeatured());
         }
         return CourseResponse.from(courseRepository.save(course));
     }

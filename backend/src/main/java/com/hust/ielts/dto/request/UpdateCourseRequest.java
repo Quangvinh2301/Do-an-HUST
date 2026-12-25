@@ -33,4 +33,12 @@ public class UpdateCourseRequest {
     private BigDecimal passThreshold;
 
     private Boolean active;
+
+    @Min(0)
+    private Long priceVnd;
+
+    @Min(0)
+    private Long originalPriceVnd;
+
+    private Boolean featured;
 }

@@ -4,12 +4,12 @@ import com.hust.ielts.enums.LessonType;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.validator.constraints.URL;
 
 @Getter
 @Setter
@@ -24,14 +24,14 @@ public class CreateLessonRequest {
     private LessonType lessonType;
 
     @Size(max = 500, message = "videoUrl must be at most 500 characters")
-    @URL(message = "videoUrl must be a valid URL")
+    @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "videoUrl must be a valid URL")
     private String videoUrl;
 
     @Positive(message = "videoDuration must be greater than 0")
     private Integer videoDuration;
 
     @Size(max = 500, message = "documentUrl must be at most 500 characters")
-    @URL(message = "documentUrl must be a valid URL")
+    @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "documentUrl must be a valid URL")
     private String documentUrl;
 
     @NotNull(message = "ordering must not be null")

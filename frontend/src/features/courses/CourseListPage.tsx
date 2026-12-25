@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Compass, Search } from 'lucide-react'
-import { PageTitle } from '@/components/PageHeading'
+import { Compass, GraduationCap, Search, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Reveal } from '@/components/ui/MotionReveal'
+import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
 import { Pagination } from '@/components/ui/pagination'
 import { Select } from '@/components/ui/select'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/states'
@@ -39,6 +40,7 @@ export function CourseListPage() {
   const myCoursesQuery = useMyCourses()
 
   const enrolledMap = new Map((myCoursesQuery.data ?? []).map((m) => [m.courseId, m]))
+  const enrolledCount = enrolledMap.size
 
   const filtered = (coursesQuery.data ?? []).filter((c) => {
     const enrolled = enrolledMap.get(c.id)
@@ -61,23 +63,50 @@ export function CourseListPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle
-        title="Khóa học IELTS"
-        subtitle={`${coursesQuery.data?.length ?? 0} khóa học từ Nền tảng 0–4.5 đến Luyện đề 8.0+, tích hợp chấm AI 5 tab.`}
-        actions={
-          <Button variant="lavender" size="sm" asChild>
-            <Link to="/placement-test">
-              <Compass className="size-4" /> Test đầu vào 12p
-            </Link>
-          </Button>
-        }
-      />
+      {/* Flagship Neural Aurora Courses Hero */}
+      <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
+        <NeuralAuroraCanvas variant="dark" density={16} className="opacity-80" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-sky-300/25 blur-3xl" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+                <Sparkles className="size-3 text-amber-300" />
+                {coursesQuery.data?.length ?? 0} lộ trình IELTS AI
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200 backdrop-blur-md">
+                <GraduationCap className="size-3" />
+                Đang theo học {enrolledCount} khóa
+              </span>
+            </div>
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              Thư viện Khóa học IELTS
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-blue-100/90">
+              Từ Nền tảng 0–4.5 đến Luyện đề 8.0+, tích hợp bài giảng tương tác, phòng thi chuẩn máy tính và chấm AI 5 tab.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <Button
+              size="sm"
+              className="bg-white bg-none text-blue-700 shadow-lg hover:bg-blue-50"
+              asChild
+            >
+              <Link to="/placement-test">
+                <Compass className="size-4" /> Test đầu vào 12p
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border bg-surface p-1">
+        <div className="inline-flex rounded-xl border border-border/80 bg-surface/85 p-1 shadow-xs backdrop-blur-md">
           {[
             { key: 'all', label: 'Tất cả' },
-            { key: 'mine', label: 'Đang học' },
+            { key: 'mine', label: `Đang học (${enrolledCount})` },
             { key: 'completed', label: 'Đã hoàn thành' },
           ].map((item) => (
             <button
@@ -85,9 +114,9 @@ export function CourseListPage() {
               type="button"
               onClick={() => setTab(item.key as 'all' | 'mine' | 'completed')}
               className={cn(
-                'rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',
+                'rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-all duration-200',
                 tab === item.key
-                  ? 'bg-primary text-white'
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -146,8 +175,10 @@ export function CourseListPage() {
       ) : (
         <>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {paged.map((c) => (
-              <CourseCard key={c.id} course={c} enrolled={enrolledMap.get(c.id)} />
+            {paged.map((c, idx) => (
+              <Reveal key={c.id} delay={idx * 45} className="h-full">
+                <CourseCard course={c} enrolled={enrolledMap.get(c.id)} />
+              </Reveal>
             ))}
           </div>
           <Pagination

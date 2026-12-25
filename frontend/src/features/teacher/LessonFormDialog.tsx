@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { errorMessage } from '@/lib/api'
+import { api, errorMessage } from '@/lib/api'
 import { useCreateLesson } from '@/lib/queries'
 import type { LessonType } from '@/lib/types'
 import { LESSON_TYPE_LABEL } from '@/lib/utils'
@@ -32,6 +33,7 @@ export function LessonFormDialog({
   onOpenChange: (o: boolean) => void
 }) {
   const createLesson = useCreateLesson(courseId)
+  const [uploadingDoc, setUploadingDoc] = useState(false)
   const { register, handleSubmit, reset, setValue } = useForm<FormValues>({
     defaultValues: {
       title: '',
@@ -109,8 +111,35 @@ export function LessonFormDialog({
             <Input id="les-video" placeholder="https://..." {...register('videoUrl')} />
           </Field>
 
-          <Field label="URL Tài liệu (nếu có)" htmlFor="les-doc">
-            <Input id="les-doc" placeholder="https://..." {...register('documentUrl')} />
+          <Field label="URL Tài liệu PDF (hoặc tải tệp PDF từ máy)" htmlFor="les-doc">
+            <div className="flex gap-2">
+              <Input id="les-doc" placeholder="https://... hoặc /api/v1/media/..." {...register('documentUrl')} />
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border bg-muted/50 px-3 text-xs font-semibold hover:bg-muted">
+                <Upload className="size-3.5" />
+                {uploadingDoc ? 'Đang tải...' : 'Tải PDF'}
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="hidden"
+                  disabled={uploadingDoc}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    setUploadingDoc(true)
+                    try {
+                      const res = await api.uploadMedia(file, 'documents')
+                      setValue('documentUrl', res.url)
+                      toast.success('Đã tải tệp PDF lên máy chủ')
+                    } catch (err) {
+                      toast.error('Tải tệp thất bại', errorMessage(err))
+                    } finally {
+                      setUploadingDoc(false)
+                      e.target.value = ''
+                    }
+                  }}
+                />
+              </label>
+            </div>
           </Field>
 
           <div className="flex justify-end gap-2">

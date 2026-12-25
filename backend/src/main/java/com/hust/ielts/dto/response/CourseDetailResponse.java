@@ -33,6 +33,10 @@ public class CourseDetailResponse {
     private long completedFlashcardDecks;
     private long totalFlashcardDecks;
     private List<SectionWithLessonsResponse> sections;
+    private Long priceVnd;
+    private Long originalPriceVnd;
+    private Boolean featured;
+    private String thumbnailUrl;
 
     @Getter
     @Setter

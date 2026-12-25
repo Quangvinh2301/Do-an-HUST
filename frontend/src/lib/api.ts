@@ -16,16 +16,22 @@ import {
   adaptUserProfile,
 } from './adapters'
 import type {
+  AdminRevenueResponse,
   AdminUserItem,
   Answers,
+  AuthProvider,
+  CertificateItem,
+  CertificateVerifyResponse,
   Course,
   CourseDetail,
+  CourseReviewsResponse,
   CreateCoursePayload,
   CreateExercisePayload,
   CreateLessonPayload,
   CreateSectionPayload,
   DeckScope,
   DifficultyLevel,
+  DiscussionItem,
   ExercisePractice,
   ExerciseSummary,
   FinalExamSession,
@@ -38,12 +44,25 @@ import type {
   FlashcardQuizType,
   FlashcardRating,
   FlashcardTopicSummary,
+  ForgotPasswordResponse,
   LessonDetail,
   LessonProgress,
   LessonProgressStatus,
+  MediaUploadResponse,
   MyCourse,
   MyEngagementSummary,
   MyLearningAnalytics,
+  NotificationItem,
+  NotificationListResponse,
+  OAuthProviderStatus,
+  OrderItem,
+  OrderType,
+  PaymentMethod,
+  PlacementAttemptItem,
+  PlansOverviewResponse,
+  PlanTier,
+  PublicCatalogResponse,
+  ReviewItem,
   Role,
   SaveFlashcardDeckPayload,
   SaveFlashcardPayload,
@@ -62,6 +81,8 @@ import type {
   VocabLookupItem,
   VocabLookupPayload,
   VocabSummary,
+  VoucherItem,
+  VoucherValidationResult,
 } from './types'
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
@@ -129,6 +150,15 @@ export const api = {
       await http.post('/auth/login', { email, password: input.password }),
     )
     return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
+  },
+
+  async me(): Promise<User> {
+    if (USE_MOCK) {
+      await sleep(80)
+      return useAuthStore.getState().user ?? DEMO_ACCOUNTS.STUDENT.user
+    }
+    const raw = unwrap<Record<string, unknown>>(await http.get('/auth/me'))
+    return adaptUserProfile(raw)
   },
 
   async register(input: {
@@ -1106,5 +1136,200 @@ export const api = {
       return
     }
     await http.delete(`/vocab/${id}`)
+  },
+
+  // ─── Forgot / Reset Password ─────────────────────────────────────────────
+
+  async forgotPassword(email: string): Promise<ForgotPasswordResponse> {
+    return unwrap<ForgotPasswordResponse>(await http.post('/auth/forgot-password', { email }))
+  },
+
+  async resetPassword(payload: {
+    email: string
+    otpCode: string
+    newPassword: string
+  }): Promise<void> {
+    await http.post('/auth/reset-password', payload)
+  },
+
+  // ─── Social & HUST Office 365 OAuth2 Login ───────────────────────────────
+
+  async getOAuthProviders(): Promise<OAuthProviderStatus[]> {
+    return unwrap<OAuthProviderStatus[]>(await http.get('/auth/oauth/providers'))
+  },
+
+  async oauthDemoLogin(payload: {
+    provider: AuthProvider
+    email: string
+    fullName?: string
+  }): Promise<{ user: User; accessToken: string }> {
+    const raw = unwrap<{ accessToken: string; user: Record<string, unknown> }>(
+      await http.post('/auth/oauth/demo', payload),
+    )
+    return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
+  },
+
+  // ─── Public Catalog & Certificate Verification ───────────────────────────
+
+  async getPublicCatalog(): Promise<PublicCatalogResponse> {
+    return unwrap<PublicCatalogResponse>(await http.get('/public/catalog'))
+  },
+
+  async verifyCertificate(code: string): Promise<CertificateVerifyResponse> {
+    return unwrap<CertificateVerifyResponse>(
+      await http.get(`/public/certificates/${encodeURIComponent(code.trim())}`),
+    )
+  },
+
+  // ─── Commerce: Plans, Vouchers, VietQR Orders, Admin Revenue ─────────────
+
+  async getPlansOverview(): Promise<PlansOverviewResponse> {
+    return unwrap<PlansOverviewResponse>(await http.get('/commerce/plans'))
+  },
+
+  async validateVoucher(code: string, amountVnd: number): Promise<VoucherValidationResult> {
+    return unwrap<VoucherValidationResult>(
+      await http.post('/commerce/vouchers/validate', { code, amountVnd }),
+    )
+  },
+
+  async createOrder(payload: {
+    orderType: OrderType
+    courseId?: string | null
+    voucherCode?: string | null
+    paymentMethod?: PaymentMethod
+  }): Promise<OrderItem> {
+    return unwrap<OrderItem>(await http.post('/commerce/orders', payload))
+  },
+
+  async getMyOrders(): Promise<OrderItem[]> {
+    return unwrap<OrderItem[]>(await http.get('/commerce/orders/me'))
+  },
+
+  async confirmDemoOrder(orderId: string): Promise<OrderItem> {
+    return unwrap<OrderItem>(await http.post(`/commerce/orders/${orderId}/confirm-demo`))
+  },
+
+  async getAdminRevenue(): Promise<AdminRevenueResponse> {
+    return unwrap<AdminRevenueResponse>(await http.get('/admin/commerce/revenue'))
+  },
+
+  async adminApproveOrder(orderId: string): Promise<OrderItem> {
+    return unwrap<OrderItem>(await http.post(`/admin/commerce/orders/${orderId}/approve`))
+  },
+
+  async adminCancelOrder(orderId: string): Promise<OrderItem> {
+    return unwrap<OrderItem>(await http.post(`/admin/commerce/orders/${orderId}/cancel`))
+  },
+
+  async createVoucher(payload: {
+    code: string
+    description?: string
+    discountPercent: number
+    maxDiscountVnd: number
+    minOrderVnd: number
+    maxUses: number
+    validDays?: number
+  }): Promise<VoucherItem> {
+    return unwrap<VoucherItem>(await http.post('/admin/commerce/vouchers', payload))
+  },
+
+  async toggleVoucher(voucherId: string): Promise<VoucherItem> {
+    return unwrap<VoucherItem>(await http.patch(`/admin/commerce/vouchers/${voucherId}/toggle`))
+  },
+
+  // ─── Admin User Extended Controls ────────────────────────────────────────
+
+  async adminUpdateUserRole(userId: string, role: Role): Promise<AdminUserItem> {
+    return unwrap<AdminUserItem>(await http.patch(`/admin/users/${userId}/role`, { role }))
+  },
+
+  async adminResetUserPassword(userId: string, newPassword: string): Promise<void> {
+    await http.post(`/admin/users/${userId}/reset-password`, { newPassword })
+  },
+
+  async adminUpdateUserPlan(userId: string, planTier: PlanTier): Promise<AdminUserItem> {
+    return unwrap<AdminUserItem>(await http.patch(`/admin/users/${userId}/plan`, { planTier }))
+  },
+
+  // ─── Media Upload (Avatar / Audio / PDF) ─────────────────────────────────
+
+  async uploadMedia(
+    file: File,
+    category: 'avatars' | 'audio' | 'documents',
+  ): Promise<MediaUploadResponse> {
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('category', category)
+    return unwrap<MediaUploadResponse>(
+      await http.post('/media/upload', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }),
+    )
+  },
+
+  // ─── Notifications ───────────────────────────────────────────────────────
+
+  async getNotifications(): Promise<NotificationListResponse> {
+    return unwrap<NotificationListResponse>(await http.get('/notifications'))
+  },
+
+  async markNotificationRead(id: string): Promise<NotificationItem> {
+    return unwrap<NotificationItem>(await http.patch(`/notifications/${id}/read`))
+  },
+
+  async markAllNotificationsRead(): Promise<void> {
+    await http.post('/notifications/read-all')
+  },
+
+  // ─── Course Reviews & Lesson Q&A Discussions ─────────────────────────────
+
+  async getCourseReviews(courseId: string): Promise<CourseReviewsResponse> {
+    return unwrap<CourseReviewsResponse>(await http.get(`/courses/${courseId}/reviews`))
+  },
+
+  async upsertCourseReview(
+    courseId: string,
+    payload: { rating: number; comment?: string },
+  ): Promise<ReviewItem> {
+    return unwrap<ReviewItem>(await http.post(`/courses/${courseId}/reviews`, payload))
+  },
+
+  async getLessonDiscussions(lessonId: string): Promise<DiscussionItem[]> {
+    return unwrap<DiscussionItem[]>(await http.get(`/lessons/${lessonId}/discussions`))
+  },
+
+  async postLessonDiscussion(
+    lessonId: string,
+    payload: { parentId?: string | null; content: string },
+  ): Promise<DiscussionItem> {
+    return unwrap<DiscussionItem>(await http.post(`/lessons/${lessonId}/discussions`, payload))
+  },
+
+  // ─── Certificates & Placement Persistence ────────────────────────────────
+
+  async getMyCertificates(): Promise<CertificateItem[]> {
+    return unwrap<CertificateItem[]>(await http.get('/certificates/me'))
+  },
+
+  async issueCourseCertificate(courseId: string): Promise<CertificateItem> {
+    return unwrap<CertificateItem>(await http.post(`/courses/${courseId}/certificate/issue`))
+  },
+
+  async getMyPlacementAttempts(): Promise<PlacementAttemptItem[]> {
+    return unwrap<PlacementAttemptItem[]>(await http.get('/placement/attempts/me'))
+  },
+
+  async savePlacementAttempt(payload: {
+    grammarScore: number
+    vocabScore: number
+    readingScore: number
+    listeningScore: number
+    totalCorrect: number
+    totalQuestions: number
+    estimatedBand: number
+    recommendedLevel: DifficultyLevel
+  }): Promise<PlacementAttemptItem> {
+    return unwrap<PlacementAttemptItem>(await http.post('/placement/attempts', payload))
   },
 }

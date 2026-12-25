@@ -67,4 +67,20 @@ public class Course extends BaseEntity {
 
     @Column(name = "published_at")
     private LocalDateTime publishedAt;
+
+    @NotNull
+    @Column(name = "price_vnd", nullable = false)
+    private Long priceVnd = 0L;
+
+    @NotNull
+    @Column(name = "original_price_vnd", nullable = false)
+    private Long originalPriceVnd = 0L;
+
+    @NotNull
+    @Column(name = "is_featured", nullable = false)
+    private Boolean featured = false;
+
+    @Size(max = 500)
+    @Column(name = "thumbnail_url", length = 500)
+    private String thumbnailUrl;
 }

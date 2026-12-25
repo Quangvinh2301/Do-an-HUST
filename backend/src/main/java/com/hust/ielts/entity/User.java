@@ -1,7 +1,9 @@
 package com.hust.ielts.entity;
 
 import com.hust.ielts.common.BaseEntity;
+import com.hust.ielts.enums.AuthProvider;
 import com.hust.ielts.enums.DifficultyLevel;
+import com.hust.ielts.enums.PlanTier;
 import com.hust.ielts.enums.Role;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,14 +15,15 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
-import org.hibernate.validator.constraints.URL;
 
 @Getter
 @Setter
@@ -48,7 +51,7 @@ public class User extends BaseEntity {
     private String fullName;
 
     @Size(max = 500)
-    @URL
+    @Pattern(regexp = "^(https?://\\S+|/api/v1/media/\\S+)$", message = "Avatar URL must be a valid URL")
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
@@ -81,4 +84,41 @@ public class User extends BaseEntity {
     @Size(max = 2000)
     @Column(name = "bio", columnDefinition = "TEXT")
     private String bio;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "plan_tier", nullable = false, length = 20)
+    private PlanTier planTier = PlanTier.FREE;
+
+    @Column(name = "plan_expires_at")
+    private LocalDateTime planExpiresAt;
+
+    @NotNull
+    @Column(name = "ai_quota_used", nullable = false)
+    private Integer aiQuotaUsed = 0;
+
+    @NotNull
+    @Column(name = "ai_quota_limit", nullable = false)
+    private Integer aiQuotaLimit = 10;
+
+    @NotNull
+    @Column(name = "ai_quota_reset_at", nullable = false)
+    private LocalDateTime aiQuotaResetAt = LocalDateTime.now();
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_provider", nullable = false, length = 30)
+    private AuthProvider authProvider = AuthProvider.LOCAL;
+
+    @Size(max = 255)
+    @Column(name = "provider_subject", length = 255)
+    private String providerSubject;
+
+    @NotNull
+    @Column(name = "email_verified", nullable = false)
+    private Boolean emailVerified = false;
+
+    @Size(max = 160)
+    @Column(name = "student_org", length = 160)
+    private String studentOrg;
 }

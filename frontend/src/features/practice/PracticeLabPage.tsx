@@ -11,10 +11,11 @@ import {
   Square,
   Volume2,
 } from 'lucide-react'
-import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/input'
+import { SpotlightCard } from '@/components/ui/MotionReveal'
+import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
 import { ProgressBar } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { toast } from '@/stores/toast'
@@ -346,11 +347,26 @@ export function PracticeLabPage() {
 
   return (
     <div className="space-y-6">
-      <PageTitle
-        title="Phòng luyện Dictation & Shadowing"
-        subtitle="Rèn phản xạ Nghe chép chính tả (chấm sai từng từ) và Nói đuổi ngữ điệu chuẩn IELTS mỗi ngày."
-        actions={
-          <div className="inline-flex rounded-xl border bg-surface p-1">
+      <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
+        <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-50" />
+        <NeuralAuroraCanvas variant="dark" density={18} className="opacity-85" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-sky-300/25 blur-3xl" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20 blur-3xl" />
+
+        <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+              <Sparkles className="size-3 text-amber-300" />
+              Phòng Lab Nghe &amp; Nói AI · Chấm sai từng từ
+            </span>
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              Phòng luyện Dictation &amp; Shadowing
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-blue-100/90">
+              Rèn phản xạ Nghe chép chính tả (chấm sai từng từ) và Nói đuổi ngữ điệu chuẩn IELTS mỗi ngày.
+            </p>
+          </div>
+          <div className="inline-flex shrink-0 rounded-2xl border border-white/25 bg-white/10 p-1 backdrop-blur-xl">
             <button
               type="button"
               onClick={() => {
@@ -359,10 +375,10 @@ export function PracticeLabPage() {
                 setTab('dictation')
               }}
               className={cn(
-                'flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors',
+                'flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all',
                 tab === 'dictation'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'bg-white text-blue-700 shadow-md'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white',
               )}
             >
               <Headphones className="size-3.5" /> Nghe chép chính tả
@@ -374,17 +390,17 @@ export function PracticeLabPage() {
                 setTab('shadowing')
               }}
               className={cn(
-                'flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors',
+                'flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all',
                 tab === 'shadowing'
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'bg-white text-blue-700 shadow-md'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white',
               )}
             >
               <Mic className="size-3.5" /> Nói đuổi (Shadowing)
             </button>
           </div>
-        }
-      />
+        </div>
+      </section>
 
       {tab === 'dictation' ? (
         <div className="grid gap-6 lg:grid-cols-12">
@@ -401,10 +417,10 @@ export function PracticeLabPage() {
                   type="button"
                   onClick={() => selectDictation(item.id)}
                   className={cn(
-                    'w-full rounded-2xl border p-4 text-left transition-all',
+                    'w-full rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5',
                     active
-                      ? 'border-primary bg-primary-soft/35 shadow-sm'
-                      : 'bg-surface hover:border-primary/35',
+                      ? 'border-primary bg-primary-soft/45 shadow-md'
+                      : 'bg-surface/95 hover:border-primary/40 hover:shadow-sm',
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -418,7 +434,7 @@ export function PracticeLabPage() {
           </aside>
 
           {/* Right workspace */}
-          <section className="card space-y-5 p-6 lg:col-span-8">
+          <SpotlightCard className="space-y-5 p-6 lg:col-span-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <Badge tone="lavender">
@@ -564,7 +580,7 @@ export function PracticeLabPage() {
                 </div>
               </div>
             )}
-          </section>
+          </SpotlightCard>
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
