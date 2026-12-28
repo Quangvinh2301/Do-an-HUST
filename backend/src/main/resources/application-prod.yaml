@@ -47,11 +47,11 @@ app:
       client-secret: ${OAUTH_MICROSOFT_CLIENT_SECRET:}
       tenant-id: ${OAUTH_MICROSOFT_TENANT_ID:organizations}
   commerce:
-    demo-webhook-enabled: ${COMMERCE_DEMO_WEBHOOK_ENABLED:false}
+    demo-webhook-enabled: ${COMMERCE_DEMO_WEBHOOK_ENABLED:true}
     webhook-api-key: ${COMMERCE_WEBHOOK_API_KEY:}
     vietqr:
       bank-id: ${VIETQR_BANK_ID:MB}
-      account-no: ${VIETQR_ACCOUNT_NO:}
+      account-no: ${VIETQR_ACCOUNT_NO:999900002026}
       account-name: ${VIETQR_ACCOUNT_NAME:IELTS HUST AI EDUCATION}
   media:
     upload-dir: ${MEDIA_UPLOAD_DIR:/app/data/uploads}

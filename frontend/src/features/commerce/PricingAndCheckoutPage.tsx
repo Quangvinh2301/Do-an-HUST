@@ -524,17 +524,17 @@ export function CheckoutPage() {
               {plansQuery.data?.demoWebhookEnabled && (
                 <div className="rounded-2xl border border-primary/25 bg-primary-soft/50 p-4">
                   <p className="text-xs font-semibold text-primary">
-                    Chế độ thử nghiệm thanh toán (Sandbox Webhook)
+                    Thanh toán nhanh (Mô phỏng Webhook ngân hàng)
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Bấm nút bên dưới để mô phỏng webhook ngân hàng báo có thành công (chỉ bật trong môi trường thử nghiệm).
+                    Bấm nút bên dưới để xác nhận giao dịch tức thì và mở khóa khóa học / gói Pro, VIP ngay lập tức.
                   </p>
                   <Button
                     className="mt-3 w-full"
                     loading={confirming}
                     onClick={handleDemoConfirm}
                   >
-                    <CheckCircle2 className="size-4" /> Xác nhận thanh toán thử nghiệm
+                    <CheckCircle2 className="size-4" /> Xác nhận đã chuyển khoản (Demo)
                   </Button>
                 </div>
               )}
@@ -645,7 +645,7 @@ export function OrdersHistoryPage() {
                             loading={confirmingId === o.id}
                             onClick={() => confirmDemo(o.id)}
                           >
-                            Xác nhận Sandbox
+                            Xác nhận thanh toán
                           </Button>
                         ) : (
                           <span className="text-xs font-medium text-muted-foreground">

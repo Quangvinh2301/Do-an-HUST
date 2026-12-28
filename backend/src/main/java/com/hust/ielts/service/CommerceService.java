@@ -54,13 +54,13 @@ public class CommerceService {
     @Value("${app.commerce.vietqr.bank-id:MB}")
     private String bankId;
 
-    @Value("${app.commerce.vietqr.account-no:}")
+    @Value("${app.commerce.vietqr.account-no:999900002026}")
     private String accountNo;
 
     @Value("${app.commerce.vietqr.account-name:IELTS HUST AI EDUCATION}")
     private String accountName;
 
-    @Value("${app.commerce.demo-webhook-enabled:false}")
+    @Value("${app.commerce.demo-webhook-enabled:true}")
     private boolean demoWebhookEnabled;
 
     public record PlanOffer(
