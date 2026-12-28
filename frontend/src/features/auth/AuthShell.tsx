@@ -18,9 +18,9 @@ import { ThemeToggle } from '@/layouts/UserMenu'
 const HIGHLIGHTS = [
   {
     icon: GraduationCap,
-    badge: 'Đặc quyền ĐHBK Hà Nội',
-    title: 'Đăng nhập 1 chạm bằng Office 365 (@sis.hust.edu.vn)',
-    desc: 'Tự động xác thực sinh viên đuôi .edu và tặng 15 lượt chấm Writing/Speaking AI miễn phí/tháng.',
+    badge: 'Đặc quyền Sinh viên (.edu)',
+    title: 'Đăng nhập & Đăng ký 1 chạm bằng Office 365 (mọi đuôi .edu)',
+    desc: 'Hỗ trợ sinh viên mọi trường đại học có email .edu / .edu.vn — tự động tặng 15 lượt chấm Writing/Speaking AI miễn phí/tháng.',
   },
   {
     icon: Award,

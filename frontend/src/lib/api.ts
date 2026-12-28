@@ -165,7 +165,7 @@ export const api = {
     fullName: string
     email: string
     password: string
-  }): Promise<{ user: User; accessToken: string }> {
+  }): Promise<{ user: User; accessToken: string | null }> {
     if (USE_MOCK) {
       await sleep(220)
       return {
@@ -179,14 +179,28 @@ export const api = {
         accessToken: `mock-jwt-${Date.now()}`,
       }
     }
-    const raw = unwrap<{ accessToken: string; user: Record<string, unknown> }>(
+    const raw = unwrap<{ accessToken: string | null; user: Record<string, unknown> }>(
       await http.post('/auth/register', {
         fullName: input.fullName.trim(),
         email: input.email.trim().toLowerCase(),
         password: input.password,
       }),
     )
+    return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken ?? null }
+  },
+
+  async verifyEmail(payload: {
+    email: string
+    otpCode: string
+  }): Promise<{ user: User; accessToken: string }> {
+    const raw = unwrap<{ accessToken: string; user: Record<string, unknown> }>(
+      await http.post('/auth/verify-email', payload),
+    )
     return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
+  },
+
+  async resendVerification(email: string): Promise<void> {
+    await http.post('/auth/resend-verification', { email })
   },
 
   async listCourses(params?: {

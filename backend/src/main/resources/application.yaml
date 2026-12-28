@@ -22,6 +22,12 @@ app:
 
   auth:
     demo-otp-enabled: ${AUTH_DEMO_OTP_ENABLED:true}
+    require-email-verification: ${AUTH_REQUIRE_EMAIL_VERIFICATION:false}
+
+  mail:
+    resend-api-key: ${RESEND_API_KEY:}
+    brevo-api-key: ${BREVO_API_KEY:}
+    from: ${MAIL_FROM:IELTS HUST AI <noreply@ieltshustlive.app>}
 
   oauth:
     demo-mode: ${OAUTH_DEMO_MODE:true}

@@ -111,27 +111,30 @@ public class OAuthService {
     ) {}
 
     public List<ProviderStatus> listProviders() {
+        String base = publicBaseUrl != null && publicBaseUrl.endsWith("/")
+                ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1)
+                : (publicBaseUrl != null ? publicBaseUrl : "");
         return List.of(
                 new ProviderStatus(
                         AuthProvider.MICROSOFT_HUST,
-                        "Office 365 · ĐHBK Hà Nội (.edu)",
+                        "Office 365 Sinh viên (.edu)",
                         isConfigured(AuthProvider.MICROSOFT_HUST),
                         demoMode,
-                        "/api/v1/auth/oauth/microsoft_hust/authorize"
+                        base + "/api/v1/auth/oauth/microsoft_hust/authorize"
                 ),
                 new ProviderStatus(
                         AuthProvider.GOOGLE,
                         "Google (Gmail)",
                         isConfigured(AuthProvider.GOOGLE),
                         demoMode,
-                        "/api/v1/auth/oauth/google/authorize"
+                        base + "/api/v1/auth/oauth/google/authorize"
                 ),
                 new ProviderStatus(
                         AuthProvider.FACEBOOK,
                         "Facebook",
                         isConfigured(AuthProvider.FACEBOOK),
                         demoMode,
-                        "/api/v1/auth/oauth/facebook/authorize"
+                        base + "/api/v1/auth/oauth/facebook/authorize"
                 )
         );
     }
@@ -223,7 +226,7 @@ public class OAuthService {
         int at = email.lastIndexOf('@');
         if (at < 0 || at == email.length() - 1) return false;
         String domain = email.substring(at + 1).toLowerCase(Locale.ROOT).trim();
-        return domain.endsWith(".edu.vn") || domain.endsWith(".edu");
+        return domain.endsWith(".edu") || domain.endsWith(".edu.vn") || domain.contains(".edu.");
     }
 
     public static boolean isHustEmail(String email) {
@@ -240,7 +243,7 @@ public class OAuthService {
         }
         if (isEduEmail(email)) {
             String domain = email.substring(email.lastIndexOf('@') + 1).toLowerCase(Locale.ROOT);
-            return "Tài khoản Giáo dục Office 365 (" + domain + ")";
+            return "Sinh viên Office 365 (" + domain + ")";
         }
         return null;
     }
@@ -249,7 +252,7 @@ public class OAuthService {
         if (provider == AuthProvider.MICROSOFT_HUST && !isEduEmail(email)) {
             throw new BadRequestException(
                     "EDU_EMAIL_REQUIRED",
-                    "Cổng Office 365 trường học chỉ chấp nhận email có đuôi .edu hoặc .edu.vn (ví dụ: @sis.hust.edu.vn, @hust.edu.vn).");
+                    "Cổng Office 365 sinh viên chỉ chấp nhận email trường học có đuôi .edu (ví dụ: .edu, .edu.vn, .edu.au...).");
         }
     }
 

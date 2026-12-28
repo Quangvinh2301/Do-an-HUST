@@ -25,9 +25,14 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
   auth:
-    demo-otp-enabled: ${AUTH_DEMO_OTP_ENABLED:true}
+    demo-otp-enabled: ${AUTH_DEMO_OTP_ENABLED:false}
+    require-email-verification: ${AUTH_REQUIRE_EMAIL_VERIFICATION:true}
+  mail:
+    resend-api-key: ${RESEND_API_KEY:}
+    brevo-api-key: ${BREVO_API_KEY:}
+    from: ${MAIL_FROM:IELTS HUST AI <noreply@ieltshustlive.app>}
   oauth:
-    demo-mode: ${OAUTH_DEMO_MODE:true}
+    demo-mode: ${OAUTH_DEMO_MODE:false}
     public-base-url: ${OAUTH_PUBLIC_BASE_URL:https://${APP_DOMAIN:localhost}}
     frontend-callback-url: ${OAUTH_FRONTEND_CALLBACK_URL:https://${APP_DOMAIN:localhost}/oauth/callback}
     google:

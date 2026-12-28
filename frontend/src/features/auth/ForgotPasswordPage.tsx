@@ -86,7 +86,7 @@ export function ForgotPasswordPage() {
               id="fp-email"
               type="email"
               required
-              placeholder="student@ielts.local"
+              placeholder="email@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -104,12 +104,21 @@ export function ForgotPasswordPage() {
 
       {step === 'reset' && (
         <form onSubmit={handleReset} className="space-y-4">
-          {demoOtp && (
+          {demoOtp ? (
             <div className="rounded-xl border border-primary/25 bg-primary-soft p-3 text-xs text-primary">
               <div className="flex items-center gap-1.5 font-bold">
-                <ShieldCheck className="size-4" /> Mã OTP Demo (chưa cần cấu hình SMTP):
+                <ShieldCheck className="size-4" /> Mã OTP xác thực:
               </div>
               <p className="mt-1 font-mono text-lg font-extrabold tracking-[0.25em]">{demoOtp}</p>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-primary/25 bg-primary-soft/60 p-3 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1.5 font-bold text-primary">
+                <ShieldCheck className="size-4" /> Đã gửi mã OTP tới email của bạn
+              </div>
+              <p className="mt-1">
+                Vui lòng mở hộp thư (kiểm tra thêm mục Spam/Thư rác) để lấy mã 6 chữ số.
+              </p>
             </div>
           )}
 
