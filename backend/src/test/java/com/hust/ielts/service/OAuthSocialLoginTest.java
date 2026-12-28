@@ -35,14 +35,16 @@ class OAuthSocialLoginTest {
     void office365HustEnforcesEduDomainAndGrantsStudentBonus() {
         UserRepository userRepo = mock(UserRepository.class);
         NotificationService notif = mock(NotificationService.class);
+        EmailService emailSvc = mock(EmailService.class);
         JwtService jwt = testJwtService();
         OAuthService svc = new OAuthService(
-                userRepo, new BCryptPasswordEncoder(), jwt, notif,
+                userRepo, new BCryptPasswordEncoder(), jwt, notif, emailSvc,
                 JsonMapper.builder().build());
         ReflectionTestUtils.setField(svc, "demoMode", true);
 
-        assertTrue(OAuthService.isEduEmail("vinh.nq220805@sis.hust.edu.vn"));
-        assertTrue(OAuthService.isHustEmail("quang.na@hust.edu.vn"));
+        assertTrue(OAuthService.isEduEmail("student.test@sis.hust.edu.vn"));
+        assertTrue(OAuthService.isEduEmail("learner@vnu.edu.vn"));
+        assertTrue(OAuthService.isHustEmail("faculty.test@hust.edu.vn"));
         assertFalse(OAuthService.isEduEmail("student@gmail.com"));
 
         // Non-.edu email MUST be rejected on Office 365 HUST login
@@ -57,7 +59,7 @@ class OAuthSocialLoginTest {
             return u;
         });
 
-        var auth = svc.demoLogin(AuthProvider.MICROSOFT_HUST, "vinh.nq220805@sis.hust.edu.vn", "Nguyễn Quang Vinh");
+        var auth = svc.demoLogin(AuthProvider.MICROSOFT_HUST, "student.test@sis.hust.edu.vn", "Nguyễn Minh An");
         assertNotNull(auth.accessToken());
         assertEquals(AuthProvider.MICROSOFT_HUST, auth.user().getAuthProvider());
         assertEquals("Đại học Bách khoa Hà Nội (Office 365)", auth.user().getStudentOrg());
@@ -69,9 +71,10 @@ class OAuthSocialLoginTest {
     void googleAndFacebookLoginIssueValidJwt() {
         UserRepository userRepo = mock(UserRepository.class);
         NotificationService notif = mock(NotificationService.class);
+        EmailService emailSvc = mock(EmailService.class);
         JwtService jwt = testJwtService();
         OAuthService svc = new OAuthService(
-                userRepo, new BCryptPasswordEncoder(), jwt, notif,
+                userRepo, new BCryptPasswordEncoder(), jwt, notif, emailSvc,
                 JsonMapper.builder().build());
         ReflectionTestUtils.setField(svc, "demoMode", true);
 

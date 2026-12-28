@@ -74,8 +74,8 @@ class CommercialFeaturesTest {
         CommerceService commerce = new CommerceService(
                 orderRepo, voucherRepo, courseRepo, userRepo, enrollRepo, notifSvc, quotaSvc);
         ReflectionTestUtils.setField(commerce, "bankId", "MB");
-        ReflectionTestUtils.setField(commerce, "accountNo", "0369230104");
-        ReflectionTestUtils.setField(commerce, "accountName", "NGUYEN QUANG VINH");
+        ReflectionTestUtils.setField(commerce, "accountNo", "0000000001");
+        ReflectionTestUtils.setField(commerce, "accountName", "IELTS HUST AI EDUCATION");
         ReflectionTestUtils.setField(commerce, "demoWebhookEnabled", true);
 
         User student = new User();
@@ -115,7 +115,7 @@ class CommercialFeaturesTest {
         var created = commerce.createOrder(student.getEmail(), OrderType.PRO_PLAN, null, "HUST2026", PaymentMethod.VIETQR);
         assertEquals(OrderStatus.PENDING, created.status());
         assertEquals(239_200L, created.finalAmountVnd());
-        assertTrue(created.qrUrl().contains("img.vietqr.io/image/MB-0369230104"));
+        assertTrue(created.qrUrl().contains("img.vietqr.io/image/MB-0000000001"));
 
         Order persisted = new Order();
         persisted.setId(created.id());
