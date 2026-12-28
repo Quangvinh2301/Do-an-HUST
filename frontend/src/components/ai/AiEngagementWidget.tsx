@@ -120,6 +120,13 @@ interface SatisfactionDisplay {
   savedToDb: boolean
 }
 
+export interface AiExpressionWindowPayload {
+  valence_mean: number | null
+  frames: number
+  face_present_ratio: number | null
+  expression: { positive: number; neutral: number; negative: number; confused: number } | null
+}
+
 export interface AiTrackingSummary {
   focusScore: number | null
   distractions: number
@@ -129,6 +136,12 @@ export interface AiTrackingSummary {
   sindex: number | null
   level: string
   savedToDb: boolean
+  sessionId?: string | null
+  expressionWindows?: AiExpressionWindowPayload[]
+  etext?: number | null
+  stars?: number | null
+  sentimentLabel?: string | null
+  model?: string | null
 }
 
 export interface AiEngagementWidgetHandle {
@@ -142,6 +155,7 @@ export interface AiEngagementWidgetProps {
   lessonVideo?: HTMLVideoElement | null
   initialAi?: InitialAiSession | null
   defaultExpanded?: boolean
+  onFeedbackSaved?: (summary: AiTrackingSummary) => void
 }
 
 export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagementWidgetProps>(
@@ -153,6 +167,7 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
       lessonVideo = null,
       initialAi = null,
       defaultExpanded,
+      onFeedbackSaved,
     },
     ref,
   ) {
@@ -461,6 +476,9 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
 
         let savedToDb = false
         let sindex: number | null = null
+        let etext: number | null = null
+        let sentimentLabel: string | null = null
+        let model: string | null = null
         if (sessionIdRef.current) {
           try {
             await api.saveSessionEngagement(sessionIdRef.current, {
@@ -482,6 +500,9 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
                 expressionWindows,
               })
               sindex = fb.sindex ?? null
+              etext = fb.etext ?? null
+              sentimentLabel = fb.sentimentLabel ? fb.sentimentLabel.toUpperCase() : null
+              model = fb.model ?? null
             }
           } catch {
             // Ignore network error so submission proceeds
@@ -504,6 +525,12 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
                   ? 'MEDIUM'
                   : 'DISTRACTED',
           savedToDb,
+          sessionId: sessionIdRef.current,
+          expressionWindows,
+          etext,
+          stars: null,
+          sentimentLabel,
+          model,
         }
         finishedSummaryRef.current = out
         return out
@@ -589,6 +616,33 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
         model: fb.model ?? null,
         savedToDb: true,
       })
+      const avgFocusClamped =
+        avgFocus != null ? Number(clamp(avgFocus, 0, 100).toFixed(2)) : null
+      const manualSummary: AiTrackingSummary = {
+        focusScore: avgFocusClamped,
+        distractions: distractionsRef.current,
+        totalDurationSec: totalDur,
+        focusedDurationSec: focusedDur,
+        eface: fb.eface ?? eface,
+        sindex: fb.sindex ?? null,
+        level:
+          avgFocusClamped == null
+            ? focusLevel
+            : avgFocusClamped >= 70
+              ? 'HIGH'
+              : avgFocusClamped >= 40
+                ? 'MEDIUM'
+                : 'DISTRACTED',
+        savedToDb: true,
+        sessionId: sessionIdRef.current,
+        expressionWindows,
+        etext: fb.etext ?? null,
+        stars: fb.stars ?? stars,
+        sentimentLabel: fb.sentimentLabel ? fb.sentimentLabel.toUpperCase() : null,
+        model: fb.model ?? null,
+      }
+      finishedSummaryRef.current = manualSummary
+      onFeedbackSaved?.(manualSummary)
       toast.success('Đã lưu phân tích AI', `Chỉ số hài lòng: ${fb.sindex.toFixed(1)}/100`)
     } catch (err) {
       toast.error('Lưu kết quả AI thất bại', errorMessage(err))

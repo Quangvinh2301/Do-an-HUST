@@ -1,3 +1,12 @@
+import { EXTRA_CURRICULUM_BY_ID, OFFICIAL_REFERENCES_BY_SKILL } from './lessonCurriculumExtra'
+
+export interface StudyReference {
+  title: string
+  source: string
+  url: string
+  note: string
+}
+
 export interface LectureSlide {
   startSec: number
   tag: string
@@ -40,6 +49,7 @@ export interface LessonCurriculum {
   studySections: StudySection[]
   vocab: VocabRow[]
   quickCheck: QuickCheckItem
+  references?: StudyReference[]
 }
 
 const CURRICULUM_BY_ID: Record<string, LessonCurriculum> = {
@@ -1737,8 +1747,12 @@ export function getLessonCurriculum(
   lessonTitle: string,
   courseTitle?: string,
 ): LessonCurriculum {
-  const exact = CURRICULUM_BY_ID[lessonId]
-  if (exact) return exact
+  const exact = CURRICULUM_BY_ID[lessonId] ?? EXTRA_CURRICULUM_BY_ID[lessonId]
+  if (exact) {
+    return exact.references && exact.references.length > 0
+      ? exact
+      : { ...exact, references: OFFICIAL_REFERENCES_BY_SKILL[exact.skill] }
+  }
 
   const text = `${lessonTitle} ${courseTitle ?? ''}`.toLowerCase()
   const skill: LessonCurriculum['skill'] = text.includes('writing') || text.includes('task')
@@ -1752,6 +1766,7 @@ export function getLessonCurriculum(
   return {
     skill,
     bandTarget: 'Band 6.0 – 7.5',
+    references: OFFICIAL_REFERENCES_BY_SKILL[skill],
     summary: `Nội dung trọng tâm, chiến thuật làm bài và bộ từ vựng học thuật cho chủ đề "${lessonTitle}".`,
     objectives: [
       `Nắm vững phương pháp tiếp cận và tiêu chí đánh giá IELTS cho bài "${lessonTitle}".`,
@@ -1911,6 +1926,22 @@ export function openPrintableStudyGuide(
           .join('')}
       </tbody>
     </table>
+
+    ${
+      curriculum.references && curriculum.references.length > 0
+        ? `<h2>Tài liệu chính thống & Giáo trình tham khảo chuẩn IELTS</h2>
+    <ul>
+      ${curriculum.references
+        .map(
+          (r) =>
+            `<li><strong>${escapeHtml(r.title)}</strong> (${escapeHtml(r.source)}): ${escapeHtml(r.note)}${
+              r.url ? ` — <a href="${escapeHtml(r.url)}" target="_blank">${escapeHtml(r.url)}</a>` : ''
+            }</li>`,
+        )
+        .join('')}
+    </ul>`
+        : ''
+    }
   </div>
 </body>
 </html>`

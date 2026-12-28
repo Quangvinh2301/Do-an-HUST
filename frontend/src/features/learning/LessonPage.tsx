@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
+  Activity,
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Clock,
   Download,
   ExternalLink,
   FileText,
@@ -17,24 +21,34 @@ import {
   PanelLeft,
   Play,
   Plus,
+  ShieldAlert,
   Sparkles,
   SquarePen,
+  Star,
+  Target,
   ThumbsDown,
   ThumbsUp,
   Trash2,
   X,
 } from 'lucide-react'
-import { AiEngagementWidget } from '@/components/ai/AiEngagementWidget'
+import {
+  AiEngagementWidget,
+  loadLandmarker,
+  type AiEngagementWidgetHandle,
+  type AiTrackingSummary,
+  type InitialAiSession,
+} from '@/components/ai/AiEngagementWidget'
 import { VocabChatWidget } from '@/components/vocab/VocabChatWidget'
 import { ExerciseHorizontalCard } from '@/components/ExerciseHorizontalCard'
 import { Logo } from '@/components/Logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/input'
 import { ProgressBar } from '@/components/ui/progress'
 import { ErrorState, PageLoader } from '@/components/ui/states'
 import { ThemeToggle, UserMenu } from '@/layouts/UserMenu'
-import { errorMessage } from '@/lib/api'
+import { api, errorMessage } from '@/lib/api'
 import {
   useCourseDetail,
   useExercises,
@@ -42,10 +56,130 @@ import {
   useUpdateLessonProgress,
 } from '@/lib/queries'
 import { cn, formatClock, formatDuration, SKILL_LABEL } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/stores/toast'
 import { CourseraVideoPlayer } from './CourseraVideoPlayer'
 import { getLessonCurriculum, openPrintableStudyGuide } from './lessonCurriculum'
 import { LessonDiscussionPanel } from './LessonDiscussionPanel'
+
+function LessonAiMetric({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Target
+  label: string
+  value: string
+}) {
+  return (
+    <div className="rounded-2xl bg-muted/50 p-4">
+      <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+        <Icon className="size-4 text-primary" /> {label}
+      </p>
+      <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-foreground">{value}</p>
+    </div>
+  )
+}
+
+function LessonAiFocusReportCard({
+  report,
+  onOpenModal,
+}: {
+  report: AiTrackingSummary
+  onOpenModal?: () => void
+}) {
+  const levelText =
+    report.level === 'HIGH'
+      ? 'Tập trung cao'
+      : report.level === 'DISTRACTED'
+        ? 'Mất tập trung'
+        : 'Trung bình'
+  const levelTone =
+    report.level === 'HIGH'
+      ? 'success-soft'
+      : report.level === 'DISTRACTED'
+        ? 'danger'
+        : 'warning'
+
+  return (
+    <div className="card space-y-4 border-primary/25 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Camera className="size-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-foreground">
+              Kết quả AI Giám sát tập trung bài học
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Camera đã tự động tắt khi kết thúc bài học
+              {report.savedToDb ? ' · Đã lưu dữ liệu phiên học' : ''}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge tone={levelTone}>{levelText}</Badge>
+          {onOpenModal && (
+            <Button type="button" variant="outline" size="sm" onClick={onOpenModal}>
+              <Sparkles className="size-3.5" /> Đánh giá S-Index
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <LessonAiMetric
+          icon={Target}
+          label="Độ tập trung TB"
+          value={report.focusScore != null ? `${report.focusScore.toFixed(1)}%` : '--'}
+        />
+        <LessonAiMetric
+          icon={Clock}
+          label="Thời gian tập trung"
+          value={`${formatClock(report.focusedDurationSec)} / ${formatClock(report.totalDurationSec)}`}
+        />
+        <LessonAiMetric
+          icon={AlertTriangle}
+          label="Số lần sao nhãng"
+          value={`${report.distractions} lần`}
+        />
+        <LessonAiMetric
+          icon={Activity}
+          label={report.sindex != null ? 'Chỉ số hài lòng (S-Index)' : 'Biểu cảm (E_face)'}
+          value={
+            report.sindex != null
+              ? `${report.sindex.toFixed(1)}/100`
+              : report.eface != null
+                ? report.eface.toFixed(2)
+                : '--'
+          }
+        />
+      </div>
+
+      {(report.stars != null || report.etext != null || report.sentimentLabel) && (
+        <div className="flex flex-wrap items-center gap-3 border-t pt-3 text-xs text-muted-foreground">
+          {report.eface != null && (
+            <span>
+              Biểu cảm khuôn mặt (<b>E_face</b>): <b>{report.eface.toFixed(2)}</b>
+            </span>
+          )}
+          {report.etext != null && (
+            <span>
+              Cảm xúc nhận xét (<b>E_text</b>): <b>{report.etext.toFixed(2)}</b>
+              {report.sentimentLabel ? ` (${report.sentimentLabel})` : ''}
+            </span>
+          )}
+          {report.stars != null && (
+            <span>
+              Đánh giá sao: <b>{report.stars}/5 ★</b>
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 type RightTab = 'transcript' | 'notes' | 'files' | null
 
@@ -59,11 +193,28 @@ interface LessonNote {
 export function LessonPage() {
   const { courseId = '', sectionId = '', lessonId = '' } = useParams()
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
 
   const courseQuery = useCourseDetail(courseId)
   const lessonQuery = useLesson(lessonId)
   const exercisesQuery = useExercises({ courseId })
   const updateProgress = useUpdateLessonProgress(courseId)
+
+  const aiWidgetRef = useRef<AiEngagementWidgetHandle | null>(null)
+  const activeStreamRef = useRef<MediaStream | null>(null)
+
+  const [lessonStarted, setLessonStarted] = useState(false)
+  const [gateLoading, setGateLoading] = useState(false)
+  const [gateError, setGateError] = useState<string | null>(null)
+  const [lessonAiInit, setLessonAiInit] = useState<InitialAiSession | null>(null)
+  const [lessonAiReport, setLessonAiReport] = useState<AiTrackingSummary | null>(null)
+  const [reportModalOpen, setReportModalOpen] = useState(false)
+  const [finishingLesson, setFinishingLesson] = useState(false)
+  const [pendingNextPath, setPendingNextPath] = useState<string | null>(null)
+  const [ratingStars, setRatingStars] = useState<number>(5)
+  const [ratingComment, setRatingComment] = useState('')
+  const [ratingSubmitting, setRatingSubmitting] = useState(false)
+  const [ratingSaved, setRatingSaved] = useState(false)
 
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [goalOpen, setGoalOpen] = useState(true)
@@ -83,6 +234,20 @@ export function LessonPage() {
   const noteStorageKey = `ielts_lesson_notes_${lessonId}`
 
   useEffect(() => {
+    activeStreamRef.current?.getTracks().forEach((t) => t.stop())
+    activeStreamRef.current = null
+    setLessonStarted(false)
+    setGateLoading(false)
+    setGateError(null)
+    setLessonAiInit(null)
+    setLessonAiReport(null)
+    setReportModalOpen(false)
+    setFinishingLesson(false)
+    setPendingNextPath(null)
+    setRatingStars(5)
+    setRatingComment('')
+    setRatingSaved(false)
+    setLessonVideoEl(null)
     setFeedback(null)
     setCurrentTime(0)
     setSelectedAnswer(null)
@@ -92,7 +257,14 @@ export function LessonPage() {
     } catch {
       setNotes([])
     }
-  }, [noteStorageKey])
+  }, [lessonId, noteStorageKey])
+
+  useEffect(() => {
+    return () => {
+      activeStreamRef.current?.getTracks().forEach((t) => t.stop())
+      activeStreamRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     const activeSec = lessonQuery.data?.sectionId || sectionId
@@ -125,6 +297,46 @@ export function LessonPage() {
       ),
     [sortedSections],
   )
+
+  const handleConfirmCameraAndStart = useCallback(async () => {
+    if (!lesson) return
+    if (!user?.id) {
+      setGateError('Bị từ chối: Bạn cần đăng nhập trước khi vào học bài.')
+      return
+    }
+    setGateLoading(true)
+    setGateError(null)
+    let stream: MediaStream | null = null
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Trình duyệt không hỗ trợ webcam.')
+      }
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      })
+      const [landmarker, session] = await Promise.all([
+        loadLandmarker(),
+        api.startStudySession({ userId: user.id, lessonId: lesson.id }),
+      ])
+      activeStreamRef.current = stream
+      setLessonAiInit({ stream, landmarker, sessionId: session.id })
+      setLessonStarted(true)
+      toast.success(
+        'Đã bật Camera AI',
+        'Hệ thống đang theo dõi độ tập trung và sẽ trả báo cáo phân tích sau khi kết thúc bài học.',
+      )
+    } catch (err) {
+      stream?.getTracks().forEach((t) => t.stop())
+      const msg = errorMessage(err)
+      setGateError(
+        `Không thể vào bài học vì chưa bật được Camera AI (${msg}). Vui lòng kết nối webcam, cấp quyền truy cập cho trình duyệt và thử lại.`,
+      )
+      toast.error('Bắt buộc bật Camera AI', msg)
+    } finally {
+      setGateLoading(false)
+    }
+  }, [lesson, user?.id])
 
   if (courseQuery.isLoading || lessonQuery.isLoading) return <PageLoader />
   if (courseQuery.error || lessonQuery.error || !course || !lesson) {
@@ -166,6 +378,145 @@ export function LessonPage() {
     currentIdx >= 0 && currentIdx + 1 < flatLessons.length
       ? flatLessons[currentIdx + 1]
       : null
+
+  const resolveNextTarget = () => {
+    if (nextLessonEntry) {
+      return {
+        path: `/learn/${course.id}/${nextLessonEntry.secId}/lessons/${nextLessonEntry.lesson.id}`,
+        label: 'Sang bài học tiếp theo',
+      }
+    }
+    if (lesson.exercises[0]) {
+      return {
+        path: `/run/${lesson.exercises[0].id}`,
+        label: 'Làm bài luyện tập ngay',
+      }
+    }
+    if (activeSection) {
+      return {
+        path: `/learn/${course.id}/${activeSection.id}/syllabus`,
+        label: 'Quay lại lộ trình khóa học',
+      }
+    }
+    return null
+  }
+
+  const nextTarget = resolveNextTarget()
+
+  if (!lessonStarted) {
+    return (
+      <div className="flex min-h-screen flex-col bg-surface text-foreground">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b bg-surface px-4 lg:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Logo subtitle="COURSEWARE" />
+            <span className="hidden h-5 w-px bg-border sm:block" />
+            {activeSection && (
+              <Link
+                to={`/learn/${course.id}/${activeSection.id}/syllabus`}
+                className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
+              >
+                <ArrowLeft className="size-3.5" />
+                {activeSection.skillType ? SKILL_LABEL[activeSection.skillType] : 'Lộ trình'} · Quay lại khóa học
+              </Link>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <UserMenu />
+          </div>
+        </header>
+
+        <main className="flex flex-1 items-center justify-center px-4 py-10">
+          <div className="card w-full max-w-2xl space-y-6 p-6 shadow-lg sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary-soft px-3 py-1 text-xs font-bold text-primary">
+                <Camera className="size-3.5" /> Bắt buộc bật Camera AI · Toàn bộ khóa học
+              </div>
+              <Badge tone="muted">
+                {curriculum.skill} · {curriculum.bandTarget}
+              </Badge>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {course.title} {activeSection ? `· ${activeSection.title}` : ''}
+              </p>
+              <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+                {lesson.title}
+              </h1>
+              <p className="text-sm leading-relaxed text-muted-foreground">{curriculum.summary}</p>
+              {lesson.videoDuration && (
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <Clock className="size-3.5 text-primary" /> Thời lượng dự kiến:{' '}
+                  {formatDuration(lesson.videoDuration)}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-primary/20 bg-primary-soft/35 p-4 text-sm">
+              <p className="flex items-center gap-2 font-bold text-foreground">
+                <Sparkles className="size-4 text-primary" /> Yêu cầu bật Camera AI để vào bài học
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Mọi bài học trong tất cả khóa học đều yêu cầu bật Camera AI (MediaPipe
+                FaceLandmarker) để đo độ tập trung theo thời gian thực và phát hiện sao nhãng. Sau
+                khi bạn kết thúc bài học, hệ thống sẽ <b>tự động tắt camera</b> và trả{' '}
+                <b>báo cáo phân tích AI</b> (Độ tập trung TB, Thời gian tập trung, Số lần sao nhãng
+                và Chỉ số hài lòng S-Index) tương tự các bài luyện tập. Hình ảnh được xử lý 100%
+                cục bộ trên trình duyệt, không lưu hay gửi video khuôn mặt lên máy chủ.
+              </p>
+            </div>
+
+            {curriculum.objectives.length > 0 && (
+              <div className="rounded-2xl border bg-muted/25 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Nội dung bạn sẽ nắm vững sau bài học này
+                </p>
+                <ul className="mt-2 space-y-1.5 text-xs text-foreground">
+                  {curriculum.objectives.map((obj, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" />
+                      <span>{obj}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {gateError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl border border-danger/35 bg-danger-soft p-3.5 text-sm text-danger"
+              >
+                <ShieldAlert className="mt-0.5 size-4 shrink-0" />
+                <span>{gateError}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={gateLoading}
+                onClick={() => {
+                  if (activeSection) {
+                    navigate(`/learn/${course.id}/${activeSection.id}/syllabus`)
+                  } else {
+                    navigate(`/courses/${course.id}`)
+                  }
+                }}
+              >
+                <ArrowLeft className="size-4" /> Quay lại lộ trình
+              </Button>
+              <Button type="button" loading={gateLoading} onClick={handleConfirmCameraAndStart}>
+                <Camera className="size-4" /> Bật Camera AI & Bắt đầu học bài
+              </Button>
+            </div>
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   const toggleModule = (id: string) => {
     setExpandedModules((prev) => {
@@ -212,49 +563,119 @@ export function LessonPage() {
     setSeekRequest((prev) => ({ time: sec, seq: (prev?.seq ?? 0) + 1 }))
   }
 
-  const markDone = (targetStatus?: 'COMPLETED' | 'IN_PROGRESS') => {
-    const nextStatus = targetStatus ?? (completed ? 'IN_PROGRESS' : 'COMPLETED')
+  const persistLessonCompletion = (targetStatus: 'COMPLETED' | 'IN_PROGRESS', silent = false) => {
     const watchedSeconds = Math.max(
       lesson.progress?.watchedSeconds ?? 0,
       Math.round(currentTime),
-      nextStatus === 'COMPLETED' ? (lesson.videoDuration ?? 60) : 0,
+      targetStatus === 'COMPLETED' ? (lesson.videoDuration ?? 60) : 0,
     )
     updateProgress.mutate(
       {
         lessonId: lesson.id,
-        status: nextStatus,
+        status: targetStatus,
         watchedSeconds,
         lastPositionSeconds: Math.round(currentTime),
       },
       {
         onSuccess: () => {
-          toast.success(
-            nextStatus === 'COMPLETED'
-              ? 'Đã đánh dấu hoàn thành bài học!'
-              : 'Đã chuyển về trạng thái đang học',
-          )
+          if (!silent) {
+            toast.success(
+              targetStatus === 'COMPLETED'
+                ? 'Đã hoàn thành bài học & lưu tiến độ!'
+                : 'Đã chuyển về trạng thái đang học',
+            )
+          }
         },
         onError: (err) => toast.error('Không cập nhật được tiến độ', errorMessage(err)),
       },
     )
   }
 
-  const handleGoToNextItem = () => {
-    if (!completed) {
-      updateProgress.mutate({ lessonId: lesson.id, status: 'COMPLETED' })
-    }
-    if (nextLessonEntry) {
-      navigate(
-        `/learn/${course.id}/${nextLessonEntry.secId}/lessons/${nextLessonEntry.lesson.id}`,
+  const finishLessonAndShowAiReport = async (nextPathAfterReport: string | null = null) => {
+    if (finishingLesson) return
+    setFinishingLesson(true)
+    try {
+      let report = lessonAiReport
+      if (!report && aiWidgetRef.current) {
+        report = await aiWidgetRef.current.finishTracking()
+      }
+      activeStreamRef.current?.getTracks().forEach((t) => t.stop())
+      activeStreamRef.current = null
+      persistLessonCompletion('COMPLETED', true)
+      if (report) {
+        setLessonAiReport(report)
+        try {
+          sessionStorage.setItem(`lesson_ai_report_${lesson.id}`, JSON.stringify(report))
+        } catch {
+          // ignore storage errors
+        }
+      }
+      setPendingNextPath(nextPathAfterReport)
+      setReportModalOpen(true)
+      toast.success(
+        'Đã kết thúc bài học & tắt Camera AI',
+        report?.focusScore != null
+          ? `Độ tập trung trung bình: ${report.focusScore.toFixed(1)}%`
+          : 'Báo cáo phân tích AI của phiên học đã sẵn sàng.',
       )
+    } finally {
+      setFinishingLesson(false)
+    }
+  }
+
+  const handleSubmitLessonRating = async () => {
+    if (!lessonAiReport?.sessionId) {
+      toast.error('Thiếu phiên học', 'Không tìm thấy mã phiên học để cập nhật S-Index.')
       return
     }
-    if (lesson.exercises[0]) {
-      navigate(`/run/${lesson.exercises[0].id}`)
+    setRatingSubmitting(true)
+    try {
+      const fb = await api.submitSessionFeedback(lessonAiReport.sessionId, {
+        stars: ratingStars,
+        comment: ratingComment.trim() || null,
+        eFaceScore: lessonAiReport.eface,
+        expressionWindows: lessonAiReport.expressionWindows ?? [],
+      })
+      const updated: AiTrackingSummary = {
+        ...lessonAiReport,
+        sindex: fb.sindex ?? lessonAiReport.sindex,
+        eface: fb.eface ?? lessonAiReport.eface,
+        etext: fb.etext ?? null,
+        stars: fb.stars ?? ratingStars,
+        sentimentLabel: fb.sentimentLabel ? fb.sentimentLabel.toUpperCase() : null,
+        model: fb.model ?? null,
+        savedToDb: true,
+      }
+      setLessonAiReport(updated)
+      setRatingSaved(true)
+      toast.success('Đã cập nhật S-Index đa phương thức', `Chỉ số hài lòng: ${fb.sindex.toFixed(1)}/100`)
+    } catch (err) {
+      toast.error('Không cập nhật được S-Index', errorMessage(err))
+    } finally {
+      setRatingSubmitting(false)
+    }
+  }
+
+  const markDone = (targetStatus?: 'COMPLETED' | 'IN_PROGRESS') => {
+    const nextStatus = targetStatus ?? (completed && lessonAiReport ? 'IN_PROGRESS' : 'COMPLETED')
+    if (nextStatus === 'COMPLETED' && !lessonAiReport) {
+      void finishLessonAndShowAiReport(null)
       return
     }
-    if (activeSection) {
-      navigate(`/learn/${course.id}/${activeSection.id}/syllabus`)
+    persistLessonCompletion(nextStatus)
+  }
+
+  const handleGoToNextItem = () => {
+    const dest = nextTarget?.path ?? null
+    if (!lessonAiReport) {
+      void finishLessonAndShowAiReport(dest)
+      return
+    }
+    if (!completed) {
+      persistLessonCompletion('COMPLETED', true)
+    }
+    if (dest) {
+      navigate(dest)
     }
   }
 
@@ -471,7 +892,11 @@ export function LessonPage() {
                   onVideoRef={setLessonVideoEl}
                   onOpenTranscript={() => setRightTab('transcript')}
                   onEnded={() => {
-                    if (!completed) markDone('COMPLETED')
+                    if (!lessonAiReport) {
+                      void finishLessonAndShowAiReport(null)
+                    } else if (!completed) {
+                      persistLessonCompletion('COMPLETED')
+                    }
                   }}
                 />
               ) : (
@@ -537,9 +962,25 @@ export function LessonPage() {
               )}
             </div>
 
-            {/* Title + Save Note Row */}
+            {/* Title + Camera AI Status + Save Note Row */}
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
+                <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                  {lessonAiReport ? (
+                    <button
+                      type="button"
+                      onClick={() => setReportModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success-soft px-2.5 py-0.5 text-[11px] font-bold text-success transition-opacity hover:opacity-85"
+                    >
+                      <Camera className="size-3" /> Đã phân tích AI · Xem báo cáo
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+                      Camera AI đang giám sát tập trung
+                    </span>
+                  )}
+                </div>
                 <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                   {lesson.title}
                 </h1>
@@ -604,25 +1045,38 @@ export function LessonPage() {
 
                 <Button
                   type="button"
-                  variant={completed ? 'success' : 'outline'}
+                  variant={completed && lessonAiReport ? 'success' : 'primary'}
                   size="sm"
-                  loading={updateProgress.isPending}
+                  loading={finishingLesson || updateProgress.isPending}
                   onClick={() => markDone()}
                 >
                   <CheckCircle2 />
-                  {completed ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}
+                  {!lessonAiReport
+                    ? 'Kết thúc bài học & Xem kết quả AI'
+                    : completed
+                      ? 'Đã hoàn thành'
+                      : 'Đánh dấu hoàn thành'}
                 </Button>
               </div>
 
               <Button
                 type="button"
                 variant="outline"
+                disabled={finishingLesson}
                 onClick={handleGoToNextItem}
                 className="rounded-xl border-slate-300 px-5 font-semibold dark:border-slate-700"
               >
-                Go to next item <ArrowRight />
+                {lessonAiReport ? 'Sang mục tiếp theo' : 'Hoàn thành & Sang tiếp'} <ArrowRight />
               </Button>
             </div>
+
+            {/* Post-lesson AI Focus Report Card (mirrors ResultPage AiFocusReportCard) */}
+            {lessonAiReport && (
+              <LessonAiFocusReportCard
+                report={lessonAiReport}
+                onOpenModal={() => setReportModalOpen(true)}
+              />
+            )}
 
             {/* Built-in Study Guide, Key Vocabulary & Quick Check (All 22 lessons) */}
             <section className="card space-y-5 p-5 sm:p-6">
@@ -780,6 +1234,53 @@ export function LessonPage() {
                   </p>
                 )}
               </div>
+              {/* Official IELTS References & Textbook Roadmap */}
+              {curriculum.references && curriculum.references.length > 0 && (
+                <div className="space-y-3 rounded-2xl border border-border/80 bg-muted/20 p-4">
+                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+                    <BookOpen className="size-3.5" /> Tài liệu chính thống & Giáo trình tham khảo chuẩn IELTS
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {curriculum.references.map((refItem, idx) =>
+                      refItem.url ? (
+                        <a
+                          key={idx}
+                          href={refItem.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="group flex items-start justify-between gap-2 rounded-xl border bg-surface p-3 text-xs transition-colors hover:border-primary/45 hover:bg-primary-soft/25"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <p className="font-bold text-foreground group-hover:text-primary">
+                              {refItem.title}
+                            </p>
+                            <p className="text-[11px] font-semibold text-primary/80">
+                              {refItem.source}
+                            </p>
+                            <p className="text-[11px] leading-relaxed text-muted-foreground">
+                              {refItem.note}
+                            </p>
+                          </div>
+                          <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" />
+                        </a>
+                      ) : (
+                        <div
+                          key={idx}
+                          className="rounded-xl border bg-surface p-3 text-xs space-y-1"
+                        >
+                          <p className="font-bold text-foreground">{refItem.title}</p>
+                          <p className="text-[11px] font-semibold text-primary/80">
+                            {refItem.source}
+                          </p>
+                          <p className="text-[11px] leading-relaxed text-muted-foreground">
+                            {refItem.note}
+                          </p>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Exercises attached to this lesson */}
@@ -935,6 +1436,32 @@ export function LessonPage() {
                   </a>
                 )}
 
+                {curriculum.references && curriculum.references.some((r) => Boolean(r.url)) && (
+                  <div className="space-y-2 border-t pt-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Nguồn chính thống IELTS
+                    </p>
+                    {curriculum.references
+                      .filter((r) => Boolean(r.url))
+                      .map((r, idx) => (
+                        <a
+                          key={idx}
+                          href={r.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-2.5 rounded-xl border p-3 text-xs transition-colors hover:bg-muted/50"
+                        >
+                          <BookOpen className="size-4 shrink-0 text-primary" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold text-foreground">{r.source}</p>
+                            <p className="truncate text-[11px] text-muted-foreground">{r.title}</p>
+                          </div>
+                          <ExternalLink className="size-3.5 shrink-0 text-primary" />
+                        </a>
+                      ))}
+                  </div>
+                )}
+
                 {lesson.exercises.length > 0 && (
                   <div className="space-y-2 border-t pt-3">
                     <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
@@ -988,15 +1515,194 @@ export function LessonPage() {
       </div>
 
       {/* Floating AI Dictionary */}
-      <VocabChatWidget lessonId={lesson.id} />
+      <VocabChatWidget lessonId={lesson.id} studySessionId={lessonAiInit?.sessionId} />
 
-      {/* Floating AI Engagement Monitor */}
-      <AiEngagementWidget
-        variant="floating"
-        lessonId={lesson.id}
-        contentType={lesson.videoUrl ? 'VIDEO' : 'PRACTICE'}
-        lessonVideo={lessonVideoEl}
-      />
+      {/* Floating AI Engagement Monitor (started via mandatory Camera AI gate) */}
+      {lessonAiInit && (
+        <AiEngagementWidget
+          key={lessonAiInit.sessionId}
+          ref={aiWidgetRef}
+          variant="floating"
+          lessonId={lesson.id}
+          contentType={lesson.videoUrl ? 'VIDEO' : 'PRACTICE'}
+          initialAi={lessonAiInit}
+          defaultExpanded={true}
+          lessonVideo={lessonVideoEl}
+          onFeedbackSaved={(summary) => {
+            activeStreamRef.current?.getTracks().forEach((t) => t.stop())
+            activeStreamRef.current = null
+            setLessonAiReport(summary)
+            persistLessonCompletion('COMPLETED', true)
+          }}
+        />
+      )}
+
+      {/* Post-Lesson AI Analysis Report Dialog */}
+      <Dialog open={reportModalOpen} onOpenChange={setReportModalOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+            <Camera className="size-5 text-primary" /> Kết quả phân tích Camera AI sau bài học
+          </DialogTitle>
+
+          {lessonAiReport ? (
+            <div className="mt-3 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+                <span>
+                  Camera đã tự động tắt · Bài học đã được đánh dấu <b>Hoàn thành</b>
+                  {lessonAiReport.savedToDb ? ' · Đã lưu phiên học LMS' : ''}
+                </span>
+                <Badge
+                  tone={
+                    lessonAiReport.level === 'HIGH'
+                      ? 'success-soft'
+                      : lessonAiReport.level === 'DISTRACTED'
+                        ? 'danger'
+                        : 'warning'
+                  }
+                >
+                  {lessonAiReport.level === 'HIGH'
+                    ? 'Tập trung cao'
+                    : lessonAiReport.level === 'DISTRACTED'
+                      ? 'Mất tập trung'
+                      : 'Trung bình'}
+                </Badge>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <LessonAiMetric
+                  icon={Target}
+                  label="Độ tập trung TB"
+                  value={
+                    lessonAiReport.focusScore != null
+                      ? `${lessonAiReport.focusScore.toFixed(1)}%`
+                      : '--'
+                  }
+                />
+                <LessonAiMetric
+                  icon={Clock}
+                  label="Thời gian tập trung"
+                  value={`${formatClock(lessonAiReport.focusedDurationSec)} / ${formatClock(lessonAiReport.totalDurationSec)}`}
+                />
+                <LessonAiMetric
+                  icon={AlertTriangle}
+                  label="Số lần sao nhãng"
+                  value={`${lessonAiReport.distractions} lần`}
+                />
+                <LessonAiMetric
+                  icon={Activity}
+                  label={
+                    lessonAiReport.sindex != null
+                      ? 'Chỉ số hài lòng (S-Index)'
+                      : 'Biểu cảm (E_face)'
+                  }
+                  value={
+                    lessonAiReport.sindex != null
+                      ? `${lessonAiReport.sindex.toFixed(1)}/100`
+                      : lessonAiReport.eface != null
+                        ? lessonAiReport.eface.toFixed(2)
+                        : '--'
+                  }
+                />
+              </div>
+
+              {/* Optional Multimodal S-Index Rating */}
+              {lessonAiReport.sessionId && (
+                <div className="space-y-3 rounded-2xl border bg-muted/20 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-foreground">
+                      Đánh giá bài học để cập nhật S-Index đa phương thức (E_face + PhoBERT + Sao)
+                    </p>
+                    {ratingSaved && (
+                      <Badge tone="success-soft">Đã cập nhật S-Index</Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setRatingStars(n)}
+                        className="rounded-lg p-1 transition hover:bg-muted"
+                      >
+                        <Star
+                          className={cn(
+                            'size-5',
+                            n <= ratingStars
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-400',
+                          )}
+                        />
+                      </button>
+                    ))}
+                    <span className="ml-2 text-xs font-semibold text-muted-foreground">
+                      {ratingStars}/5 sao
+                    </span>
+                  </div>
+                  <Textarea
+                    rows={2}
+                    value={ratingComment}
+                    onChange={(e) => setRatingComment(e.target.value)}
+                    placeholder="Nhập nhận xét tiếng Việt về bài học (VD: Ví dụ rõ ràng, dễ hiểu...)"
+                  />
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      loading={ratingSubmitting}
+                      onClick={handleSubmitLessonRating}
+                    >
+                      <Sparkles className="size-3.5" /> Cập nhật S-Index & Lưu LMS
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setReportModalOpen(false)}
+                >
+                  Ở lại xem bài học
+                </Button>
+                {(pendingNextPath || nextTarget?.path) && (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const dest = pendingNextPath || nextTarget?.path
+                      setReportModalOpen(false)
+                      if (dest) navigate(dest)
+                    }}
+                  >
+                    {nextTarget?.label ?? 'Tiếp tục lộ trình'} <ArrowRight className="size-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 space-y-4 text-sm text-muted-foreground">
+              <p>Phiên học đã kết thúc và bài học đã được đánh dấu hoàn thành.</p>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setReportModalOpen(false)}>
+                  Đóng
+                </Button>
+                {(pendingNextPath || nextTarget?.path) && (
+                  <Button
+                    onClick={() => {
+                      const dest = pendingNextPath || nextTarget?.path
+                      setReportModalOpen(false)
+                      if (dest) navigate(dest)
+                    }}
+                  >
+                    {nextTarget?.label ?? 'Tiếp tục'} <ArrowRight className="size-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
