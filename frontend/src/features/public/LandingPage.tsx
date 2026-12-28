@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -81,9 +81,22 @@ const MARQUEE_ITEMS = [
 export function LandingPage() {
   const user = useAuthStore((s) => s.user)
   const navigate = useNavigate()
-  const { data } = usePublicCatalog()
+  const { data, isFetching } = usePublicCatalog()
   const [previewCourse, setPreviewCourse] = useState<PublicCourseCard | null>(null)
   const [demoTab, setDemoTab] = useState<DemoTab>('writing')
+
+  // Warm up backend silently on landing mount so /login & catalog respond fast
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || ''
+    if (/^https?:\/\//i.test(apiBase)) {
+      try {
+        const origin = new URL(apiBase).origin
+        void fetch(`${origin}/actuator/health`, { mode: 'no-cors' }).catch(() => {})
+      } catch {
+        // ignore invalid URL
+      }
+    }
+  }, [])
 
   const stats = data?.stats ?? {
     totalCourses: 8,
@@ -94,6 +107,7 @@ export function LandingPage() {
   const courses = data?.courses ?? []
   const plans = data?.plans ?? []
   const reviews = data?.featuredReviews ?? []
+  const catalogLoading = !data && isFetching
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -445,6 +459,16 @@ export function LandingPage() {
           </Reveal>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {catalogLoading &&
+              Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="card h-80 animate-pulse p-6">
+                  <div className="h-20 rounded-xl bg-muted/60" />
+                  <div className="mt-4 h-4 w-3/4 rounded bg-muted/60" />
+                  <div className="mt-2 h-3 w-full rounded bg-muted/40" />
+                  <div className="mt-2 h-3 w-2/3 rounded bg-muted/40" />
+                  <div className="mt-8 h-9 w-full rounded-xl bg-muted/50" />
+                </div>
+              ))}
             {courses.slice(0, 6).map((c, idx) => {
               const isFree = c.priceVnd <= 0
               const hasDiscount = c.originalPriceVnd > c.priceVnd && !isFree
@@ -576,6 +600,19 @@ export function LandingPage() {
         </Reveal>
 
         <div className="mt-12 grid gap-6 lg:grid-cols-3">
+          {catalogLoading &&
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="card h-96 animate-pulse p-7">
+                <div className="h-5 w-1/2 rounded bg-muted/60" />
+                <div className="mt-4 h-8 w-1/3 rounded bg-muted/60" />
+                <div className="mt-6 space-y-2.5">
+                  <div className="h-3 w-full rounded bg-muted/40" />
+                  <div className="h-3 w-5/6 rounded bg-muted/40" />
+                  <div className="h-3 w-4/5 rounded bg-muted/40" />
+                </div>
+                <div className="mt-10 h-10 w-full rounded-xl bg-muted/50" />
+              </div>
+            ))}
           {plans.map((plan, idx) => {
             const innerCard = (
               <div className="relative flex h-full flex-col justify-between p-7">

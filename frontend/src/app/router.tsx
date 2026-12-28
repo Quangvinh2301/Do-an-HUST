@@ -1,60 +1,83 @@
+import { lazy, Suspense, type ComponentType } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
-import { AdminCoursesPage } from '@/features/admin/AdminCoursesPage'
-import { AdminDashboardPage } from '@/features/admin/AdminDashboardPage'
-import { AdminRevenuePage } from '@/features/admin/AdminRevenuePage'
-import { AdminUsersPage } from '@/features/admin/AdminUsersPage'
-import { AiTelemetryLabPage } from '@/features/ai-lab/AiTelemetryLabPage'
-import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
+import { PageLoader } from '@/components/ui/states'
 import { GuestOnly, RequireAuth, RequireRole } from '@/features/auth/guards'
-import { LoginPage } from '@/features/auth/LoginPage'
-import { OAuthCallbackPage } from '@/features/auth/OAuthCallbackPage'
-import { RegisterPage } from '@/features/auth/RegisterPage'
-import { CertificatesPage } from '@/features/certificates/CertificatesPage'
-import {
-  CheckoutPage,
-  OrdersHistoryPage,
-  PricingPage,
-} from '@/features/commerce/PricingAndCheckoutPage'
-import { CourseDetailPage } from '@/features/courses/CourseDetailPage'
-import { CourseListPage } from '@/features/courses/CourseListPage'
-import { CourseFlashcardsPage } from '@/features/flashcards/CourseFlashcardsPage'
-import { FlashcardHubPage } from '@/features/flashcards/FlashcardHubPage'
-import { FlashcardQuizPage } from '@/features/flashcards/FlashcardQuizPage'
-import { FlashcardStudyPage } from '@/features/flashcards/FlashcardStudyPage'
-import { ManageFlashcardDeckDetailPage } from '@/features/flashcards/ManageFlashcardDeckDetailPage'
-import { ManageFlashcardsPage } from '@/features/flashcards/ManageFlashcardsPage'
-import { HomePage } from '@/features/home/HomePage'
-import { CourseInfoPage } from '@/features/learning/CourseInfoPage'
-import { ExercisesPage } from '@/features/learning/ExercisesPage'
-import { FinalTestPage } from '@/features/learning/FinalTestPage'
-import { LessonPage } from '@/features/learning/LessonPage'
-import { OverviewPage } from '@/features/learning/OverviewPage'
-import { SyllabusPage } from '@/features/learning/SyllabusPage'
-import { NotFoundPage } from '@/features/NotFoundPage'
-import { PlacementTestPage } from '@/features/placement/PlacementTestPage'
-import { PracticeLabPage } from '@/features/practice/PracticeLabPage'
-import { ProfilePage } from '@/features/profile/ProfilePage'
 import { LandingPage } from '@/features/public/LandingPage'
-import {
-  CertificateVerifyPage,
-  PrivacyPolicyPage,
-  TermsPage,
-} from '@/features/public/LegalAndVerifyPages'
 import { RouteError } from '@/features/RouteError'
-import { RunnerPage } from '@/features/runner/RunnerPage'
-import { HistoryPage } from '@/features/submissions/HistoryPage'
-import { ResultPage } from '@/features/submissions/ResultPage'
-import { ReviewPage } from '@/features/submissions/ReviewPage'
-import { TeacherAnalyticsPage } from '@/features/teacher/TeacherAnalyticsPage'
-import { TeacherCourseDetailPage } from '@/features/teacher/TeacherCourseDetailPage'
-import { TeacherCoursesPage } from '@/features/teacher/TeacherCoursesPage'
-import { TeacherDashboardPage } from '@/features/teacher/TeacherDashboardPage'
-import { TeacherExerciseEditorPage } from '@/features/teacher/TeacherExerciseEditorPage'
-import { AppLayout } from '@/layouts/AppLayout'
-import { CourseLayout } from '@/layouts/CourseLayout'
-import { AdminLayout, TeacherLayout } from '@/layouts/RoleShellLayout'
 import { homePathForRole } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
+
+function lazyPage<T extends Record<string, unknown>, K extends keyof T>(
+  loader: () => Promise<T>,
+  exportName: K,
+) {
+  const Comp = lazy(() =>
+    loader().then((mod) => ({ default: mod[exportName] as ComponentType })),
+  )
+  return function LazyRouteWrapper() {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <Comp />
+      </Suspense>
+    )
+  }
+}
+
+// Layouts (lazy-loaded only after login)
+const AppLayout = lazyPage(() => import('@/layouts/AppLayout'), 'AppLayout')
+const CourseLayout = lazyPage(() => import('@/layouts/CourseLayout'), 'CourseLayout')
+const TeacherLayout = lazyPage(() => import('@/layouts/RoleShellLayout'), 'TeacherLayout')
+const AdminLayout = lazyPage(() => import('@/layouts/RoleShellLayout'), 'AdminLayout')
+
+// Public & Auth routes
+const LoginPage = lazyPage(() => import('@/features/auth/LoginPage'), 'LoginPage')
+const RegisterPage = lazyPage(() => import('@/features/auth/RegisterPage'), 'RegisterPage')
+const ForgotPasswordPage = lazyPage(() => import('@/features/auth/ForgotPasswordPage'), 'ForgotPasswordPage')
+const OAuthCallbackPage = lazyPage(() => import('@/features/auth/OAuthCallbackPage'), 'OAuthCallbackPage')
+const PrivacyPolicyPage = lazyPage(() => import('@/features/public/LegalAndVerifyPages'), 'PrivacyPolicyPage')
+const TermsPage = lazyPage(() => import('@/features/public/LegalAndVerifyPages'), 'TermsPage')
+const CertificateVerifyPage = lazyPage(() => import('@/features/public/LegalAndVerifyPages'), 'CertificateVerifyPage')
+const NotFoundPage = lazyPage(() => import('@/features/NotFoundPage'), 'NotFoundPage')
+
+// Student routes
+const HomePage = lazyPage(() => import('@/features/home/HomePage'), 'HomePage')
+const CourseListPage = lazyPage(() => import('@/features/courses/CourseListPage'), 'CourseListPage')
+const CourseDetailPage = lazyPage(() => import('@/features/courses/CourseDetailPage'), 'CourseDetailPage')
+const PricingPage = lazyPage(() => import('@/features/commerce/PricingAndCheckoutPage'), 'PricingPage')
+const CheckoutPage = lazyPage(() => import('@/features/commerce/PricingAndCheckoutPage'), 'CheckoutPage')
+const OrdersHistoryPage = lazyPage(() => import('@/features/commerce/PricingAndCheckoutPage'), 'OrdersHistoryPage')
+const CertificatesPage = lazyPage(() => import('@/features/certificates/CertificatesPage'), 'CertificatesPage')
+const PlacementTestPage = lazyPage(() => import('@/features/placement/PlacementTestPage'), 'PlacementTestPage')
+const PracticeLabPage = lazyPage(() => import('@/features/practice/PracticeLabPage'), 'PracticeLabPage')
+const AiTelemetryLabPage = lazyPage(() => import('@/features/ai-lab/AiTelemetryLabPage'), 'AiTelemetryLabPage')
+const FlashcardHubPage = lazyPage(() => import('@/features/flashcards/FlashcardHubPage'), 'FlashcardHubPage')
+const FlashcardStudyPage = lazyPage(() => import('@/features/flashcards/FlashcardStudyPage'), 'FlashcardStudyPage')
+const FlashcardQuizPage = lazyPage(() => import('@/features/flashcards/FlashcardQuizPage'), 'FlashcardQuizPage')
+const CourseFlashcardsPage = lazyPage(() => import('@/features/flashcards/CourseFlashcardsPage'), 'CourseFlashcardsPage')
+const HistoryPage = lazyPage(() => import('@/features/submissions/HistoryPage'), 'HistoryPage')
+const ProfilePage = lazyPage(() => import('@/features/profile/ProfilePage'), 'ProfilePage')
+const ResultPage = lazyPage(() => import('@/features/submissions/ResultPage'), 'ResultPage')
+const ReviewPage = lazyPage(() => import('@/features/submissions/ReviewPage'), 'ReviewPage')
+const OverviewPage = lazyPage(() => import('@/features/learning/OverviewPage'), 'OverviewPage')
+const SyllabusPage = lazyPage(() => import('@/features/learning/SyllabusPage'), 'SyllabusPage')
+const ExercisesPage = lazyPage(() => import('@/features/learning/ExercisesPage'), 'ExercisesPage')
+const FinalTestPage = lazyPage(() => import('@/features/learning/FinalTestPage'), 'FinalTestPage')
+const CourseInfoPage = lazyPage(() => import('@/features/learning/CourseInfoPage'), 'CourseInfoPage')
+const LessonPage = lazyPage(() => import('@/features/learning/LessonPage'), 'LessonPage')
+const RunnerPage = lazyPage(() => import('@/features/runner/RunnerPage'), 'RunnerPage')
+
+// Teacher & Admin routes (never downloaded by students or visitors)
+const TeacherDashboardPage = lazyPage(() => import('@/features/teacher/TeacherDashboardPage'), 'TeacherDashboardPage')
+const TeacherAnalyticsPage = lazyPage(() => import('@/features/teacher/TeacherAnalyticsPage'), 'TeacherAnalyticsPage')
+const TeacherCoursesPage = lazyPage(() => import('@/features/teacher/TeacherCoursesPage'), 'TeacherCoursesPage')
+const TeacherCourseDetailPage = lazyPage(() => import('@/features/teacher/TeacherCourseDetailPage'), 'TeacherCourseDetailPage')
+const TeacherExerciseEditorPage = lazyPage(() => import('@/features/teacher/TeacherExerciseEditorPage'), 'TeacherExerciseEditorPage')
+const ManageFlashcardsPage = lazyPage(() => import('@/features/flashcards/ManageFlashcardsPage'), 'ManageFlashcardsPage')
+const ManageFlashcardDeckDetailPage = lazyPage(() => import('@/features/flashcards/ManageFlashcardDeckDetailPage'), 'ManageFlashcardDeckDetailPage')
+const AdminDashboardPage = lazyPage(() => import('@/features/admin/AdminDashboardPage'), 'AdminDashboardPage')
+const AdminRevenuePage = lazyPage(() => import('@/features/admin/AdminRevenuePage'), 'AdminRevenuePage')
+const AdminCoursesPage = lazyPage(() => import('@/features/admin/AdminCoursesPage'), 'AdminCoursesPage')
+const AdminUsersPage = lazyPage(() => import('@/features/admin/AdminUsersPage'), 'AdminUsersPage')
 
 function RootEntry() {
   const user = useAuthStore((s) => s.user)
@@ -74,6 +97,7 @@ export const router = createBrowserRouter([
       { path: '/terms', element: <TermsPage /> },
       { path: '/verify', element: <CertificateVerifyPage /> },
       { path: '/verify/:code', element: <CertificateVerifyPage /> },
+      { path: '/verify-certificate', element: <Navigate to="/verify" replace /> },
       { path: '/oauth/callback', element: <OAuthCallbackPage /> },
       {
         element: <GuestOnly />,

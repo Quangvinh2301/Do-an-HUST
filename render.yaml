@@ -14,7 +14,7 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: JAVA_TOOL_OPTIONS
-        value: "-Xms64m -Xmx200m -XX:+UseSerialGC -XX:MaxMetaspaceSize=180m -Xss256k -XX:ReservedCodeCacheSize=48m"
+        value: "-Xms64m -Xmx200m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxMetaspaceSize=180m -Xss256k -XX:ReservedCodeCacheSize=48m"
       - key: DB_POOL_MAX
         value: "5"
       - key: DB_HOST

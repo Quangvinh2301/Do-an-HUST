@@ -620,11 +620,38 @@ export function useDeleteManageCard(deckId: string) {
   })
 }
 
+const CATALOG_CACHE_KEY = 'ielts_public_catalog_v2'
+
+function readCachedCatalog() {
+  try {
+    const raw = localStorage.getItem(CATALOG_CACHE_KEY)
+    if (!raw) return undefined
+    const parsed = JSON.parse(raw) as { savedAt: number; data: Awaited<ReturnType<typeof api.getPublicCatalog>> }
+    // Use cached catalog immediately if newer than 24h while refreshing in background
+    if (parsed?.data && Date.now() - parsed.savedAt < 86_400_000) {
+      return parsed.data
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return undefined
+}
+
 export function usePublicCatalog() {
   return useQuery({
     queryKey: ['public-catalog'],
-    queryFn: () => api.getPublicCatalog(),
-    staleTime: 60_000,
+    queryFn: async () => {
+      const fresh = await api.getPublicCatalog()
+      try {
+        localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: fresh }))
+      } catch {
+        // ignore quota errors
+      }
+      return fresh
+    },
+    initialData: readCachedCatalog,
+    initialDataUpdatedAt: 0,
+    staleTime: 5 * 60_000,
   })
 }
 

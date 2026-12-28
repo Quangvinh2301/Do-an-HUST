@@ -19,6 +19,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && chown -R appuser:appgroup /app
 
 COPY --from=builder /build/target/*.jar /app/app.jar
+RUN java -Djarmode=tools -jar /app/app.jar extract --destination /app/extracted \
+    && rm -f /app/app.jar \
+    && chown -R appuser:appgroup /app/extracted
 
 USER appuser
 EXPOSE 8080
@@ -26,4 +29,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD sh -c "curl -fsS http://localhost:${PORT:-8080}/actuator/health || exit 1"
 
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=60.0", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:TieredStopAtLevel=1", "-Dspring.jmx.enabled=false", "-jar", "/app/extracted/app.jar"]
