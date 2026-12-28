@@ -1,9 +1,12 @@
 spring:
   datasource:
-    url: ${DB_URL}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ielts_db}}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: 1
   jpa:
     open-in-view: false
     show-sql: false
@@ -44,3 +47,6 @@ app:
     upload-dir: ${MEDIA_UPLOAD_DIR:/app/data/uploads}
   speaking:
     audio-dir: ${SPEAKING_AUDIO_DIR:/app/data/speaking}
+  engagement:
+    ai:
+      url: ${ENGAGEMENT_AI_SERVICE_URL:https://${ENGAGEMENT_AI_HOST:localhost:8001}}

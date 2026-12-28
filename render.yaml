@@ -1,20 +1,34 @@
-# Render.com Blueprint cho IELTS HUST AI (Backend Spring Boot + PostgreSQL + Engagement AI)
-# Frontend có thể deploy song song trên Vercel (trỏ VITE_API_BASE_URL về URL của ielts-hust-backend + /api/v1)
+# Render.com Free Tier Blueprint ($0, không cần thẻ tín dụng) cho IELTS HUST AI
+# Chạy 24/7: Backend Spring Boot + PostgreSQL 16 + Engagement AI (Lexicon siêu nhẹ)
+# Frontend deploy trên Vercel gắn tên miền thật https://ieltshustlive.app
 services:
   - type: web
     name: ielts-hust-backend
     runtime: docker
+    region: singapore
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
-    plan: starter
     healthCheckPath: /actuator/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: DB_URL
+      - key: JAVA_TOOL_OPTIONS
+        value: "-Xms96m -Xmx260m -XX:+UseSerialGC -XX:MaxMetaspaceSize=110m"
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: DB_HOST
         fromDatabase:
           name: ielts-hust-db
-          property: connectionString
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: ielts-hust-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: ielts-hust-db
+          property: database
       - key: DB_USERNAME
         fromDatabase:
           name: ielts-hust-db
@@ -23,32 +37,59 @@ services:
         fromDatabase:
           name: ielts-hust-db
           property: password
+      - key: FLYWAY_LOCATIONS
+        value: "classpath:db/migration,classpath:db/seed"
       - key: JWT_SECRET
         generateValue: true
+      - key: APP_DOMAIN
+        value: "ieltshustlive.app"
       - key: CORS_ALLOWED_ORIGINS
-        sync: false
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: ENGAGEMENT_AI_SERVICE_URL
-        sync: false # Đặt https://<tên-service-ielts-hust-ai>.onrender.com sau khi tạo Blueprint
+        value: "https://ieltshustlive.app,https://www.ieltshustlive.app,http://localhost:5174"
+      - key: OAUTH_DEMO_MODE
+        value: "true"
+      - key: OAUTH_PUBLIC_BASE_URL
+        value: "https://ielts-hust-backend.onrender.com"
+      - key: OAUTH_FRONTEND_CALLBACK_URL
+        value: "https://ieltshustlive.app/oauth/callback"
       - key: AUTH_DEMO_OTP_ENABLED
         value: "true"
       - key: COMMERCE_DEMO_WEBHOOK_ENABLED
         value: "true"
+      - key: GEMINI_MODEL
+        value: "gemini-2.5-flash"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ENGAGEMENT_AI_HOST
+        fromService:
+          type: web
+          name: ielts-hust-ai
+          property: host
+      - key: SPEAKING_ASR_FAKE
+        value: "true"
+      - key: VIETQR_BANK_ID
+        value: "MB"
+      - key: VIETQR_ACCOUNT_NO
+        value: "0369230104"
+      - key: VIETQR_ACCOUNT_NAME
+        value: "NGUYEN QUANG VINH"
 
   - type: web
     name: ielts-hust-ai
     runtime: docker
-    dockerfilePath: ./ai/Dockerfile
+    region: singapore
+    plan: free
+    dockerfilePath: ./ai/Dockerfile.render
     dockerContext: ./ai
-    plan: starter
     healthCheckPath: /health
     envVars:
       - key: SENTIMENT_BACKEND
-        value: auto
+        value: lexicon
+      - key: CORS_ORIGINS
+        value: "https://ieltshustlive.app,https://www.ieltshustlive.app,https://ielts-hust-backend.onrender.com"
 
 databases:
   - name: ielts-hust-db
+    region: singapore
     databaseName: ielts_db
     user: ielts_user
     plan: free

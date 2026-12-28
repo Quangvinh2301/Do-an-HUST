@@ -1,7 +1,7 @@
 # Multi-stage build for IELTS HUST Frontend (React 19 + Vite + Nginx Reverse Proxy)
 # IMPORTANT: Build with repository root (.) as Docker context so ../ai-sdk/lib is accessible:
 #   docker build -f frontend/Dockerfile -t ielts-frontend .
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /workspace
 
 COPY frontend/package.json frontend/package-lock.json ./frontend/
