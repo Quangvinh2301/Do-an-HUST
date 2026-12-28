@@ -1,13 +1,12 @@
 # Multi-stage build for IELTS HUST Core LMS Backend (Spring Boot 4.1.2 / Java 21)
-FROM eclipse-temurin:21-jdk-jammy AS builder
+FROM maven:3.9.9-eclipse-temurin-21-jammy AS builder
 WORKDIR /build
 
-COPY mvnw pom.xml ./
-COPY .mvn ./.mvn
-RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
+COPY pom.xml ./
+RUN mvn dependency:go-offline -B
 
 COPY src ./src
-RUN ./mvnw clean package -DskipTests -B
+RUN mvn clean package -DskipTests -B
 
 FROM eclipse-temurin:21-jre-jammy AS runtime
 WORKDIR /app
