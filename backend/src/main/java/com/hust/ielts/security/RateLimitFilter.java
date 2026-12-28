@@ -56,7 +56,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 || uri.equals("/api/v1/auth/register")
                 || uri.equals("/api/v1/auth/forgot-password")
                 || uri.equals("/api/v1/auth/reset-password")
-                || uri.equals("/api/v1/auth/oauth/demo"))) {
+                || uri.equals("/api/v1/auth/oauth/demo")
+                || uri.equals("/api/v1/auth/oauth/edu-otp/request")
+                || uri.equals("/api/v1/auth/oauth/edu-otp/verify"))) {
             limit = authMaxPerMinute;
             scope = "auth";
         } else if ("POST".equalsIgnoreCase(method)

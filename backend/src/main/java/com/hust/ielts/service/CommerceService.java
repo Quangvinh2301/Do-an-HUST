@@ -54,13 +54,13 @@ public class CommerceService {
     @Value("${app.commerce.vietqr.bank-id:MB}")
     private String bankId;
 
-    @Value("${app.commerce.vietqr.account-no:0369230104}")
+    @Value("${app.commerce.vietqr.account-no:}")
     private String accountNo;
 
-    @Value("${app.commerce.vietqr.account-name:NGUYEN QUANG VINH}")
+    @Value("${app.commerce.vietqr.account-name:IELTS HUST AI EDUCATION}")
     private String accountName;
 
-    @Value("${app.commerce.demo-webhook-enabled:true}")
+    @Value("${app.commerce.demo-webhook-enabled:false}")
     private boolean demoWebhookEnabled;
 
     public record PlanOffer(
@@ -555,6 +555,9 @@ public class CommerceService {
     }
 
     private String buildVietQrUrl(long amountVnd, String transferContent) {
+        if (accountNo == null || accountNo.isBlank()) {
+            return null;
+        }
         String encodedInfo = URLEncoder.encode(transferContent, StandardCharsets.UTF_8);
         String encodedName = URLEncoder.encode(accountName, StandardCharsets.UTF_8);
         return "https://img.vietqr.io/image/" + bankId + "-" + accountNo

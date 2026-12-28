@@ -60,7 +60,7 @@ services:
       - key: MAIL_FROM
         value: "IELTS HUST AI <noreply@ieltshustlive.app>"
       - key: COMMERCE_DEMO_WEBHOOK_ENABLED
-        value: "true"
+        value: "false"
       - key: GEMINI_MODEL
         value: "gemini-2.5-flash"
       - key: GEMINI_API_KEY
@@ -75,9 +75,9 @@ services:
       - key: VIETQR_BANK_ID
         value: "MB"
       - key: VIETQR_ACCOUNT_NO
-        value: "0369230104"
+        sync: false
       - key: VIETQR_ACCOUNT_NAME
-        value: "NGUYEN QUANG VINH"
+        value: "IELTS HUST AI EDUCATION"
 
   - type: web
     name: ielts-hust-ai

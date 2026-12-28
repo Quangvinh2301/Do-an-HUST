@@ -144,7 +144,7 @@ export function AuthShell({
               <span className="animate-pulse-halo absolute inline-flex h-full w-full rounded-full bg-emerald-300" />
               <span className="relative inline-flex size-2.5 rounded-full bg-emerald-300" />
             </span>
-            <span>IELTS HUST AI · SEEE Bách khoa Hà Nội</span>
+            <span>IELTS HUST AI · Luyện thi IELTS 4 kỹ năng</span>
           </div>
           <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/85 backdrop-blur-md">
             OAuth 2.0 · Office 365 · VietQR
@@ -436,7 +436,7 @@ export function AuthShell({
             </div>
             <span className="inline-flex items-center gap-1.5 text-[11px]">
               <CheckCircle2 className="size-3.5 text-emerald-300" />
-              © 2026 Do-an-HUST · IELTS AI
+              © 2026 IELTS HUST AI · All rights reserved
             </span>
           </div>
         </div>

@@ -13,6 +13,7 @@ import com.hust.ielts.repository.UserRepository;
 import com.hust.ielts.security.JwtService;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -43,13 +44,19 @@ public class OAuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final NotificationService notificationService;
+    private final EmailService emailService;
     private final RestClient restClient;
     private final JsonMapper jsonMapper;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     private final Map<String, StateEntry> pendingStates = new ConcurrentHashMap<>();
+    private final Map<String, EduOtpEntry> pendingEduOtps = new ConcurrentHashMap<>();
 
-    @Value("${app.oauth.demo-mode:true}")
+    @Value("${app.oauth.demo-mode:false}")
     private boolean demoMode;
+
+    @Value("${app.auth.demo-otp-enabled:false}")
+    private boolean demoOtpEnabled;
 
     @Value("${app.oauth.public-base-url:http://localhost:8080}")
     private String publicBaseUrl;
@@ -83,23 +90,30 @@ public class OAuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             NotificationService notificationService,
+            EmailService emailService,
             JsonMapper jsonMapper) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.notificationService = notificationService;
+        this.emailService = emailService;
         this.restClient = RestClient.create();
         this.jsonMapper = jsonMapper;
     }
 
     private record StateEntry(AuthProvider provider, Instant expiresAt) {}
 
+    private record EduOtpEntry(String otpCode, String fullName, Instant expiresAt, int failedAttempts) {}
+
+    public record EduOtpRequestResult(String email, String message, int expiresInMinutes) {}
+
     public record ProviderStatus(
             AuthProvider provider,
             String label,
             boolean configured,
             boolean demoEnabled,
-            String authorizeUrl
+            String authorizeUrl,
+            String authMethod
     ) {}
 
     public record ExternalProfile(
@@ -114,27 +128,32 @@ public class OAuthService {
         String base = publicBaseUrl != null && publicBaseUrl.endsWith("/")
                 ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1)
                 : (publicBaseUrl != null ? publicBaseUrl : "");
+        boolean msOAuth = isConfigured(AuthProvider.MICROSOFT_HUST);
+        boolean msEduOtp = !msOAuth && (emailService.isConfigured() || demoOtpEnabled);
         return List.of(
                 new ProviderStatus(
                         AuthProvider.MICROSOFT_HUST,
                         "Office 365 Sinh viên (.edu)",
-                        isConfigured(AuthProvider.MICROSOFT_HUST),
+                        msOAuth || msEduOtp,
                         demoMode,
-                        base + "/api/v1/auth/oauth/microsoft_hust/authorize"
+                        base + "/api/v1/auth/oauth/microsoft_hust/authorize",
+                        msOAuth ? "OAUTH2" : "EDU_OTP"
                 ),
                 new ProviderStatus(
                         AuthProvider.GOOGLE,
                         "Google (Gmail)",
                         isConfigured(AuthProvider.GOOGLE),
                         demoMode,
-                        base + "/api/v1/auth/oauth/google/authorize"
+                        base + "/api/v1/auth/oauth/google/authorize",
+                        "OAUTH2"
                 ),
                 new ProviderStatus(
                         AuthProvider.FACEBOOK,
                         "Facebook",
                         isConfigured(AuthProvider.FACEBOOK),
                         demoMode,
-                        base + "/api/v1/auth/oauth/facebook/authorize"
+                        base + "/api/v1/auth/oauth/facebook/authorize",
+                        "OAUTH2"
                 )
         );
     }
@@ -219,6 +238,88 @@ public class OAuthService {
         String displayName = hasText(rawFullName) ? rawFullName.trim() : deriveNameFromEmail(email);
         String subject = "demo-" + provider.name().toLowerCase(Locale.ROOT) + "-" + email;
         return upsertAndIssueToken(new ExternalProfile(provider, subject, email, displayName, null));
+    }
+
+    public EduOtpRequestResult requestEduOtp(String rawEmail, String rawFullName) {
+        String email = normalizeEmail(rawEmail);
+        if (email == null || !email.contains("@") || !email.contains(".")) {
+            throw new BadRequestException("INVALID_EMAIL", "Vui lòng nhập địa chỉ email trường học hợp lệ.");
+        }
+        validateProviderDomain(AuthProvider.MICROSOFT_HUST, email);
+
+        if (!emailService.isConfigured() && !demoOtpEnabled) {
+            throw new BadRequestException(
+                    "EMAIL_SERVICE_UNAVAILABLE",
+                    "Dịch vụ gửi email xác thực chưa sẵn sàng. Vui lòng thử lại sau."
+            );
+        }
+
+        cleanupExpiredEduOtps();
+        String otp = String.format("%06d", secureRandom.nextInt(1_000_000));
+        String displayName = hasText(rawFullName) ? rawFullName.trim() : deriveNameFromEmail(email);
+        pendingEduOtps.put(email, new EduOtpEntry(otp, displayName, Instant.now().plusSeconds(600), 0));
+
+        if (emailService.isConfigured()) {
+            try {
+                emailService.sendEduOffice365Otp(email, displayName, otp);
+            } catch (Exception ex) {
+                pendingEduOtps.remove(email);
+                log.error("Failed to send Office 365 .edu OTP email to {}: {}", email, ex.getMessage());
+                throw new BadRequestException(
+                        "EMAIL_SEND_FAILED",
+                        "Không gửi được email tới " + email + ". Vui lòng kiểm tra lại địa chỉ hộp thư trường học và thử lại."
+                );
+            }
+        } else {
+            log.info("[DEV] Office 365 .edu OTP for {}: {}", email, otp);
+        }
+
+        return new EduOtpRequestResult(
+                email,
+                "Đã gửi mã xác thực 6 chữ số tới hộp thư Office 365 (" + email + "). Vui lòng kiểm tra mục Inbox hoặc Junk/Spam.",
+                10
+        );
+    }
+
+    @Transactional
+    public AuthResponse verifyEduOtp(String rawEmail, String rawCode, String rawFullName) {
+        String email = normalizeEmail(rawEmail);
+        if (email == null) {
+            throw new BadRequestException("INVALID_EMAIL", "Địa chỉ email không hợp lệ.");
+        }
+        validateProviderDomain(AuthProvider.MICROSOFT_HUST, email);
+
+        EduOtpEntry entry = pendingEduOtps.get(email);
+        if (entry == null || entry.expiresAt().isBefore(Instant.now())) {
+            pendingEduOtps.remove(email);
+            throw new BadRequestException("OTP_EXPIRED", "Mã xác thực đã hết hạn hoặc chưa được gửi. Vui lòng yêu cầu gửi mã mới.");
+        }
+
+        String submitted = rawCode == null ? "" : rawCode.trim();
+        if (!entry.otpCode().equals(submitted)) {
+            int attempts = entry.failedAttempts() + 1;
+            if (attempts >= 5) {
+                pendingEduOtps.remove(email);
+                throw new BadRequestException("OTP_LOCKED", "Bạn đã nhập sai mã quá 5 lần. Vui lòng yêu cầu gửi mã mới.");
+            }
+            pendingEduOtps.put(email, new EduOtpEntry(entry.otpCode(), entry.fullName(), entry.expiresAt(), attempts));
+            throw new BadRequestException("OTP_INVALID", "Mã xác thực 6 chữ số không chính xác. Vui lòng kiểm tra lại hộp thư.");
+        }
+
+        pendingEduOtps.remove(email);
+        String displayName = hasText(rawFullName) ? rawFullName.trim() : entry.fullName();
+        return upsertAndIssueToken(new ExternalProfile(
+                AuthProvider.MICROSOFT_HUST,
+                "edu-otp:" + email,
+                email,
+                displayName,
+                null
+        ));
+    }
+
+    private void cleanupExpiredEduOtps() {
+        Instant now = Instant.now();
+        pendingEduOtps.entrySet().removeIf(e -> e.getValue().expiresAt().isBefore(now));
     }
 
     public static boolean isEduEmail(String email) {

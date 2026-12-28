@@ -71,7 +71,7 @@ const MARQUEE_ITEMS = [
   'Gemini 2.5 Flash · Chấm Writing 5-Tab',
   'Faster-Whisper ASR · Nhận diện Speaking',
   'MediaPipe FaceLandmarker · Camera AI Offline',
-  'Đăng nhập Office 365 · ĐHBK Hà Nội (.edu)',
+  'Đăng nhập Office 365 · Mọi sinh viên (.edu / .edu.vn)',
   'Thanh toán VietQR · Kích hoạt tức thì 24/7',
   'Flashcard SM-2 · Lặp lại ngắt quãng',
   'Chứng chỉ hoàn thành PDF · Xác thực công khai',
@@ -87,8 +87,8 @@ export function LandingPage() {
 
   const stats = data?.stats ?? {
     totalCourses: 8,
-    totalLessons: 22,
-    totalExercises: 16,
+    totalLessons: 58,
+    totalExercises: 40,
     totalLearners: 120,
   }
   const courses = data?.courses ?? []
@@ -115,19 +115,22 @@ export function LandingPage() {
               Tra cứu chứng chỉ
             </Link>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle />
             {user ? (
               <Button size="sm" onClick={() => navigate('/dashboard')}>
-                Vào học ngay <ArrowRight className="size-4" />
+                Vào học <ArrowRight className="size-4" />
               </Button>
             ) : (
               <>
-                <Button variant="ghost" size="sm" asChild>
+                <Button variant="ghost" size="sm" className="hidden sm:inline-flex" asChild>
                   <Link to="/login">Đăng nhập</Link>
                 </Button>
-                <Button size="sm" asChild>
-                  <Link to="/register">Học thử miễn phí</Link>
+                <Button size="sm" className="px-3 text-xs sm:px-3.5 sm:text-sm" asChild>
+                  <Link to="/register">
+                    <span className="sm:hidden">Bắt đầu</span>
+                    <span className="hidden sm:inline">Học thử miễn phí</span>
+                  </Link>
                 </Button>
               </>
             )}
@@ -150,7 +153,7 @@ export function LandingPage() {
                 <span className="animate-pulse-halo absolute inline-flex h-full w-full rounded-full bg-primary" />
                 <span className="relative inline-flex size-2 rounded-full bg-primary" />
               </span>
-              Nền tảng luyện thi IELTS tích hợp AI · Đại học Bách khoa Hà Nội
+              Nền tảng luyện thi IELTS tích hợp AI toàn diện
             </div>
 
             <h1 className="text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-[54px]">
@@ -159,8 +162,8 @@ export function LandingPage() {
 
             <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               Kết hợp chấm Writing &amp; Speaking chuẩn giám khảo bằng <strong>Gemini + Whisper ASR</strong>,
-              giám sát tập trung bằng <strong>Camera AI chạy cục bộ</strong> và đăng nhập 1 chạm bằng{' '}
-              <strong>Office 365 Bách khoa (.edu)</strong>.
+              giám sát tập trung bằng <strong>Camera AI chạy cục bộ</strong> và xác thực nhanh bằng{' '}
+              <strong>Office 365 Sinh viên (.edu / .edu.vn)</strong>.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -684,7 +687,7 @@ export function LandingPage() {
                 Sẵn sàng chinh phục Band IELTS mục tiêu cùng AI?
               </h2>
               <p className="text-sm leading-relaxed text-blue-100/90 sm:text-base">
-                Đăng nhập nhanh bằng Office 365 Trường ĐHBK Hà Nội (.edu), Google hoặc Facebook để làm bài Test đầu vào 12 phút và nhận 10–15 lượt chấm Writing/Speaking AI miễn phí.
+                Đăng nhập nhanh bằng Office 365 Sinh viên (.edu / .edu.vn), Google hoặc Facebook để làm bài Test đầu vào 12 phút và nhận 10–15 lượt chấm Writing/Speaking AI miễn phí.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Button
@@ -700,7 +703,7 @@ export function LandingPage() {
                   className="border-white/35 bg-white/10 text-white hover:bg-white/20"
                   asChild
                 >
-                  <Link to="/verify">Tra cứu chứng chỉ mẫu</Link>
+                  <Link to="/verify">Tra cứu chứng chỉ</Link>
                 </Button>
               </div>
             </div>
@@ -714,7 +717,10 @@ export function LandingPage() {
           <div className="space-y-1">
             <Logo to="/" />
             <p className="text-xs text-muted-foreground">
-              Đồ án tốt nghiệp · Trường Điện - Điện tử (SEEE) · Đại học Bách khoa Hà Nội
+              © 2026 IELTS HUST AI · Nền tảng luyện thi IELTS trực tuyến tích hợp AI · Liên hệ:{' '}
+              <a href="mailto:noreply@ieltshustlive.app" className="font-semibold text-primary hover:underline">
+                noreply@ieltshustlive.app
+              </a>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-muted-foreground">

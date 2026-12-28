@@ -61,6 +61,20 @@ public class EmailService {
         sendEmail(toEmail, subject, html);
     }
 
+    public void sendEduOffice365Otp(String toEmail, String fullName, String otpCode) {
+        String subject = "[IELTS HUST AI] Mã đăng nhập Office 365 Sinh viên (.edu): " + otpCode;
+        String html = buildOtpHtml(
+                "Xác thực tài khoản Office 365 Sinh viên (.edu)",
+                fullName,
+                "Bạn vừa yêu cầu đăng nhập vào <strong>IELTS HUST AI</strong> bằng email trường học "
+                        + "<strong>" + escapeHtml(toEmail) + "</strong>. "
+                        + "Vui lòng nhập mã OTP 6 chữ số dưới đây để xác thực hộp thư sinh viên và nhận ưu đãi <strong>+15 lượt chấm AI/tháng</strong>:",
+                otpCode,
+                "Mã OTP có hiệu lực trong <strong>10 phút</strong> và chỉ dùng 1 lần. Tuyệt đối không chia sẻ mã này cho người khác."
+        );
+        sendEmail(toEmail, subject, html);
+    }
+
     private void sendEmail(String toEmail, String subject, String html) {
         if (hasText(resendApiKey)) {
             Map<String, Object> body = Map.of(

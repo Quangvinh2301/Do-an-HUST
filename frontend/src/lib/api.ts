@@ -1183,6 +1183,26 @@ export const api = {
     return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
   },
 
+  async requestEduOtp(payload: {
+    email: string
+    fullName?: string
+  }): Promise<{ email: string; message: string; expiresInMinutes: number }> {
+    return unwrap<{ email: string; message: string; expiresInMinutes: number }>(
+      await http.post('/auth/oauth/edu-otp/request', payload),
+    )
+  },
+
+  async verifyEduOtp(payload: {
+    email: string
+    code: string
+    fullName?: string
+  }): Promise<{ user: User; accessToken: string }> {
+    const raw = unwrap<{ accessToken: string; user: Record<string, unknown> }>(
+      await http.post('/auth/oauth/edu-otp/verify', payload),
+    )
+    return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
+  },
+
   // ─── Public Catalog & Certificate Verification ───────────────────────────
 
   async getPublicCatalog(): Promise<PublicCatalogResponse> {

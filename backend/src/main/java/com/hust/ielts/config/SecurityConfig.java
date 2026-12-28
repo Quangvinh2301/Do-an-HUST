@@ -79,6 +79,8 @@ public class SecurityConfig {
                         "/api/v1/auth/forgot-password",
                         "/api/v1/auth/reset-password",
                         "/api/v1/auth/oauth/demo",
+                        "/api/v1/auth/oauth/edu-otp/request",
+                        "/api/v1/auth/oauth/edu-otp/verify",
                         "/api/v1/commerce/webhook",
                         "/api/v1/sessions/ai-analytics").permitAll()
                 .requestMatchers("/actuator/health").permitAll()

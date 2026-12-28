@@ -46,7 +46,7 @@ function PublicShell({ title, children }: { title: string; children: React.React
           <NeuralAuroraCanvas variant="dark" density={16} className="opacity-85" />
           <div className="relative z-10">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
-              <ShieldCheck className="size-3 text-emerald-300" /> IELTS HUST AI · SEEE Bách khoa Hà Nội
+              <ShieldCheck className="size-3 text-emerald-300" /> IELTS HUST AI · Nền tảng luyện thi IELTS tích hợp AI
             </span>
             <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               {title}
@@ -74,7 +74,7 @@ export function PrivacyPolicyPage() {
           </div>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed">
             <li>
-              Tính năng giám sát tập trung hoàn toàn <strong>tự nguyện (Opt-in)</strong> — chỉ bật khi bạn chủ động bấm kích hoạt.
+              Tính năng giám sát tập trung Camera AI chỉ được kích hoạt khi bạn chủ động cấp quyền webcam trên trình duyệt để tham gia bài học và phòng luyện đề.
             </li>
             <li>
               Toàn bộ mô hình <strong>MediaPipe FaceLandmarker</strong> chạy <strong>100% cục bộ trên trình duyệt của bạn</strong>.
@@ -133,7 +133,7 @@ export function TermsPage() {
 
 export function CertificateVerifyPage() {
   const { code: routeCode } = useParams()
-  const [code, setCode] = useState(routeCode ?? 'HUST-IELTS-2026-0001')
+  const [code, setCode] = useState(routeCode ?? '')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<CertificateVerifyResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -166,7 +166,7 @@ export function CertificateVerifyPage() {
       <div className="space-y-6">
         <SpotlightCard className="p-6">
           <p className="text-sm text-muted-foreground">
-            Nhập mã chứng chỉ (ví dụ: <code className="font-mono font-bold text-primary">HUST-IELTS-2026-0001</code>) để xác minh tính hợp lệ trực tiếp từ hệ thống.
+            Nhập mã chứng chỉ (định dạng <code className="font-mono font-bold text-primary">HUST-IELTS-2026-XXXX</code>) để xác minh tính hợp lệ trực tiếp từ hệ thống.
           </p>
           <form
             onSubmit={(e) => {

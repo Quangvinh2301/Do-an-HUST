@@ -5,6 +5,7 @@ import com.hust.ielts.dto.response.AuthResponse;
 import com.hust.ielts.enums.AuthProvider;
 import com.hust.ielts.exception.BadRequestException;
 import com.hust.ielts.service.OAuthService;
+import com.hust.ielts.service.OAuthService.EduOtpRequestResult;
 import com.hust.ielts.service.OAuthService.ProviderStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -38,6 +39,17 @@ public class OAuthController {
     public record DemoOAuthLoginRequest(
             @NotNull AuthProvider provider,
             @NotBlank @Email String email,
+            String fullName
+    ) {}
+
+    public record EduOtpSendRequest(
+            @NotBlank @Email String email,
+            String fullName
+    ) {}
+
+    public record EduOtpVerifyRequest(
+            @NotBlank @Email String email,
+            @NotBlank String code,
             String fullName
     ) {}
 
@@ -85,6 +97,18 @@ public class OAuthController {
     public ResponseEntity<BaseResponse<AuthResponse>> demoLogin(@Valid @RequestBody DemoOAuthLoginRequest req) {
         AuthResponse auth = oauthService.demoLogin(req.provider(), req.email(), req.fullName());
         return ResponseEntity.ok(BaseResponse.ok(auth, "Đăng nhập thành công qua " + req.provider()));
+    }
+
+    @PostMapping("/edu-otp/request")
+    public ResponseEntity<BaseResponse<EduOtpRequestResult>> requestEduOtp(@Valid @RequestBody EduOtpSendRequest req) {
+        EduOtpRequestResult res = oauthService.requestEduOtp(req.email(), req.fullName());
+        return ResponseEntity.ok(BaseResponse.ok(res, res.message()));
+    }
+
+    @PostMapping("/edu-otp/verify")
+    public ResponseEntity<BaseResponse<AuthResponse>> verifyEduOtp(@Valid @RequestBody EduOtpVerifyRequest req) {
+        AuthResponse auth = oauthService.verifyEduOtp(req.email(), req.code(), req.fullName());
+        return ResponseEntity.ok(BaseResponse.ok(auth, "Xác thực Office 365 Sinh viên (.edu) thành công"));
     }
 
     private static AuthProvider parseProvider(String raw) {

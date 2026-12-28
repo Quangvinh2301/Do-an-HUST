@@ -467,65 +467,74 @@ export function CheckoutPage() {
                 <Badge tone="warning">Chờ thanh toán</Badge>
               </div>
 
-              <div className="grid items-center gap-6 sm:grid-cols-2">
-                <div className="flex flex-col items-center rounded-2xl border bg-white p-4">
-                  {activeOrder.qrUrl && (
+              {activeOrder.qrUrl && activeOrder.bankInfo.accountNo ? (
+                <div className="grid items-center gap-6 sm:grid-cols-2">
+                  <div className="flex flex-col items-center rounded-2xl border bg-white p-4">
                     <img
                       src={activeOrder.qrUrl}
                       alt={`VietQR ${activeOrder.orderCode}`}
                       className="h-60 w-60 object-contain"
                     />
-                  )}
-                  <p className="mt-2 text-[11px] font-medium text-slate-600">
-                    Hỗ trợ Napas 247 · MB · Vietcombank · Techcombank · MoMo
+                    <p className="mt-2 text-[11px] font-medium text-slate-600">
+                      Hỗ trợ Napas 247 · MB · Vietcombank · Techcombank · MoMo
+                    </p>
+                  </div>
+
+                  <div className="space-y-3 text-sm">
+                    {[
+                      { label: 'Ngân hàng', value: activeOrder.bankInfo.bankId },
+                      { label: 'Số tài khoản', value: activeOrder.bankInfo.accountNo },
+                      { label: 'Chủ tài khoản', value: activeOrder.bankInfo.accountName },
+                      { label: 'Số tiền', value: formatVnd(activeOrder.finalAmountVnd) },
+                      { label: 'Nội dung CK', value: activeOrder.transferContent ?? activeOrder.orderCode },
+                    ].map((row) => (
+                      <div
+                        key={row.label}
+                        className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2"
+                      >
+                        <div>
+                          <p className="text-[11px] text-muted-foreground">{row.label}</p>
+                          <p className="font-mono text-xs font-bold text-foreground">{row.value}</p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(row.value)
+                            toast.info(`Đã sao chép ${row.label}`)
+                          }}
+                        >
+                          <Copy className="size-3.5" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-amber-500/35 bg-amber-50/70 p-4 text-xs leading-relaxed text-amber-900 dark:bg-amber-950/35 dark:text-amber-200">
+                  <p className="font-bold">Thông tin tài khoản nhận thanh toán VietQR đang được cập nhật</p>
+                  <p className="mt-1">
+                    Đơn hàng <strong className="font-mono">{activeOrder.orderCode}</strong> (số tiền{' '}
+                    <strong>{formatVnd(activeOrder.finalAmountVnd)}</strong>) đã được ghi nhận. Vui lòng liên hệ bộ phận hỗ trợ qua{' '}
+                    <strong>noreply@ieltshustlive.app</strong> hoặc quản trị viên để hoàn tất kích hoạt.
                   </p>
                 </div>
-
-                <div className="space-y-3 text-sm">
-                  {[
-                    { label: 'Ngân hàng', value: activeOrder.bankInfo.bankId },
-                    { label: 'Số tài khoản', value: activeOrder.bankInfo.accountNo },
-                    { label: 'Chủ tài khoản', value: activeOrder.bankInfo.accountName },
-                    { label: 'Số tiền', value: formatVnd(activeOrder.finalAmountVnd) },
-                    { label: 'Nội dung CK', value: activeOrder.transferContent ?? activeOrder.orderCode },
-                  ].map((row) => (
-                    <div
-                      key={row.label}
-                      className="flex items-center justify-between rounded-xl bg-muted/45 px-3 py-2"
-                    >
-                      <div>
-                        <p className="text-[11px] text-muted-foreground">{row.label}</p>
-                        <p className="font-mono text-xs font-bold text-foreground">{row.value}</p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(row.value)
-                          toast.info(`Đã sao chép ${row.label}`)
-                        }}
-                      >
-                        <Copy className="size-3.5" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              )}
 
               {plansQuery.data?.demoWebhookEnabled && (
                 <div className="rounded-2xl border border-primary/25 bg-primary-soft/50 p-4">
                   <p className="text-xs font-semibold text-primary">
-                    Chế độ Demo Hội đồng / Test thanh toán nhanh
+                    Chế độ thử nghiệm thanh toán (Sandbox Webhook)
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Bấm nút bên dưới để mô phỏng webhook ngân hàng báo có thành công (hoặc Quản trị viên có thể duyệt thủ công tại trang Doanh thu Admin).
+                    Bấm nút bên dưới để mô phỏng webhook ngân hàng báo có thành công (chỉ bật trong môi trường thử nghiệm).
                   </p>
                   <Button
                     className="mt-3 w-full"
                     loading={confirming}
                     onClick={handleDemoConfirm}
                   >
-                    <CheckCircle2 className="size-4" /> Xác nhận đã chuyển khoản (Mô phỏng Webhook)
+                    <CheckCircle2 className="size-4" /> Xác nhận thanh toán thử nghiệm
                   </Button>
                 </div>
               )}
@@ -540,6 +549,7 @@ export function CheckoutPage() {
 
 export function OrdersHistoryPage() {
   const { data, isLoading } = useMyOrders()
+  const plansQuery = usePlansOverview()
   const qc = useQueryClient()
   const updateUser = useAuthStore((s) => s.updateUser)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
@@ -628,15 +638,20 @@ export function OrdersHistoryPage() {
                       {formatDateTime(o.paidAt ?? o.createdAt)}
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      {o.status === 'PENDING' && (
-                        <Button
-                          size="sm"
-                          loading={confirmingId === o.id}
-                          onClick={() => confirmDemo(o.id)}
-                        >
-                          Xác nhận Demo
-                        </Button>
-                      )}
+                      {o.status === 'PENDING' &&
+                        (plansQuery.data?.demoWebhookEnabled ? (
+                          <Button
+                            size="sm"
+                            loading={confirmingId === o.id}
+                            onClick={() => confirmDemo(o.id)}
+                          >
+                            Xác nhận Sandbox
+                          </Button>
+                        ) : (
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Chờ duyệt chuyển khoản
+                          </span>
+                        ))}
                     </td>
                   </tr>
                 ))}

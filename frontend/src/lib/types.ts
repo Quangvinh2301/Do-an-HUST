@@ -44,6 +44,7 @@ export interface OAuthProviderStatus {
   configured: boolean
   demoEnabled: boolean
   authorizeUrl: string
+  authMethod?: 'OAUTH2' | 'EDU_OTP'
 }
 
 export interface User {

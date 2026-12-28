@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, ChevronRight } from 'lucide-react'
-import { api } from '@/lib/api'
+import { useNavigate } from 'react-router-dom'
+import { AlertCircle, CheckCircle2, ChevronRight, KeyRound, Mail, RefreshCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { api, errorMessage } from '@/lib/api'
 import type { AuthProvider, OAuthProviderStatus } from '@/lib/types'
+import { useAuthStore } from '@/stores/auth'
+import { toast } from '@/stores/toast'
 
 function MicrosoftIcon({ className = 'size-4' }: { className?: string }) {
   return (
@@ -69,9 +75,20 @@ function resolveAuthorizeUrl(rawUrl: string): string {
 }
 
 export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'register' }) {
+  const navigate = useNavigate()
+  const setAuth = useAuthStore((s) => s.setAuth)
   const [providers, setProviders] = useState<OAuthProviderStatus[]>([])
   const [notice, setNotice] = useState<string | null>(null)
   const [redirecting, setRedirecting] = useState<Exclude<AuthProvider, 'LOCAL'> | null>(null)
+
+  const [eduModalOpen, setEduModalOpen] = useState(false)
+  const [eduStep, setEduStep] = useState<'email' | 'otp'>('email')
+  const [eduEmail, setEduEmail] = useState('')
+  const [eduFullName, setEduFullName] = useState('')
+  const [eduOtp, setEduOtp] = useState('')
+  const [eduLoading, setEduLoading] = useState(false)
+  const [eduError, setEduError] = useState<string | null>(null)
+  const [eduHint, setEduHint] = useState<string | null>(null)
 
   useEffect(() => {
     api
@@ -88,6 +105,14 @@ export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'regist
   const handleClickProvider = (provider: Exclude<AuthProvider, 'LOCAL'>) => {
     setNotice(null)
     const status = findProvider(provider)
+    if (provider === 'MICROSOFT_HUST' && status?.configured && status.authMethod === 'EDU_OTP') {
+      setEduStep('email')
+      setEduOtp('')
+      setEduError(null)
+      setEduHint(null)
+      setEduModalOpen(true)
+      return
+    }
     if (status?.configured && status.authorizeUrl) {
       setRedirecting(provider)
       window.location.href = resolveAuthorizeUrl(status.authorizeUrl)
@@ -96,6 +121,60 @@ export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'regist
     setNotice(
       `Cổng xác thực ${PROVIDER_LABELS[provider]} thật chưa được cấu hình Client ID / Secret trên máy chủ. Vui lòng dùng phương thức khác hoặc hoàn tất cấu hình OAuth 2.0.`,
     )
+  }
+
+  const handleSendEduOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setEduError(null)
+    setEduHint(null)
+    const cleanEmail = eduEmail.trim().toLowerCase()
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setEduError('Vui lòng nhập email trường học hợp lệ (ví dụ: ten@truong.edu.vn).')
+      return
+    }
+    setEduLoading(true)
+    try {
+      const res = await api.requestEduOtp({
+        email: cleanEmail,
+        fullName: eduFullName.trim() || undefined,
+      })
+      setEduHint(res.message)
+      setEduStep('otp')
+      toast.success('Đã gửi mã OTP tới hộp thư .edu', `Kiểm tra Outlook của ${res.email}`)
+    } catch (err) {
+      setEduError(errorMessage(err))
+    } finally {
+      setEduLoading(false)
+    }
+  }
+
+  const handleVerifyEduOtp = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setEduError(null)
+    const code = eduOtp.trim()
+    if (code.length !== 6) {
+      setEduError('Vui lòng nhập đủ 6 chữ số mã xác thực trong hộp thư .edu.')
+      return
+    }
+    setEduLoading(true)
+    try {
+      const { user, accessToken } = await api.verifyEduOtp({
+        email: eduEmail.trim().toLowerCase(),
+        code,
+        fullName: eduFullName.trim() || undefined,
+      })
+      setAuth(user, accessToken)
+      setEduModalOpen(false)
+      toast.success(
+        'Xác thực Office 365 (.edu) thành công!',
+        `Chào mừng ${user.fullName} · Đã kích hoạt ưu đãi +15 lượt chấm AI/tháng.`,
+      )
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setEduError(errorMessage(err))
+    } finally {
+      setEduLoading(false)
+    }
   }
 
   return (
@@ -170,6 +249,161 @@ export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'regist
           </span>
         </div>
       </div>
+
+      {/* Real Office 365 (.edu) Email OTP Verification Dialog */}
+      <Dialog
+        open={eduModalOpen}
+        onOpenChange={(open) => {
+          if (!eduLoading) setEduModalOpen(open)
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogTitle className="flex items-center gap-2.5 text-lg font-bold">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft">
+              <MicrosoftIcon className="size-4" />
+            </span>
+            <span>Xác thực Office 365 Sinh viên (.edu)</span>
+          </DialogTitle>
+
+          {eduStep === 'email' ? (
+            <form onSubmit={handleSendEduOtp} className="mt-3 space-y-4">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Nhập email sinh viên / giảng viên trường học có đuôi{' '}
+                <code className="font-mono font-bold text-primary">.edu</code> hoặc{' '}
+                <code className="font-mono font-bold text-primary">.edu.vn</code>. Hệ thống sẽ gửi{' '}
+                <strong>mã OTP 6 chữ số thật</strong> thẳng vào hộp thư Office 365 (Outlook) của bạn
+                để xác thực và kích hoạt ngay ưu đãi <strong>+15 lượt chấm AI/tháng</strong>.
+              </p>
+
+              <div className="space-y-2.5">
+                <div>
+                  <label htmlFor="edu-email-input" className="mb-1 block text-xs font-semibold">
+                    Email trường học (.edu / .edu.vn)
+                  </label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="edu-email-input"
+                      type="email"
+                      required
+                      value={eduEmail}
+                      onChange={(e) => setEduEmail(e.target.value)}
+                      placeholder="ten.sv@truong.edu.vn"
+                      className="pl-9"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="edu-name-input" className="mb-1 block text-xs font-semibold">
+                    Họ và tên <span className="font-normal text-muted-foreground">(tùy chọn nếu đã có tài khoản)</span>
+                  </label>
+                  <Input
+                    id="edu-name-input"
+                    type="text"
+                    value={eduFullName}
+                    onChange={(e) => setEduFullName(e.target.value)}
+                    placeholder="Nguyễn Văn A"
+                  />
+                </div>
+              </div>
+
+              {eduError && (
+                <div className="flex items-start gap-2 rounded-xl border border-danger/35 bg-danger-soft px-3 py-2.5 text-xs text-danger">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <span>{eduError}</span>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={eduLoading}
+                  onClick={() => setEduModalOpen(false)}
+                >
+                  Hủy
+                </Button>
+                <Button type="submit" loading={eduLoading}>
+                  Gửi mã OTP tới hộp thư .edu
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyEduOtp} className="mt-3 space-y-4">
+              {eduHint && (
+                <div className="flex items-start gap-2 rounded-xl border border-success/30 bg-success-soft px-3 py-2.5 text-xs text-success">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                  <span>{eduHint}</span>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="edu-otp-input" className="mb-1 block text-xs font-semibold">
+                  Nhập mã xác thực 6 chữ số từ hộp thư Outlook (.edu)
+                </label>
+                <div className="relative">
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="edu-otp-input"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={eduOtp}
+                    onChange={(e) => setEduOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    className="pl-9 text-center font-mono text-lg font-extrabold tracking-[0.35em]"
+                  />
+                </div>
+              </div>
+
+              {eduError && (
+                <div className="flex items-start gap-2 rounded-xl border border-danger/35 bg-danger-soft px-3 py-2.5 text-xs text-danger">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <span>{eduError}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  disabled={eduLoading}
+                  onClick={() => {
+                    setEduStep('email')
+                    setEduError(null)
+                  }}
+                  className="font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  ← Đổi email khác
+                </button>
+                <button
+                  type="button"
+                  disabled={eduLoading}
+                  onClick={handleSendEduOtp}
+                  className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                >
+                  <RefreshCw className="size-3" /> Gửi lại mã mới
+                </button>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={eduLoading}
+                  onClick={() => setEduModalOpen(false)}
+                >
+                  Đóng
+                </Button>
+                <Button type="submit" loading={eduLoading}>
+                  Xác nhận &amp; Đăng nhập
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
