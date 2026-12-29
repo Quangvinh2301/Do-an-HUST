@@ -18,10 +18,10 @@ public class LlmConfig {
     private Integer maxTokens = 8192;
     private Integer timeoutSeconds = 60;
 
-    // High-quota free OpenAI-compatible providers (Groq: 14,400 RPD, Cerebras: 14,400 RPD, OpenRouter, custom)
+    // High-quota free OpenAI-compatible providers (Groq multi-model pool, Cerebras, OpenRouter, custom)
     private String groqApiKey;
-    private String groqModel = "llama-3.3-70b-versatile";
-    private String groqFallbackModel = "llama-3.1-8b-instant";
+    private String groqModel = "openai/gpt-oss-120b";
+    private String groqFallbackModel = "qwen/qwen3.8-27b,openai/gpt-oss-20b,allam-2-7b";
 
     private String cerebrasApiKey;
     private String cerebrasModel = "llama-3.3-70b";

@@ -20,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class AiGraderSupport {
 
     private static final Pattern CODE_BLOCK_PATTERN = Pattern.compile("```(?:json)?\\s*([\\s\\S]*?)\\s*```");
+    private static final Pattern THINK_BLOCK_PATTERN = Pattern.compile("<think>[\\s\\S]*?</think>", Pattern.CASE_INSENSITIVE);
     private static final BigDecimal TWO = BigDecimal.valueOf(2);
     private static final BigDecimal NINE = BigDecimal.valueOf(9);
     private static final int MAX_IMPROVEMENTS = 5;
@@ -31,7 +32,7 @@ public final class AiGraderSupport {
         if (raw == null || raw.isBlank()) {
             throw new AiGradingException("AI_EMPTY_OUTPUT", "LLM returned empty grading output");
         }
-        String candidate = raw.trim();
+        String candidate = THINK_BLOCK_PATTERN.matcher(raw).replaceAll("").trim();
         Matcher matcher = CODE_BLOCK_PATTERN.matcher(candidate);
         if (matcher.find()) {
             candidate = matcher.group(1).trim();
@@ -39,6 +40,15 @@ public final class AiGraderSupport {
         try {
             return mapper.readTree(candidate);
         } catch (JacksonException ex) {
+            int start = candidate.indexOf('{');
+            int end = candidate.lastIndexOf('}');
+            if (start >= 0 && end > start) {
+                try {
+                    return mapper.readTree(candidate.substring(start, end + 1));
+                } catch (JacksonException ignored) {
+                    // fall through to throw original error
+                }
+            }
             throw new AiGradingException("AI_INVALID_JSON", "LLM output is not valid JSON", ex);
         }
     }

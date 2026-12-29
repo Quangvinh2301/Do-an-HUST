@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -32,7 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Multi-provider high-quota LLM client with automatic key rotation & failover.
  * Supports:
- *  - Groq (llama-3.3-70b-versatile + llama-3.1-8b-instant, up to 14,400 req/day free)
+ *  - Groq (openai/gpt-oss-120b + qwen/qwen3.8-27b + openai/gpt-oss-20b + allam-2-7b free pool)
  *  - Cerebras (llama-3.3-70b, up to 14,400 req/day & 1M tokens/day free)
  *  - Google Gemini (comma-separated multi-key rotation + gemini-2.5-flash -> gemini-2.5-flash-lite -> gemini-2.0-flash fallback)
  *  - OpenRouter & any custom OpenAI-compatible endpoint
@@ -47,6 +48,7 @@ public class GeminiLlmClient implements LlmClient {
     private static final String GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
     private static final String CEREBRAS_API_URL = "https://api.cerebras.ai/v1/chat/completions";
     private static final String OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+    private static final Pattern THINK_BLOCK_PATTERN = Pattern.compile("<think>[\\s\\S]*?</think>", Pattern.CASE_INSENSITIVE);
 
     private final LlmConfig config;
     private final JsonMapper jsonMapper;
@@ -109,7 +111,7 @@ public class GeminiLlmClient implements LlmClient {
             return used;
         }
         if (hasText(config.getGroqApiKey())) {
-            return "groq/" + defaultStr(config.getGroqModel(), "llama-3.3-70b-versatile");
+            return "groq/" + defaultStr(config.getGroqModel(), "openai/gpt-oss-120b");
         }
         if (hasText(config.getCerebrasApiKey())) {
             return "cerebras/" + defaultStr(config.getCerebrasModel(), "llama-3.3-70b");
@@ -127,14 +129,14 @@ public class GeminiLlmClient implements LlmClient {
         List<ProviderRoute> routes = new ArrayList<>();
         int offset = Math.abs(rotationCursor.getAndIncrement());
 
-        // 1. Groq primary (fast & strong 70B IELTS examiner, 1,000 req/day/key free)
+        // 1. Groq primary model (e.g. openai/gpt-oss-120b)
         List<String> groqKeys = rotatedKeys(config.getGroqApiKey(), offset);
-        String groqPrimary = defaultStr(config.getGroqModel(), "llama-3.3-70b-versatile");
+        String groqPrimary = defaultStr(config.getGroqModel(), "openai/gpt-oss-120b");
         for (String key : groqKeys) {
             routes.add(new ProviderRoute("groq", "OPENAI", GROQ_API_URL, key, groqPrimary));
         }
 
-        // 2. Cerebras (ultra-fast 70B, 14,400 req/day & 1M tokens/day free)
+        // 2. Cerebras (ultra-fast 70B, up to 14,400 req/day & 1M tokens/day free)
         List<String> cerebrasKeys = rotatedKeys(config.getCerebrasApiKey(), offset);
         String cerebrasModel = defaultStr(config.getCerebrasModel(), "llama-3.3-70b");
         for (String key : cerebrasKeys) {
@@ -155,11 +157,20 @@ public class GeminiLlmClient implements LlmClient {
             }
         }
 
-        // 4. Groq high-volume fallback (llama-3.1-8b-instant: 14,400 req/day/key free!)
-        String groqFallback = defaultStr(config.getGroqFallbackModel(), "llama-3.1-8b-instant");
-        if (!groqFallback.equals(groqPrimary)) {
-            for (String key : groqKeys) {
-                routes.add(new ProviderRoute("groq", "OPENAI", GROQ_API_URL, key, groqFallback));
+        // 4. Groq multi-model fallback pool (qwen/qwen3.8-27b, openai/gpt-oss-20b, allam-2-7b, etc.)
+        if (!groqKeys.isEmpty()) {
+            Set<String> groqFallbacks = new LinkedHashSet<>();
+            String rawFallbacks = defaultStr(config.getGroqFallbackModel(), "qwen/qwen3.8-27b,openai/gpt-oss-20b,allam-2-7b");
+            for (String m : rawFallbacks.split("[,;\\n]+")) {
+                String clean = m.trim();
+                if (!clean.isEmpty() && !clean.equals(groqPrimary)) {
+                    groqFallbacks.add(clean);
+                }
+            }
+            for (String fbModel : groqFallbacks) {
+                for (String key : groqKeys) {
+                    routes.add(new ProviderRoute("groq", "OPENAI", GROQ_API_URL, key, fbModel));
+                }
             }
         }
 
@@ -241,43 +252,74 @@ public class GeminiLlmClient implements LlmClient {
             String model,
             String systemInstruction,
             String userPrompt) {
-        List<Map<String, String>> messages = new ArrayList<>();
-        if (hasText(systemInstruction)) {
-            messages.add(Map.of("role", "system", "content", systemInstruction));
-        }
-        messages.add(Map.of("role", "user", "content", userPrompt));
-
-        int maxTokens = Math.min(config.getMaxTokens() != null ? config.getMaxTokens() : 4096, 4096);
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("model", model);
-        payload.put("messages", messages);
-        payload.put("temperature", config.getTemperature() != null ? config.getTemperature() : 0.3);
-        payload.put("max_tokens", maxTokens);
-        payload.put("response_format", Map.of("type", "json_object"));
-
         try {
-            RestClient.RequestBodySpec req = restClient.post()
-                    .uri(url)
-                    .header("Authorization", "Bearer " + apiKey)
-                    .contentType(MediaType.APPLICATION_JSON);
-            if ("openrouter".equals(providerName)) {
-                req = req.header("HTTP-Referer", "https://www.ieltshustlive.app")
-                        .header("X-Title", "IELTS HUST AI");
-            }
-            String responseBody = req.body(payload).retrieve().body(String.class);
-            return extractTextFromOpenAiResponse(providerName, responseBody);
+            return invokeOpenAi(providerName, url, apiKey, model, systemInstruction, userPrompt, true);
         } catch (ResourceAccessException ex) {
             if (isTimeout(ex)) {
                 throw new LlmTimeoutException(providerName + " request timed out", ex);
             }
             throw new LlmUnavailableException("Unable to reach " + providerName + " API", ex);
         } catch (HttpClientErrorException ex) {
+            if (ex.getStatusCode().value() == 400) {
+                // Some reasoning/multilingual models reject strict response_format=json_object -> retry cleanly without it
+                log.info("{}/{} rejected json_object mode (400), retrying in standard prompt-JSON mode", providerName, model);
+                try {
+                    return invokeOpenAi(providerName, url, apiKey, model, systemInstruction, userPrompt, false);
+                } catch (HttpClientErrorException retryEx) {
+                    log.warn("{} client error {} ({}): {}", providerName, retryEx.getStatusCode(), model, retryEx.getResponseBodyAsString());
+                    throw new LlmUnavailableException(providerName + " API rejected the request: " + retryEx.getStatusCode(), retryEx);
+                } catch (HttpServerErrorException retryEx) {
+                    log.warn("{} server error {} ({}): {}", providerName, retryEx.getStatusCode(), model, retryEx.getResponseBodyAsString());
+                    throw new LlmUnavailableException(providerName + " API temporary error: " + retryEx.getStatusCode(), retryEx);
+                } catch (ResourceAccessException retryEx) {
+                    if (isTimeout(retryEx)) {
+                        throw new LlmTimeoutException(providerName + " request timed out", retryEx);
+                    }
+                    throw new LlmUnavailableException("Unable to reach " + providerName + " API", retryEx);
+                }
+            }
             log.warn("{} client error {} ({}): {}", providerName, ex.getStatusCode(), model, ex.getResponseBodyAsString());
             throw new LlmUnavailableException(providerName + " API rejected the request: " + ex.getStatusCode(), ex);
         } catch (HttpServerErrorException ex) {
             log.warn("{} server error {} ({}): {}", providerName, ex.getStatusCode(), model, ex.getResponseBodyAsString());
             throw new LlmUnavailableException(providerName + " API temporary error: " + ex.getStatusCode(), ex);
         }
+    }
+
+    private String invokeOpenAi(
+            String providerName,
+            String url,
+            String apiKey,
+            String model,
+            String systemInstruction,
+            String userPrompt,
+            boolean forceJsonMode) {
+        List<Map<String, String>> messages = new ArrayList<>();
+        if (hasText(systemInstruction)) {
+            messages.add(Map.of("role", "system", "content", systemInstruction));
+        }
+        messages.add(Map.of("role", "user", "content", userPrompt));
+
+        int maxTokens = Math.min(config.getMaxTokens() != null ? config.getMaxTokens() : 3500, 3500);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("model", model);
+        payload.put("messages", messages);
+        payload.put("temperature", config.getTemperature() != null ? config.getTemperature() : 0.3);
+        payload.put("max_tokens", maxTokens);
+        if (forceJsonMode) {
+            payload.put("response_format", Map.of("type", "json_object"));
+        }
+
+        RestClient.RequestBodySpec req = restClient.post()
+                .uri(url)
+                .header("Authorization", "Bearer " + apiKey)
+                .contentType(MediaType.APPLICATION_JSON);
+        if ("openrouter".equals(providerName)) {
+            req = req.header("HTTP-Referer", "https://www.ieltshustlive.app")
+                    .header("X-Title", "IELTS HUST AI");
+        }
+        String responseBody = req.body(payload).retrieve().body(String.class);
+        return extractTextFromOpenAiResponse(providerName, responseBody);
     }
 
     private String extractTextFromGeminiResponse(String responseBody) {
@@ -307,7 +349,7 @@ public class GeminiLlmClient implements LlmClient {
             if (contentNode.isMissingNode() || contentNode.asString("").isBlank()) {
                 throw new AiGradingException("LLM_INVALID_RESPONSE", "Missing message content in " + providerName + " response");
             }
-            return contentNode.asString();
+            return THINK_BLOCK_PATTERN.matcher(contentNode.asString()).replaceAll("").trim();
         } catch (JacksonException ex) {
             throw new AiGradingException("LLM_PARSE_ERROR", "Failed to parse " + providerName + " JSON response", ex);
         }

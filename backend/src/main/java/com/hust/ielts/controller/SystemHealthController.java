@@ -153,7 +153,7 @@ public class SystemHealthController {
 
     private Map<String, Object> probeGeminiLlm() {
         List<String> active = new ArrayList<>();
-        if (groqApiKey != null && !groqApiKey.isBlank()) active.add("Groq (Llama 3.3 70B / 8B)");
+        if (groqApiKey != null && !groqApiKey.isBlank()) active.add("Groq (GPT-OSS 120B / Qwen3 / 20B)");
         if (cerebrasApiKey != null && !cerebrasApiKey.isBlank()) active.add("Cerebras (14.4k/ngày)");
         if (llmApiKey != null && !llmApiKey.isBlank()) active.add("Gemini (" + llmModel + ")");
         if (openrouterApiKey != null && !openrouterApiKey.isBlank()) active.add("OpenRouter");

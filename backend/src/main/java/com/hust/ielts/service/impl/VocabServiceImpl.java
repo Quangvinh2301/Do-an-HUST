@@ -293,6 +293,15 @@ public class VocabServiceImpl implements VocabService {
         try {
             return jsonMapper.readTree(candidate);
         } catch (JacksonException ex) {
+            int start = candidate.indexOf('{');
+            int end = candidate.lastIndexOf('}');
+            if (start >= 0 && end > start) {
+                try {
+                    return jsonMapper.readTree(candidate.substring(start, end + 1));
+                } catch (JacksonException ignored) {
+                    // fall through to log and throw
+                }
+            }
             log.warn("Invalid dictionary JSON from LLM: {}", raw);
             throw new BadRequestException("Dictionary AI output is not valid JSON");
         }
