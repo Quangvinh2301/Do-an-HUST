@@ -11,9 +11,29 @@ function lazyPage<T extends Record<string, unknown>, K extends keyof T>(
   loader: () => Promise<T>,
   exportName: K,
 ) {
-  const Comp = lazy(() =>
-    loader().then((mod) => ({ default: mod[exportName] as ComponentType })),
-  )
+  const Comp = lazy(async () => {
+    try {
+      const mod = await loader()
+      return { default: mod[exportName] as ComponentType }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      const isChunkError =
+        msg.includes('Failed to fetch dynamically imported module') ||
+        msg.includes('Importing a module script failed') ||
+        msg.includes('Loading chunk') ||
+        msg.includes('error loading dynamically imported module')
+      if (isChunkError && typeof window !== 'undefined') {
+        const guardKey = `chunk_reload_${window.location.pathname}`
+        const lastReload = Number(sessionStorage.getItem(guardKey) || '0')
+        if (Date.now() - lastReload > 15_000) {
+          sessionStorage.setItem(guardKey, String(Date.now()))
+          window.location.reload()
+          return new Promise<never>(() => {})
+        }
+      }
+      throw err
+    }
+  })
   return function LazyRouteWrapper() {
     return (
       <Suspense fallback={<PageLoader />}>

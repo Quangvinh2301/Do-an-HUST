@@ -76,6 +76,16 @@ app:
     temperature: ${LLM_TEMPERATURE:0.3}
     max-tokens: ${LLM_MAX_TOKENS:8192}
     timeout-seconds: ${LLM_TIMEOUT_SECONDS:60}
+    groq-api-key: ${GROQ_API_KEY:}
+    groq-model: ${GROQ_MODEL:llama-3.3-70b-versatile}
+    groq-fallback-model: ${GROQ_FALLBACK_MODEL:llama-3.1-8b-instant}
+    cerebras-api-key: ${CEREBRAS_API_KEY:}
+    cerebras-model: ${CEREBRAS_MODEL:llama-3.3-70b}
+    openrouter-api-key: ${OPENROUTER_API_KEY:}
+    openrouter-model: ${OPENROUTER_MODEL:meta-llama/llama-3.3-70b-instruct:free}
+    custom-base-url: ${LLM_CUSTOM_BASE_URL:}
+    custom-api-key: ${LLM_CUSTOM_API_KEY:}
+    custom-model: ${LLM_CUSTOM_MODEL:}
   speaking:
     audio-dir: ${SPEAKING_AUDIO_DIR:./data/speaking}
     max-file-size-bytes: ${SPEAKING_MAX_FILE_SIZE_BYTES:31457280}

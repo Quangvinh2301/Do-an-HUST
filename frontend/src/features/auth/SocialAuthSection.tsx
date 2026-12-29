@@ -74,10 +74,26 @@ function resolveAuthorizeUrl(rawUrl: string): string {
   return rawUrl
 }
 
+const PROVIDERS_CACHE_KEY = 'ielts_oauth_providers_v1'
+
+function readCachedProviders(): OAuthProviderStatus[] {
+  try {
+    const raw = sessionStorage.getItem(PROVIDERS_CACHE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as { savedAt: number; data: OAuthProviderStatus[] }
+    if (Array.isArray(parsed?.data) && Date.now() - parsed.savedAt < 600_000) {
+      return parsed.data
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return []
+}
+
 export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'register' }) {
   const navigate = useNavigate()
   const setAuth = useAuthStore((s) => s.setAuth)
-  const [providers, setProviders] = useState<OAuthProviderStatus[]>([])
+  const [providers, setProviders] = useState<OAuthProviderStatus[]>(readCachedProviders)
   const [notice, setNotice] = useState<string | null>(null)
   const [redirecting, setRedirecting] = useState<Exclude<AuthProvider, 'LOCAL'> | null>(null)
 
@@ -90,22 +106,44 @@ export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'regist
   const [eduError, setEduError] = useState<string | null>(null)
   const [eduHint, setEduHint] = useState<string | null>(null)
 
+  const fetchProvidersFresh = async (): Promise<OAuthProviderStatus[] | null> => {
+    try {
+      const list = await api.getOAuthProviders()
+      setProviders(list)
+      try {
+        sessionStorage.setItem(PROVIDERS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: list }))
+      } catch {
+        // ignore quota errors
+      }
+      return list
+    } catch {
+      return null
+    }
+  }
+
   useEffect(() => {
-    api
-      .getOAuthProviders()
-      .then(setProviders)
-      .catch(() => {
-        // Backend waking up or temporarily unreachable
-      })
+    void fetchProvidersFresh()
   }, [])
 
-  const findProvider = (p: Exclude<AuthProvider, 'LOCAL'>) =>
-    providers.find((item) => item.provider === p)
-
-  const handleClickProvider = (provider: Exclude<AuthProvider, 'LOCAL'>) => {
+  const handleClickProvider = async (provider: Exclude<AuthProvider, 'LOCAL'>) => {
     setNotice(null)
-    const status = findProvider(provider)
+    let list = providers
+    if (list.length === 0) {
+      setRedirecting(provider)
+      const fresh = await fetchProvidersFresh()
+      if (!fresh) {
+        setRedirecting(null)
+        setNotice(
+          'Máy chủ đang khởi động lại hoặc kết nối tạm gián đoạn (mất khoảng 20–60 giây). Vui lòng đợi vài giây rồi bấm lại.',
+        )
+        return
+      }
+      list = fresh
+    }
+
+    const status = list.find((item) => item.provider === provider)
     if (provider === 'MICROSOFT_HUST' && status?.configured && status.authMethod === 'EDU_OTP') {
+      setRedirecting(null)
       setEduStep('email')
       setEduOtp('')
       setEduError(null)
@@ -118,6 +156,7 @@ export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'regist
       window.location.href = resolveAuthorizeUrl(status.authorizeUrl)
       return
     }
+    setRedirecting(null)
     setNotice(
       `Cổng xác thực ${PROVIDER_LABELS[provider]} thật chưa được cấu hình Client ID / Secret trên máy chủ. Vui lòng dùng phương thức khác hoặc hoàn tất cấu hình OAuth 2.0.`,
     )

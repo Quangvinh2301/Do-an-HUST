@@ -42,6 +42,15 @@ public class SystemHealthController {
     @Value("${app.llm.api-key:}")
     private String llmApiKey;
 
+    @Value("${app.llm.groq-api-key:}")
+    private String groqApiKey;
+
+    @Value("${app.llm.cerebras-api-key:}")
+    private String cerebrasApiKey;
+
+    @Value("${app.llm.openrouter-api-key:}")
+    private String openrouterApiKey;
+
     @Value("${app.llm.model:gemini-2.5-flash}")
     private String llmModel;
 
@@ -143,15 +152,20 @@ public class SystemHealthController {
     }
 
     private Map<String, Object> probeGeminiLlm() {
-        boolean configured = llmApiKey != null && !llmApiKey.isBlank();
+        List<String> active = new ArrayList<>();
+        if (groqApiKey != null && !groqApiKey.isBlank()) active.add("Groq (Llama 3.3 70B / 8B)");
+        if (cerebrasApiKey != null && !cerebrasApiKey.isBlank()) active.add("Cerebras (14.4k/ngày)");
+        if (llmApiKey != null && !llmApiKey.isBlank()) active.add("Gemini (" + llmModel + ")");
+        if (openrouterApiKey != null && !openrouterApiKey.isBlank()) active.add("OpenRouter");
+        boolean configured = !active.isEmpty();
         return buildItem(
-                "Gemini LLM (5-Tab & Vocab)",
-                llmModel,
+                "AI Grader LLM (5-Tab & Vocab)",
+                configured ? String.join(" + ", active) : llmModel,
                 configured ? "UP" : "DEGRADED",
                 0L,
                 configured
-                        ? "Đã cấu hình GEMINI_API_KEY (sẵn sàng chấm bài live)"
-                        : "Chưa thiết lập GEMINI_API_KEY trong .env (đang dùng chế độ dự phòng)");
+                        ? "Đã kích hoạt: " + String.join(", ", active) + " (tự động chuyển dự phòng khi chạm hạn mức)"
+                        : "Chưa cấu hình GROQ_API_KEY / CEREBRAS_API_KEY / GEMINI_API_KEY trên máy chủ");
     }
 
     private static Map<String, Object> buildItem(
