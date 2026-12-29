@@ -15,24 +15,44 @@ export function OAuthCallbackPage() {
   useEffect(() => {
     const hash = window.location.hash.replace(/^#/, '')
     const params = new URLSearchParams(hash)
-    const token = params.get('token')
+    const code = params.get('code')
+    const legacyToken = params.get('token')
     const err = params.get('error')
+
+    // Immediately scrub sensitive OAuth fragment from browser address bar & history
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname)
+    }
 
     if (err) {
       setError(err)
       return
     }
-    if (!token) {
+    if (code) {
+      api
+        .exchangeOAuthCode(code)
+        .then(({ user, accessToken }) => {
+          setAuth(user, accessToken)
+          toast.success('Đăng nhập thành công!', `Chào mừng ${user.fullName} quay lại IELTS HUST AI.`)
+          navigate(homePathForRole(user.role), { replace: true })
+        })
+        .catch((e) => {
+          useAuthStore.getState().logout()
+          setError(errorMessage(e))
+        })
+      return
+    }
+    if (!legacyToken) {
       setError('Không nhận được mã xác thực từ cổng OAuth2.')
       return
     }
 
-    // Store token temporarily so api.me() attaches Bearer header
-    useAuthStore.setState({ accessToken: token })
+    // Backwards-compatible fallback while rolling out backend exchange endpoint
+    useAuthStore.setState({ accessToken: legacyToken })
     api
       .me()
       .then((user) => {
-        setAuth(user, token)
+        setAuth(user, legacyToken)
         toast.success('Đăng nhập thành công!', `Chào mừng ${user.fullName} quay lại IELTS HUST AI.`)
         navigate(homePathForRole(user.role), { replace: true })
       })

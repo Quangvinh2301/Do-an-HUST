@@ -51,14 +51,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
         int limit = -1;
         String scope = null;
 
-        if ("POST".equalsIgnoreCase(method)
+        if (("POST".equalsIgnoreCase(method)
                 && (uri.equals("/api/v1/auth/login")
                 || uri.equals("/api/v1/auth/register")
+                || uri.equals("/api/v1/auth/verify-email")
+                || uri.equals("/api/v1/auth/resend-verification")
                 || uri.equals("/api/v1/auth/forgot-password")
                 || uri.equals("/api/v1/auth/reset-password")
                 || uri.equals("/api/v1/auth/oauth/demo")
+                || uri.equals("/api/v1/auth/oauth/exchange")
                 || uri.equals("/api/v1/auth/oauth/edu-otp/request")
-                || uri.equals("/api/v1/auth/oauth/edu-otp/verify"))) {
+                || uri.equals("/api/v1/auth/oauth/edu-otp/verify")))
+                || ("GET".equalsIgnoreCase(method)
+                && uri.startsWith("/api/v1/auth/oauth/")
+                && (uri.endsWith("/authorize") || uri.endsWith("/callback")))) {
             limit = authMaxPerMinute;
             scope = "auth";
         } else if ("POST".equalsIgnoreCase(method)

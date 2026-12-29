@@ -1221,6 +1221,13 @@ export const api = {
     return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
   },
 
+  async exchangeOAuthCode(code: string): Promise<{ user: User; accessToken: string }> {
+    const raw = unwrap<{ accessToken: string; user: Record<string, unknown> }>(
+      await http.post('/auth/oauth/exchange', { code }),
+    )
+    return { user: adaptUserProfile(raw.user), accessToken: raw.accessToken }
+  },
+
   async requestEduOtp(payload: {
     email: string
     fullName?: string

@@ -53,6 +53,10 @@ public class OAuthController {
             String fullName
     ) {}
 
+    public record ExchangeCodeRequest(
+            @NotBlank String code
+    ) {}
+
     @GetMapping("/providers")
     public ResponseEntity<BaseResponse<List<ProviderStatus>>> providers() {
         return ResponseEntity.ok(BaseResponse.ok(oauthService.listProviders()));
@@ -82,8 +86,9 @@ public class OAuthController {
         try {
             AuthProvider p = parseProvider(provider);
             AuthResponse auth = oauthService.handleCallback(p, code, state);
+            String exchangeCode = oauthService.issueExchangeCode(auth);
             return ResponseEntity.status(HttpStatus.FOUND)
-                    .location(URI.create(baseCallback + "#token=" + enc(auth.accessToken())
+                    .location(URI.create(baseCallback + "#code=" + enc(exchangeCode)
                             + "&provider=" + enc(p.name())))
                     .build();
         } catch (RuntimeException ex) {
@@ -91,6 +96,12 @@ public class OAuthController {
                     .location(URI.create(baseCallback + "#error=" + enc(ex.getMessage())))
                     .build();
         }
+    }
+
+    @PostMapping("/exchange")
+    public ResponseEntity<BaseResponse<AuthResponse>> exchangeCode(@Valid @RequestBody ExchangeCodeRequest req) {
+        AuthResponse auth = oauthService.redeemExchangeCode(req.code());
+        return ResponseEntity.ok(BaseResponse.ok(auth, "Đăng nhập OAuth2 thành công"));
     }
 
     @PostMapping("/demo")

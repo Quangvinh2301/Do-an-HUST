@@ -16,12 +16,16 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -50,6 +54,7 @@ public class OAuthService {
     private final SecureRandom secureRandom = new SecureRandom();
 
     private final Map<String, StateEntry> pendingStates = new ConcurrentHashMap<>();
+    private final Map<String, ExchangeCodeEntry> pendingExchangeCodes = new ConcurrentHashMap<>();
     private final Map<String, EduOtpEntry> pendingEduOtps = new ConcurrentHashMap<>();
 
     @Value("${app.oauth.demo-mode:false}")
@@ -102,6 +107,8 @@ public class OAuthService {
     }
 
     private record StateEntry(AuthProvider provider, Instant expiresAt) {}
+
+    private record ExchangeCodeEntry(AuthResponse authResponse, Instant expiresAt) {}
 
     private record EduOtpEntry(String otpCode, String fullName, Instant expiresAt, int failedAttempts) {}
 
@@ -177,7 +184,7 @@ public class OAuthService {
                     "Chưa cấu hình Client ID / Secret cho " + provider + " trên máy chủ.");
         }
         cleanupExpiredStates();
-        String state = UUID.randomUUID().toString().replace("-", "");
+        String state = generateSecureToken(32);
         pendingStates.put(state, new StateEntry(provider, Instant.now().plusSeconds(600)));
 
         String redirectUri = callbackUri(provider);
@@ -189,7 +196,7 @@ public class OAuthService {
                     + "&scope=" + enc("openid email profile")
                     + "&prompt=select_account"
                     + "&state=" + enc(state);
-            case FACEBOOK -> "https://www.facebook.com/v19.0/dialog/oauth"
+            case FACEBOOK -> "https://www.facebook.com/v21.0/dialog/oauth"
                     + "?client_id=" + enc(facebookClientId)
                     + "&redirect_uri=" + enc(redirectUri)
                     + "&response_type=code"
@@ -218,6 +225,29 @@ public class OAuthService {
         }
         ExternalProfile profile = exchangeAndFetchProfile(provider, code);
         return upsertAndIssueToken(profile);
+    }
+
+    /**
+     * Issue a short-lived (60s), single-use exchange code so the long-lived JWT is never
+     * exposed in browser URL history or proxy logs during OAuth2 redirects.
+     */
+    public String issueExchangeCode(AuthResponse authResponse) {
+        cleanupExpiredExchangeCodes();
+        String code = generateSecureToken(32);
+        pendingExchangeCodes.put(code, new ExchangeCodeEntry(authResponse, Instant.now().plusSeconds(60)));
+        return code;
+    }
+
+    public AuthResponse redeemExchangeCode(String code) {
+        if (!hasText(code)) {
+            throw new BadRequestException("INVALID_EXCHANGE_CODE", "Thiếu mã phiên OAuth2.");
+        }
+        ExchangeCodeEntry entry = pendingExchangeCodes.remove(code.trim());
+        if (entry == null || entry.expiresAt().isBefore(Instant.now())) {
+            throw new BadRequestException("EXCHANGE_CODE_EXPIRED",
+                    "Mã phiên đăng nhập OAuth2 đã hết hạn hoặc đã được sử dụng. Vui lòng đăng nhập lại.");
+        }
+        return entry.authResponse();
     }
 
     @Transactional
@@ -366,8 +396,10 @@ public class OAuthService {
         validateProviderDomain(profile.provider(), email);
 
         Optional<User> existingOpt = Optional.empty();
+        boolean matchedByProviderSubject = false;
         if (hasText(profile.subject())) {
             existingOpt = userRepository.findByAuthProviderAndProviderSubject(profile.provider(), profile.subject());
+            matchedByProviderSubject = existingOpt.isPresent();
         }
         if (existingOpt.isEmpty()) {
             existingOpt = userRepository.findByEmail(email);
@@ -379,6 +411,12 @@ public class OAuthService {
             user = existingOpt.get();
             if (!Boolean.TRUE.equals(user.getActive())) {
                 throw new ForbiddenException("Tài khoản này đang bị khóa. Vui lòng liên hệ quản trị viên.");
+            }
+            // Prevent social-login email-collision takeover of privileged ADMIN / TEACHER accounts
+            if (!matchedByProviderSubject && (user.getRole() == Role.ADMIN || user.getRole() == Role.TEACHER)) {
+                throw new ForbiddenException(
+                        "Tài khoản Quản trị viên / Giảng viên không hỗ trợ tự động liên kết qua mạng xã hội. "
+                                + "Vui lòng đăng nhập bằng Email và Mật khẩu.");
             }
             if (user.getAuthProvider() == AuthProvider.LOCAL || user.getAuthProvider() == null) {
                 user.setAuthProvider(profile.provider());
@@ -482,6 +520,10 @@ public class OAuthService {
                         .retrieve()
                         .body(String.class);
                 JsonNode u = jsonMapper.readTree(userBody);
+                if (u.has("email_verified") && !u.path("email_verified").asBoolean(false)) {
+                    throw new BadRequestException("UNVERIFIED_GOOGLE_EMAIL",
+                            "Địa chỉ Gmail của bạn chưa được Google xác minh.");
+                }
                 return new ExternalProfile(
                         AuthProvider.GOOGLE,
                         u.path("sub").asString(),
@@ -492,26 +534,45 @@ public class OAuthService {
             }
 
             if (provider == AuthProvider.FACEBOOK) {
-                String tokenUrl = "https://graph.facebook.com/v19.0/oauth/access_token"
-                        + "?client_id=" + enc(facebookClientId)
-                        + "&client_secret=" + enc(facebookClientSecret)
-                        + "&redirect_uri=" + enc(redirectUri)
-                        + "&code=" + enc(code);
-                String tokenBody = restClient.get().uri(tokenUrl).retrieve().body(String.class);
-                String accessToken = jsonMapper.readTree(tokenBody).path("access_token").asString();
+                // Use POST body instead of query string so client_secret & code never appear in URLs/proxy logs
+                MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+                form.add("client_id", facebookClientId);
+                form.add("client_secret", facebookClientSecret);
+                form.add("redirect_uri", redirectUri);
+                form.add("code", code);
 
+                String tokenBody = restClient.post()
+                        .uri("https://graph.facebook.com/v21.0/oauth/access_token")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .body(form)
+                        .retrieve()
+                        .body(String.class);
+                String accessToken = jsonMapper.readTree(tokenBody).path("access_token").asString();
+                if (!hasText(accessToken)) {
+                    throw new BadRequestException("FACEBOOK_TOKEN_MISSING",
+                            "Facebook không trả về mã xác thực hợp lệ.");
+                }
+
+                // Meta server-to-server best practice: Bearer header + HMAC-SHA256 appsecret_proof
+                String appSecretProof = computeFacebookAppSecretProof(accessToken, facebookClientSecret);
                 String userBody = restClient.get()
-                        .uri("https://graph.facebook.com/v19.0/me?fields=id,name,email,picture.type(large)&access_token="
-                                + enc(accessToken))
+                        .uri("https://graph.facebook.com/v21.0/me?fields=id,name,email,picture.type(large)&appsecret_proof="
+                                + enc(appSecretProof))
+                        .header("Authorization", "Bearer " + accessToken)
                         .retrieve()
                         .body(String.class);
                 JsonNode u = jsonMapper.readTree(userBody);
+                String fbId = u.path("id").asString("");
+                if (!hasText(fbId)) {
+                    throw new BadRequestException("FACEBOOK_PROFILE_INVALID",
+                            "Không thể đọc thông tin định danh từ Facebook.");
+                }
                 String email = u.path("email").asString("");
                 if (!hasText(email)) {
-                    email = "fb_" + u.path("id").asString() + "@facebook.local";
+                    email = "fb_" + fbId + "@facebook.local";
                 }
                 String pic = u.path("picture").path("data").path("url").asString(null);
-                return new ExternalProfile(AuthProvider.FACEBOOK, u.path("id").asString(), email, u.path("name").asString(), pic);
+                return new ExternalProfile(AuthProvider.FACEBOOK, fbId, email, u.path("name").asString(), pic);
             }
 
             if (provider == AuthProvider.MICROSOFT_HUST) {
@@ -567,6 +628,28 @@ public class OAuthService {
     private void cleanupExpiredStates() {
         Instant now = Instant.now();
         pendingStates.entrySet().removeIf(e -> e.getValue().expiresAt().isBefore(now));
+    }
+
+    private void cleanupExpiredExchangeCodes() {
+        Instant now = Instant.now();
+        pendingExchangeCodes.entrySet().removeIf(e -> e.getValue().expiresAt().isBefore(now));
+    }
+
+    private String generateSecureToken(int numBytes) {
+        byte[] bytes = new byte[numBytes];
+        secureRandom.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    public static String computeFacebookAppSecretProof(String accessToken, String appSecret) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(appSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] digest = mac.doFinal(accessToken.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Failed to compute Facebook appsecret_proof", ex);
+        }
     }
 
     private static String normalizeEmail(String raw) {

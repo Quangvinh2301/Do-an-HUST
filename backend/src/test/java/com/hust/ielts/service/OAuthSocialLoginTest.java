@@ -12,7 +12,9 @@ import static org.mockito.Mockito.when;
 import com.hust.ielts.config.JwtConfig;
 import com.hust.ielts.entity.User;
 import com.hust.ielts.enums.AuthProvider;
+import com.hust.ielts.enums.Role;
 import com.hust.ielts.exception.BadRequestException;
+import com.hust.ielts.exception.ForbiddenException;
 import com.hust.ielts.repository.UserRepository;
 import com.hust.ielts.security.JwtService;
 import java.util.Optional;
@@ -94,5 +96,50 @@ class OAuthSocialLoginTest {
         var fbAuth = svc.demoLogin(AuthProvider.FACEBOOK, "learner.fb@facebook.com", "Trần Bình");
         assertNotNull(fbAuth.accessToken());
         assertEquals(AuthProvider.FACEBOOK, fbAuth.user().getAuthProvider());
+    }
+
+    @Test
+    void facebookAppSecretProofAndOneTimeExchangeCodeAndAdminGuardWork() {
+        // 1. Verify HMAC-SHA256 appsecret_proof format & determinism (64 lowercase hex chars)
+        String proof = OAuthService.computeFacebookAppSecretProof("test_access_token", "test_app_secret");
+        assertEquals(64, proof.length());
+        assertEquals("f86b8540509cdb3ad6b1ed956b4c197aff473ad0b9cf075e0b0dca4a8302f6fc", proof);
+
+        // 2. Verify One-Time Exchange Code succeeds once and blocks replay
+        UserRepository userRepo = mock(UserRepository.class);
+        NotificationService notif = mock(NotificationService.class);
+        EmailService emailSvc = mock(EmailService.class);
+        JwtService jwt = testJwtService();
+        OAuthService svc = new OAuthService(
+                userRepo, new BCryptPasswordEncoder(), jwt, notif, emailSvc,
+                JsonMapper.builder().build());
+        ReflectionTestUtils.setField(svc, "demoMode", true);
+
+        when(userRepo.findByAuthProviderAndProviderSubject(any(), any())).thenReturn(Optional.empty());
+        when(userRepo.findByEmail("student.one@gmail.com")).thenReturn(Optional.empty());
+        when(userRepo.saveAndFlush(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            if (u.getId() == null) u.setId(UUID.randomUUID());
+            return u;
+        });
+
+        var auth = svc.demoLogin(AuthProvider.GOOGLE, "student.one@gmail.com", "Student One");
+        String code = svc.issueExchangeCode(auth);
+        assertNotNull(code);
+        var redeemed = svc.redeemExchangeCode(code);
+        assertEquals(auth.accessToken(), redeemed.accessToken());
+        assertThrows(BadRequestException.class, () -> svc.redeemExchangeCode(code));
+
+        // 3. Verify social login cannot hijack an existing local ADMIN account via email collision
+        User existingAdmin = new User();
+        existingAdmin.setId(UUID.randomUUID());
+        existingAdmin.setEmail("admin@ielts.local");
+        existingAdmin.setRole(Role.ADMIN);
+        existingAdmin.setActive(true);
+        existingAdmin.setAuthProvider(AuthProvider.LOCAL);
+        when(userRepo.findByEmail("admin@ielts.local")).thenReturn(Optional.of(existingAdmin));
+
+        assertThrows(ForbiddenException.class,
+                () -> svc.demoLogin(AuthProvider.FACEBOOK, "admin@ielts.local", "Spoofed Admin"));
     }
 }
