@@ -405,14 +405,14 @@ export function HomePage() {
       </section>
 
       {/* Row 2: 4 Staggered Spotlight KPI Cards with Luminous Gradient Icons */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SpotlightCard className="animate-fade-up stagger-1 flex items-center gap-3 p-4 xl:gap-3.5 xl:p-5">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25 xl:size-12">
+      <section className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <SpotlightCard className="animate-fade-up stagger-1 flex items-center gap-3 p-3.5 xl:p-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25 xl:size-11">
             <Trophy className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-muted-foreground">Mục tiêu cá nhân</p>
-            <p className="mt-0.5 whitespace-nowrap text-xl font-extrabold tabular-nums text-foreground xl:text-2xl">
+            <p className="text-[11px] font-medium leading-tight text-muted-foreground xl:text-xs">Mục tiêu cá nhân</p>
+            <p className="mt-0.5 whitespace-nowrap text-lg font-extrabold tabular-nums text-foreground xl:text-2xl">
               Band {formatBand(targetBand)}
             </p>
             <p className="truncate text-[11px] text-muted-foreground">
@@ -426,17 +426,17 @@ export function HomePage() {
         </SpotlightCard>
 
         <Link to="/ai-lab" className="block animate-fade-up stagger-2">
-          <SpotlightCard className="flex h-full items-center gap-3 p-4 xl:gap-3.5 xl:p-5">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-teal-500/25 xl:size-12">
+          <SpotlightCard className="flex h-full items-center gap-3 p-3.5 xl:p-4">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-teal-500/25 xl:size-11">
               <Activity className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-muted-foreground">Tập trung Camera AI</p>
-              <p className="mt-0.5 whitespace-nowrap text-xl font-extrabold tabular-nums text-foreground xl:text-2xl">
+              <p className="text-[11px] font-medium leading-tight text-muted-foreground xl:text-xs">Tập trung Camera AI</p>
+              <p className="mt-0.5 whitespace-nowrap text-lg font-extrabold tabular-nums text-foreground xl:text-2xl">
                 {eng?.avgFocusScore != null ? `${Number(eng.avgFocusScore).toFixed(0)}%` : '—'}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
-                {eng?.totalSessions ?? 0} phiên · Sindex{' '}
+                {eng?.totalSessions ?? 0} phiên · S-Index{' '}
                 {eng?.avgSatisfactionIndex != null ? `${eng.avgSatisfactionIndex}` : '—'}
               </p>
             </div>
@@ -444,13 +444,13 @@ export function HomePage() {
         </Link>
 
         <Link to="/flashcards" className="block animate-fade-up stagger-3">
-          <SpotlightCard className="flex h-full items-center gap-3 p-4 xl:gap-3.5 xl:p-5">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25 xl:size-12">
+          <SpotlightCard className="flex h-full items-center gap-3 p-3.5 xl:p-4">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg shadow-amber-500/25 xl:size-11">
               <Layers className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-muted-foreground">Flashcards đã thuộc</p>
-              <p className="mt-0.5 whitespace-nowrap text-xl font-extrabold tabular-nums text-foreground xl:text-2xl">
+              <p className="text-[11px] font-medium leading-tight text-muted-foreground xl:text-xs">Flashcards đã thuộc</p>
+              <p className="mt-0.5 whitespace-nowrap text-lg font-extrabold tabular-nums text-foreground xl:text-2xl">
                 {flashcardStats.mastered}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
@@ -464,13 +464,13 @@ export function HomePage() {
           to={primaryCourse ? `/courses/${primaryCourse.courseId}` : '/courses'}
           className="block animate-fade-up stagger-4"
         >
-          <SpotlightCard className="flex h-full items-center gap-3 p-4 xl:gap-3.5 xl:p-5">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/25 xl:size-12">
+          <SpotlightCard className="flex h-full items-center gap-3 p-3.5 xl:p-4">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-lg shadow-sky-500/25 xl:size-11">
               <GraduationCap className="size-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-muted-foreground">Tiến độ khóa học</p>
-              <p className="mt-0.5 whitespace-nowrap text-xl font-extrabold tabular-nums text-foreground xl:text-2xl">
+              <p className="text-[11px] font-medium leading-tight text-muted-foreground xl:text-xs">Tiến độ khóa học</p>
+              <p className="mt-0.5 whitespace-nowrap text-lg font-extrabold tabular-nums text-foreground xl:text-2xl">
                 {primaryCourse ? `${Math.round(primaryCourse.progressPercentage)}%` : '0%'}
               </p>
               <p className="truncate text-[11px] text-muted-foreground">
@@ -612,11 +612,11 @@ export function HomePage() {
               {skillStats.map((sk) => (
                 <div
                   key={sk.key}
-                  className="flex items-center justify-between gap-1.5 rounded-xl border border-border/70 bg-background/60 px-2.5 py-2 text-xs transition-colors hover:border-primary/35"
+                  className="flex flex-col justify-between gap-0.5 rounded-xl border border-border/70 bg-background/60 px-3 py-2 text-xs transition-colors hover:border-primary/35"
                 >
-                  <span className="truncate font-medium text-muted-foreground">{sk.label}</span>
-                  <span className="shrink-0 font-bold tabular-nums text-foreground">
-                    {sk.bestBand != null ? formatBand(sk.bestBand) : '—'}
+                  <span className="font-medium text-muted-foreground">{sk.label}</span>
+                  <span className="text-sm font-extrabold tabular-nums text-foreground">
+                    {sk.bestBand != null ? `Band ${formatBand(sk.bestBand)}` : 'Chưa chấm'}
                   </span>
                 </div>
               ))}

@@ -207,9 +207,11 @@ public class FinalExamServiceImpl implements FinalExamService {
             );
         }
 
-        int durationMinutes = (finalExam.getTimeLimit() != null && finalExam.getTimeLimit() > 0)
+        int rawTimeLimit = (finalExam.getTimeLimit() != null && finalExam.getTimeLimit() > 0)
                 ? finalExam.getTimeLimit()
                 : DEFAULT_FINAL_EXAM_MINUTES;
+        // Defensive conversion if a legacy record stored seconds (> 300) instead of minutes
+        int durationMinutes = rawTimeLimit > 300 ? Math.max(1, rawTimeLimit / 60) : rawTimeLimit;
 
         FinalExamSession session = new FinalExamSession();
         session.setUser(student);

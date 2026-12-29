@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
 import { SpotlightCard } from '@/components/ui/MotionReveal'
 import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
-import { PageLoader } from '@/components/ui/states'
+import { ErrorState, PageLoader } from '@/components/ui/states'
 import { api, errorMessage } from '@/lib/api'
 import { useAdminRevenue } from '@/lib/queries'
 import { formatDateTime, formatVnd } from '@/lib/utils'
@@ -26,7 +26,7 @@ import { toast } from '@/stores/toast'
 
 export function AdminRevenuePage() {
   const qc = useQueryClient()
-  const { data, isLoading } = useAdminRevenue()
+  const { data, isLoading, error, refetch } = useAdminRevenue()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [voucherOpen, setVoucherOpen] = useState(false)
   const [code, setCode] = useState('')
@@ -37,7 +37,14 @@ export function AdminRevenuePage() {
   const [maxUses, setMaxUses] = useState(200)
   const [creating, setCreating] = useState(false)
 
-  if (isLoading || !data) return <PageLoader />
+  if (isLoading) return <PageLoader />
+  if (error || !data) {
+    return (
+      <div className="p-6">
+        <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />
+      </div>
+    )
+  }
 
   const maxTrend = Math.max(...data.revenueTrend.map((p) => p.revenueVnd), 1)
 

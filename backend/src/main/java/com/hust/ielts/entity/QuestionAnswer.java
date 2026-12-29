@@ -22,7 +22,6 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
-import org.hibernate.validator.constraints.URL;
 
 @Getter
 @Setter
@@ -51,7 +50,6 @@ public class QuestionAnswer extends BaseEntity {
     private List<UUID> selectedOptions;
 
     @Size(max = 500)
-    @URL
     @Column(name = "media_url", length = 500)
     private String mediaUrl;
 

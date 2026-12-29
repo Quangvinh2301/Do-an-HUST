@@ -167,7 +167,7 @@ export function QuizRunner({
         </span>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pb-10">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center overflow-y-auto px-5 pb-28">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="lavender" className="w-fit">
             {group.groupTitle ?? 'Kiểm tra nhanh'}

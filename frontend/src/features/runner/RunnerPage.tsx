@@ -73,10 +73,13 @@ function ObjectiveRunner({
   const session = useSessionStore((s) => s.sessions[exercise.id])
   const { setAnswer, toggleFlag, setHighlights, clear } = useSessionStore()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const submit = useSubmitObjective()
 
   const finish = async () => {
+    if (submitting || submit.isPending) return
     setConfirmOpen(false)
+    setSubmitting(true)
     const aiReport = onBeforeSubmit ? await onBeforeSubmit() : null
     const cur = useSessionStore.getState().sessions[exercise.id]
     submit.mutate(
@@ -97,12 +100,15 @@ function ObjectiveRunner({
           }
           navigate(`/submissions/${submissionId}`, { replace: true, state: { aiReport } })
         },
+        onError: () => {
+          setSubmitting(false)
+        },
       },
     )
   }
 
   const { remaining } = useRunnerTimer(exercise.id, exercise.timeLimit, {
-    running: !submit.isPending,
+    running: !submitting && !submit.isPending,
     onExpire: finish,
   })
 
@@ -140,7 +146,7 @@ function ObjectiveRunner({
           )
         }
         finalAction={
-          <Button size="sm" loading={submit.isPending} onClick={() => setConfirmOpen(true)}>
+          <Button size="sm" loading={submitting || submit.isPending} onClick={() => setConfirmOpen(true)}>
             Nộp bài
           </Button>
         }
@@ -170,7 +176,7 @@ function ObjectiveRunner({
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
               Kiểm tra lại
             </Button>
-            <Button loading={submit.isPending} onClick={finish}>
+            <Button loading={submitting || submit.isPending} onClick={finish}>
               Nộp bài ngay
             </Button>
           </div>
@@ -212,6 +218,13 @@ export function RunnerPage() {
   const [quizSubmitting, setQuizSubmitting] = useState(false)
   const aiWidgetRef = useRef<AiEngagementWidgetHandle | null>(null)
   const prevExerciseIdRef = useRef(exerciseId)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
   const finishAiBeforeSubmit = async () => (await aiWidgetRef.current?.finishTracking()) ?? null
 
   useEffect(() => {
@@ -312,7 +325,13 @@ export function RunnerPage() {
                 <>
                   <Button
                     variant="outline"
-                    onClick={() => navigate(`/learn/${matchedSummary.courseId}/final-test`)}
+                    onClick={() =>
+                      navigate(
+                        matchedSummary.sectionId
+                          ? `/learn/${matchedSummary.courseId}/${matchedSummary.sectionId}/final-test`
+                          : `/courses/${matchedSummary.courseId}`,
+                      )
+                    }
                   >
                     Trang Final Test
                   </Button>
@@ -375,7 +394,6 @@ export function RunnerPage() {
     setGateError(null)
     let stream: MediaStream | null = null
     try {
-      await ensureFinalExamStarted()
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Trình duyệt không hỗ trợ webcam.')
       }
@@ -383,21 +401,40 @@ export function RunnerPage() {
         audio: false,
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
       })
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
       const [landmarker, session] = await Promise.all([
         loadLandmarker(),
         api.startStudySession({ userId: user.id }),
       ])
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
+      // Only start Final Exam server countdown AFTER Camera AI is verified ready
+      await ensureFinalExamStarted()
       setExamAiInit({ stream, landmarker, sessionId: session.id })
       setGateOpen(false)
       setStarted(true)
       toast.success('Đã bật Camera AI', 'Chúc bạn làm bài tập trung và hiệu quả!')
     } catch (err) {
       stream?.getTracks().forEach((t) => t.stop())
-      const msg = errorMessage(err)
+      if (!mountedRef.current) return
+      const errName = (err as { name?: string })?.name ?? ''
+      const msg =
+        errName === 'NotFoundError' || errName === 'DevicesNotFoundError'
+          ? 'Thiết bị chưa có webcam được kết nối'
+          : errName === 'NotAllowedError' || errName === 'PermissionDeniedError'
+            ? 'Bạn đã từ chối quyền truy cập Camera trong trình duyệt'
+            : errName === 'NotReadableError'
+              ? 'Camera đang được ứng dụng khác sử dụng'
+              : errorMessage(err)
       setGateError(`Không thể bắt đầu làm bài vì chưa bật được Camera AI (${msg}). Vui lòng kết nối webcam, cấp quyền truy cập và thử lại.`)
       toast.error('Không thể bật Camera AI', msg)
     } finally {
-      setGateLoading(false)
+      if (mountedRef.current) setGateLoading(false)
     }
   }
 
@@ -515,7 +552,7 @@ export function RunnerPage() {
           variant="floating"
           contentType={exercise.exerciseType === 'FINAL_EXAM' ? 'TEST' : 'PRACTICE'}
           initialAi={examAiInit}
-          defaultExpanded={true}
+          defaultExpanded={false}
         />
       )}
 

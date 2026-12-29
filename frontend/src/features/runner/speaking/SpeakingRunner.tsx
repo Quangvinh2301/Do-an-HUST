@@ -41,18 +41,26 @@ export function SpeakingRunner({
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [micError, setMicError] = useState<string | null>(null)
+  const [transcript, setTranscript] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<BlobPart[]>([])
   const timerRef = useRef<number | null>(null)
+  const speechRecRef = useRef<{ stop: () => void } | null>(null)
 
   const stopRecording = () => {
     if (timerRef.current) {
       window.clearInterval(timerRef.current)
       timerRef.current = null
     }
+    try {
+      speechRecRef.current?.stop()
+    } catch {
+      // ignore
+    }
+    speechRecRef.current = null
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
       recorderRef.current.stop()
     }
@@ -86,6 +94,12 @@ export function SpeakingRunner({
         recorderRef.current.onstop = null
         recorderRef.current.stop()
       }
+      try {
+        speechRecRef.current?.stop()
+      } catch {
+        // ignore
+      }
+      speechRecRef.current = null
       streamRef.current?.getTracks().forEach((t) => t.stop())
       streamRef.current = null
     }
@@ -116,9 +130,42 @@ export function SpeakingRunner({
       timerRef.current = window.setInterval(() => {
         setRecordSec((s) => s + 1)
       }, 1000)
+
+      // Start optional live Web Speech API recognition in parallel for instant transcript preview & fallback
+      const SpeechRecCtor =
+        (window as unknown as { SpeechRecognition?: new () => Record<string, unknown>; webkitSpeechRecognition?: new () => Record<string, unknown> })
+          .SpeechRecognition ||
+        (window as unknown as { webkitSpeechRecognition?: new () => Record<string, unknown> })
+          .webkitSpeechRecognition
+      if (SpeechRecCtor) {
+        try {
+          const sr = new SpeechRecCtor() as {
+            lang: string
+            continuous: boolean
+            interimResults: boolean
+            onresult: ((ev: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
+            start: () => void
+            stop: () => void
+          }
+          sr.lang = 'en-US'
+          sr.continuous = true
+          sr.interimResults = true
+          sr.onresult = (ev) => {
+            const full = Array.from(ev.results)
+              .map((r) => r[0]?.transcript ?? '')
+              .join(' ')
+              .trim()
+            if (full) setTranscript(full)
+          }
+          sr.start()
+          speechRecRef.current = sr
+        } catch {
+          // SpeechRecognition unsupported or blocked; Groq Whisper handles audio directly
+        }
+      }
     } catch {
       setMicError(
-        'Không truy cập được micro trên thiết bị này. Bạn có thể chọn tải lên file âm thanh bên cạnh.',
+        'Không truy cập được micro trên thiết bị này. Bạn có thể tải lên file âm thanh hoặc nhập nội dung câu trả lời tiếng Anh bên dưới để AI chấm điểm.',
       )
     }
   }
@@ -138,15 +185,19 @@ export function SpeakingRunner({
     }
   }
 
+  const transcriptWordCount = transcript.trim() ? transcript.trim().split(/\s+/).length : 0
+  const canSubmit = Boolean(audioBlob || transcriptWordCount >= 10)
+
   const handleSubmit = async () => {
-    if (submitting || submit.isPending || !audioBlob) return
+    if (submitting || submit.isPending || !canSubmit) return
     setSubmitting(true)
     const aiReport = onBeforeSubmit ? await onBeforeSubmit() : null
     submit.mutate(
       {
         exerciseId: exercise.id,
         audio: audioBlob,
-        durationSec: Math.max(1, recordSec),
+        durationSec: Math.max(1, recordSec || Math.round(transcriptWordCount / 2)),
+        transcript: transcript.trim() || undefined,
       },
       {
         onSuccess: ({ submissionId }) => {
@@ -167,6 +218,23 @@ export function SpeakingRunner({
   }
 
   const content = exercise.content?.kind === 'SPEAKING' ? exercise.content : null
+  const rawQuestionText = exercise.questionGroups[0]?.questions[0]?.questionText ?? ''
+  const parsedLines = rawQuestionText
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  const parsedBullets = parsedLines
+    .filter((l) => l.startsWith('•') || l.startsWith('-'))
+    .map((l) => l.replace(/^[•-]\s*/, ''))
+  const promptHeading =
+    content?.prompt ||
+    parsedLines.find((l) => !l.startsWith('•') && !l.startsWith('-') && !l.toLowerCase().startsWith('you should say')) ||
+    exercise.instruction ||
+    exercise.title
+  const cueBullets =
+    content?.cueCardBullets && content.cueCardBullets.length > 0
+      ? content.cueCardBullets
+      : parsedBullets
 
   return (
     <div className="flex h-screen flex-col bg-surface">
@@ -190,19 +258,20 @@ export function SpeakingRunner({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 overflow-y-auto p-6">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 overflow-y-auto p-6 pb-28">
         <div className="card p-6">
           <Badge tone="lavender">IELTS Speaking {content?.part?.replace('_', ' ') ?? ''}</Badge>
-          <h1 className="mt-2 text-2xl font-bold">
-            {content?.prompt ?? exercise.instruction ?? exercise.title}
-          </h1>
-          {content?.cueCardBullets && (
+          <h1 className="mt-2 text-2xl font-bold">{promptHeading}</h1>
+          {exercise.instruction && exercise.instruction !== promptHeading && (
+            <p className="mt-1.5 text-sm text-muted-foreground">{exercise.instruction}</p>
+          )}
+          {cueBullets.length > 0 && (
             <div className="mt-4 rounded-2xl bg-muted/40 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Gợi ý nội dung (Cue Card)
+                Gợi ý nội dung (Cue Card — You should say)
               </p>
               <ul className="mt-2 space-y-1.5 text-sm">
-                {content.cueCardBullets.map((b, i) => (
+                {cueBullets.map((b, i) => (
                   <li key={i} className="flex gap-2">
                     <span className="font-bold text-primary">•</span>
                     <span>{b}</span>
@@ -274,6 +343,20 @@ export function SpeakingRunner({
             )}
           </div>
 
+          <div className="mx-auto w-full max-w-xl text-left">
+            <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
+              <span className="font-semibold">Bản gỡ băng / Transcript hỗ trợ (tự động nhận diện hoặc tự nhập)</span>
+              <span className="tabular-nums">{transcriptWordCount} từ</span>
+            </div>
+            <textarea
+              value={transcript}
+              onChange={(e) => setTranscript(e.target.value)}
+              rows={3}
+              placeholder="Khi bạn ghi âm, giọng nói sẽ tự động chuyển thành chữ (hoặc Groq Whisper sẽ tự nhận diện từ file thu âm). Nếu không có micro, bạn có thể nhập câu trả lời Speaking tiếng Anh (tối thiểu 10 từ) tại đây..."
+              className="w-full rounded-xl border bg-background/60 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+
           {submit.error && (
             <p className="text-sm text-danger">{errorMessage(submit.error)}</p>
           )}
@@ -283,7 +366,7 @@ export function SpeakingRunner({
               size="lg"
               variant="success"
               loading={submitting || submit.isPending}
-              disabled={recording || !audioBlob || submitting}
+              disabled={recording || !canSubmit || submitting}
               onClick={handleSubmit}
             >
               Nộp bài Speaking cho AI chấm điểm
@@ -292,7 +375,7 @@ export function SpeakingRunner({
         </div>
       </main>
 
-      {submit.isPending && (
+      {(submitting || submit.isPending) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4">
           <div className="w-full max-w-sm rounded-2xl border bg-surface p-6 text-center shadow-2xl">
             <Loader2 className="mx-auto size-9 animate-spin text-primary" />

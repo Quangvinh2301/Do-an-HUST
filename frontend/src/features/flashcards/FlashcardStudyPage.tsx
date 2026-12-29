@@ -434,8 +434,13 @@ export function FlashcardStudyPage() {
                     </Button>
                   </div>
                   <p className="pt-3 text-xs text-muted-foreground">
-                    Nhấn vào thẻ hoặc phím Space để lật xem nghĩa tiếng Việt & câu ví dụ
+                    Nhấn bất kỳ đâu trên thẻ hoặc phím Space để lật xem nghĩa & ví dụ
                   </p>
+                  <div className="pt-1">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
+                      Lật xem mặt sau ↻
+                    </span>
+                  </div>
                 </div>
               </div>
 

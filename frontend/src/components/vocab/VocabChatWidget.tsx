@@ -122,11 +122,9 @@ export function VocabChatWidget({
   }, [sendLookup])
 
   const [bubblePos, setBubblePos] = useState<{ x: number; y: number }>(() => {
-    if (typeof window === 'undefined') return { x: 1000, y: 260 }
-    const defaultX = Math.max(12, window.innerWidth - 92)
-    const defaultY = exerciseId || lessonId
-      ? Math.max(16, window.innerHeight - 530)
-      : Math.max(16, window.innerHeight - 108)
+    if (typeof window === 'undefined') return { x: 1000, y: 600 }
+    const defaultX = Math.max(12, window.innerWidth - 96)
+    const defaultY = Math.max(16, window.innerHeight - 92)
     return { x: defaultX, y: defaultY }
   })
   const [panelPos, setPanelPos] = useState<{ x: number; y: number }>({ x: 20, y: 120 })

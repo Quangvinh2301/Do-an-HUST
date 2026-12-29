@@ -69,7 +69,7 @@ export function HistoryPage() {
               value={skillFilter}
               onChange={(e) => setSkillFilter(e.target.value as SkillType | '')}
               aria-label="Lọc theo kỹ năng"
-              className="border-white/30 bg-white/95 text-slate-900 shadow-lg"
+              className="border-white/30 bg-white/95 text-slate-900 shadow-lg dark:border-white/25 dark:bg-slate-900/90 dark:text-slate-100"
             >
               <option value="">Tất cả kỹ năng</option>
               {(['LISTENING', 'READING', 'WRITING', 'SPEAKING'] as SkillType[]).map((sk) => (

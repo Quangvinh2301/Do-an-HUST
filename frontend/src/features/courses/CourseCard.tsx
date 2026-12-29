@@ -131,13 +131,21 @@ export function CourseCard({
                 <Icon className="size-5" />
               </div>
               <Badge
-                tone={enrolled ? (enrolled.passed ? 'success-soft' : 'lavender') : 'muted'}
+                tone={
+                  enrolled
+                    ? enrolled.progressPercentage >= 100 || enrolled.passed
+                      ? 'success-soft'
+                      : 'lavender'
+                    : 'muted'
+                }
                 className="bg-surface/90 shadow-xs backdrop-blur-sm"
               >
                 {enrolled
-                  ? enrolled.passed
+                  ? enrolled.progressPercentage >= 100
                     ? 'Đã hoàn thành'
-                    : 'Đang học'
+                    : enrolled.passed
+                      ? 'Đã đạt Final Exam'
+                      : 'Đang học'
                   : DIFFICULTY_SHORT[course.difficultyLevel]}
               </Badge>
             </div>

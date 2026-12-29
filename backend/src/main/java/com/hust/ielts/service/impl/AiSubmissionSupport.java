@@ -199,9 +199,13 @@ public class AiSubmissionSupport {
     public void markFailed(UUID submissionId, String reason) {
         transactionTemplate.executeWithoutResult(status ->
                 userSubmissionRepository.findById(submissionId).ifPresent(sub -> {
+                    boolean shouldRefund = sub.getStatus() == SubmissionStatus.GRADING;
                     sub.setStatus(SubmissionStatus.FAILED);
                     sub.setAiFeedback(reason);
                     userSubmissionRepository.save(sub);
+                    if (shouldRefund && aiQuotaService != null) {
+                        aiQuotaService.refundAiGradingQuota(sub.getUser());
+                    }
                 }));
     }
 

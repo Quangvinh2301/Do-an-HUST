@@ -38,6 +38,18 @@ public class AiQuotaService {
         userRepository.save(user);
     }
 
+    @Transactional
+    public void refundAiGradingQuota(User user) {
+        if (user == null || user.getRole() != Role.STUDENT) {
+            return;
+        }
+        int used = user.getAiQuotaUsed() != null ? user.getAiQuotaUsed() : 0;
+        if (used > 0) {
+            user.setAiQuotaUsed(used - 1);
+            userRepository.save(user);
+        }
+    }
+
     public PlanTier effectiveTier(User user) {
         if (user.getPlanTier() == null || user.getPlanTier() == PlanTier.FREE) {
             return PlanTier.FREE;

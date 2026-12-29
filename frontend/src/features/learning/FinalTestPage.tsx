@@ -8,24 +8,19 @@ import { CoursePageHeader } from '@/layouts/CourseLayout'
 import { useCourseContext } from '@/layouts/courseContext'
 import { errorMessage } from '@/lib/api'
 import { formatBand } from '@/lib/band'
-import { useFinalExamStatus, useStartFinalExam } from '@/lib/queries'
+import { useFinalExamStatus } from '@/lib/queries'
 import { formatDuration } from '@/lib/utils'
-import { toast } from '@/stores/toast'
 import { FinalTestResultCard } from './FinalTestResultCard'
 
 export function FinalTestPage() {
   const { course } = useCourseContext()
   const navigate = useNavigate()
   const { data: status, isLoading, error, refetch } = useFinalExamStatus(course.id)
-  const startExam = useStartFinalExam()
 
   const handleStart = () => {
-    startExam.mutate(course.id, {
-      onSuccess: (session) => {
-        navigate(`/run/${session.exerciseId}`, { state: { finalExamSessionReady: true } })
-      },
-      onError: (err) => toast.error('Chưa thể bắt đầu bài thi', errorMessage(err)),
-    })
+    if (!status?.exercise) return
+    // Defer backend session countdown until Camera AI check succeeds inside RunnerPage
+    navigate(`/run/${status.exercise.id}`)
   }
 
   return (
@@ -81,11 +76,7 @@ export function FinalTestPage() {
                 </div>
               </div>
 
-              <Button
-                disabled={!status.eligible}
-                loading={startExam.isPending}
-                onClick={handleStart}
-              >
+              <Button disabled={!status.eligible} onClick={handleStart}>
                 Bắt đầu làm Final Exam <ArrowRight />
               </Button>
             </div>

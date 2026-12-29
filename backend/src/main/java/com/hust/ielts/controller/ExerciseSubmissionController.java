@@ -66,9 +66,10 @@ public class ExerciseSubmissionController {
             @PathVariable UUID id,
             @AuthenticationPrincipal UserDetails principal,
             @RequestParam(value = "audio", required = false) MultipartFile audio,
-            @RequestParam(value = "timeSpentSeconds", required = false) @Min(0) Integer timeSpentSeconds) {
+            @RequestParam(value = "timeSpentSeconds", required = false) @Min(0) Integer timeSpentSeconds,
+            @RequestParam(value = "transcript", required = false) String transcript) {
         return ResponseEntity.ok(BaseResponse.ok(
-                speakingSubmissionService.submit(id, principal.getUsername(), audio, timeSpentSeconds),
+                speakingSubmissionService.submit(id, principal.getUsername(), audio, timeSpentSeconds, transcript),
                 "Speaking audio graded by AI"));
     }
 

@@ -55,12 +55,15 @@ public class MediaController {
 
     private final Path uploadRoot;
     private final long maxFileSizeBytes;
+    private final String publicBaseUrl;
 
     public MediaController(
             @Value("${app.media.upload-dir:./data/uploads}") String uploadDir,
-            @Value("${app.media.max-file-size-bytes:26214400}") long maxFileSizeBytes) {
+            @Value("${app.media.max-file-size-bytes:26214400}") long maxFileSizeBytes,
+            @Value("${app.oauth.public-base-url:}") String publicBaseUrl) {
         this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
         this.maxFileSizeBytes = maxFileSizeBytes;
+        this.publicBaseUrl = publicBaseUrl != null ? publicBaseUrl.trim().replaceAll("/+$", "") : "";
     }
 
     public record MediaUploadResponse(
@@ -114,7 +117,10 @@ public class MediaController {
             throw new BadRequestException("UPLOAD_FAILED", "Không thể lưu tệp: " + ex.getMessage());
         }
 
-        String url = "/api/v1/media/" + category + "/" + safeFilename;
+        String relativeUrl = "/api/v1/media/" + category + "/" + safeFilename;
+        String url = (!publicBaseUrl.isBlank() && !publicBaseUrl.contains("localhost"))
+                ? publicBaseUrl + relativeUrl
+                : relativeUrl;
         String mime = CONTENT_TYPES.getOrDefault(ext, MediaType.APPLICATION_OCTET_STREAM_VALUE);
         return ResponseEntity.ok(BaseResponse.ok(
                 new MediaUploadResponse(url, category, safeFilename, mime, file.getSize()),

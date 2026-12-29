@@ -177,11 +177,13 @@ export function useSubmitSpeaking() {
       exerciseId,
       audio,
       durationSec,
+      transcript,
     }: {
       exerciseId: string
-      audio: Blob
+      audio: Blob | null
       durationSec: number
-    }) => api.submitSpeaking(exerciseId, audio, durationSec),
+      transcript?: string
+    }) => api.submitSpeaking(exerciseId, audio, durationSec, transcript),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.mySubmissions })
       qc.invalidateQueries({ queryKey: ['exercises'] })

@@ -359,8 +359,8 @@ export function CourseraVideoPlayer({
 
           {/* Center Interactive Slide Content */}
           {activeSlide ? (
-            <div className="relative z-10 my-auto flex min-h-0 flex-1 flex-col justify-center overflow-y-auto py-1.5">
-              <div className="mx-auto w-full max-w-3xl rounded-2xl border border-white/15 bg-slate-900/70 p-3.5 shadow-2xl backdrop-blur-md sm:px-5 sm:py-4">
+            <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-16 pt-2">
+              <div className="mx-auto my-auto w-full max-w-3xl rounded-2xl border border-white/15 bg-slate-900/75 p-3 shadow-2xl backdrop-blur-md sm:px-5 sm:py-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-md bg-blue-500/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
                     {activeSlide.tag}
@@ -411,16 +411,16 @@ export function CourseraVideoPlayer({
       {boostOpen && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-4 top-14 z-20 flex max-w-sm items-start gap-3 rounded-xl bg-white p-3.5 text-slate-900 shadow-2xl"
+          className="absolute right-4 top-14 z-20 flex max-w-sm items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-sky-300">
             <Headphones className="size-4" />
           </div>
           <div className="min-w-0 flex-1 pr-2">
-            <p className="text-xs font-bold leading-snug text-slate-900 sm:text-sm">
+            <p className="text-xs font-bold leading-snug text-slate-900 dark:text-white sm:text-sm">
               Cài đặt âm thanh bài giảng
             </p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
               {boostEnabled
                 ? 'Đã bật chế độ tăng cường âm lượng.'
                 : 'Tự động tăng cường âm lượng cho bài giảng thu âm nhỏ.'}
@@ -429,7 +429,7 @@ export function CourseraVideoPlayer({
           <button
             type="button"
             onClick={enableAudioBoost}
-            className="shrink-0 rounded-lg border border-sky-600 px-3 py-1.5 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-50"
+            className="shrink-0 rounded-lg border border-sky-600 px-3 py-1.5 text-xs font-semibold text-sky-700 transition-colors hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/60"
           >
             Bật ngay
           </button>
@@ -437,7 +437,7 @@ export function CourseraVideoPlayer({
             type="button"
             aria-label="Đóng thông báo âm lượng"
             onClick={() => setBoostOpen(false)}
-            className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="shrink-0 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="size-4" />
           </button>

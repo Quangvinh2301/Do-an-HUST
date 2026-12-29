@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router-dom'
 import { TooltipProvider } from '@/components/ui/menu'
 import { Toaster } from '@/components/ui/toaster'
-import { api, USE_MOCK } from '@/lib/api'
+import { api, USE_MOCK, warmupBackend } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { router } from './router'
@@ -80,6 +80,10 @@ function AuthSync() {
 }
 
 export function App() {
+  useEffect(() => {
+    warmupBackend()
+  }, [])
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>

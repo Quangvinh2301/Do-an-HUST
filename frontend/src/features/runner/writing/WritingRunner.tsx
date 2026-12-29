@@ -54,6 +54,7 @@ export function WritingRunner({
   const { setAnswer, clear } = useSessionStore()
   const { dark, toggleDark } = useSettingsStore()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const submit = useSubmitWriting()
 
   const rawEssay = session?.answers[ESSAY_KEY]
@@ -68,7 +69,9 @@ export function WritingRunner({
     exercise.title
 
   const handleSubmit = async () => {
+    if (submitting || submit.isPending) return
     setConfirmOpen(false)
+    setSubmitting(true)
     const aiReport = onBeforeSubmit ? await onBeforeSubmit() : null
     submit.mutate(
       {
@@ -88,12 +91,15 @@ export function WritingRunner({
           }
           navigate(`/submissions/${submissionId}`, { replace: true, state: { aiReport } })
         },
+        onError: () => {
+          setSubmitting(false)
+        },
       },
     )
   }
 
   const { elapsed, remaining } = useRunnerTimer(exercise.id, exercise.timeLimit, {
-    running: !submit.isPending,
+    running: !submitting && !submit.isPending,
     onExpire: () => {
       if (essay.trim().length >= 20) handleSubmit()
     },
@@ -125,7 +131,8 @@ export function WritingRunner({
             {dark ? <Sun /> : <Moon />}
           </Button>
           <Button
-            disabled={essay.trim().length < 20 || submit.isPending}
+            disabled={essay.trim().length < 20 || submitting || submit.isPending}
+            loading={submitting || submit.isPending}
             onClick={() => setConfirmOpen(true)}
           >
             Nộp bài AI chấm
@@ -194,7 +201,9 @@ export function WritingRunner({
         </DialogContent>
       </Dialog>
 
-      {submit.isPending && <GradingOverlay label="AI đang phân tích & chấm bài Writing..." />}
+      {(submitting || submit.isPending) && (
+        <GradingOverlay label="AI đang phân tích & chấm bài Writing..." />
+      )}
     </div>
   )
 }

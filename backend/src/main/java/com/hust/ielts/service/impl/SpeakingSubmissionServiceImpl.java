@@ -30,7 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService {
 
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("wav", "mp3", "m4a", "webm", "ogg", "aac", "flac");
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("wav", "mp3", "m4a", "mp4", "webm", "ogg", "aac", "flac");
 
     private final AiSubmissionSupport aiSubmissionSupport;
     private final SpeakingGradingService speakingGradingService;
@@ -44,16 +44,33 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
     @Override
     public SpeakingSubmissionResultResponse submit(
             UUID exerciseId, String email, MultipartFile audio, Integer timeSpentSeconds) {
-        String safeExt = validateAudioFile(audio);
+        return submit(exerciseId, email, audio, timeSpentSeconds, null);
+    }
+
+    @Override
+    public SpeakingSubmissionResultResponse submit(
+            UUID exerciseId, String email, MultipartFile audio, Integer timeSpentSeconds, String transcript) {
+        boolean hasAudio = audio != null && !audio.isEmpty();
+        boolean hasTranscript = transcript != null && !transcript.isBlank();
+        if (!hasAudio && !hasTranscript) {
+            throw new BadRequestException("AUDIO_REQUIRED", "Vui lòng ghi âm giọng nói hoặc nhập transcript Speaking trước khi nộp bài.");
+        }
+        String safeExt = hasAudio ? validateAudioFile(audio) : null;
 
         PendingAiAttempt pending = aiSubmissionSupport.startAttempt(exerciseId, email, SkillType.SPEAKING);
 
-        Path savedAudioPath;
+        Path savedAudioPath = null;
         SpeakingAssessment assessment;
         try {
-            savedAudioPath = storeAudioFile(pending.submissionId(), audio, safeExt);
+            if (hasAudio) {
+                savedAudioPath = storeAudioFile(pending.submissionId(), audio, safeExt);
+            }
             assessment = speakingGradingService.assess(
-                    savedAudioPath, audio.getOriginalFilename(), pending.promptText());
+                    savedAudioPath,
+                    hasAudio ? audio.getOriginalFilename() : "transcript.txt",
+                    pending.promptText(),
+                    transcript,
+                    timeSpentSeconds);
         } catch (RuntimeException ex) {
             aiSubmissionSupport.markFailed(pending.submissionId(), ex.getMessage());
             throw ex;
@@ -70,10 +87,14 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         if (timeSpentSeconds != null && timeSpentSeconds >= 0) {
             meta.put("time_spent_seconds", timeSpentSeconds);
         }
-        meta.put("audio_filename", savedAudioPath.getFileName().toString());
+        if (savedAudioPath != null) {
+            meta.put("audio_filename", savedAudioPath.getFileName().toString());
+        }
 
-        // Store only the relative API stream path (never raw server file:/// paths).
-        String safeStreamPath = "/api/v1/submissions/" + pending.submissionId() + "/audio";
+        // Store only the relative API stream path when audio was uploaded (never raw server file:/// paths).
+        String safeStreamPath = savedAudioPath != null
+                ? "/api/v1/submissions/" + pending.submissionId() + "/audio"
+                : null;
         FinalizedAiAttempt finalized;
         try {
             finalized = aiSubmissionSupport.completeAttempt(
@@ -118,11 +139,20 @@ public class SpeakingSubmissionServiceImpl implements SpeakingSubmissionService 
         String ext = filename.contains(".")
                 ? filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT)
                 : "";
-        boolean validExt = ALLOWED_EXTENSIONS.contains(ext);
         String lowerCt = contentType != null ? contentType.toLowerCase(Locale.ROOT) : "";
+        if (ext.isEmpty()) {
+            if (lowerCt.contains("webm")) ext = "webm";
+            else if (lowerCt.contains("mp4") || lowerCt.contains("m4a")) ext = "mp4";
+            else if (lowerCt.contains("ogg")) ext = "ogg";
+            else if (lowerCt.contains("wav")) ext = "wav";
+            else if (lowerCt.contains("mpeg") || lowerCt.contains("mp3")) ext = "mp3";
+            else ext = "webm";
+        }
+        boolean validExt = ALLOWED_EXTENSIONS.contains(ext);
         boolean validContentType = lowerCt.isEmpty()
                 || lowerCt.startsWith("audio/")
-                || lowerCt.equals("video/webm")
+                || lowerCt.startsWith("video/webm")
+                || lowerCt.startsWith("video/mp4")
                 || lowerCt.equals("application/octet-stream");
         if (!validExt || !validContentType) {
             throw new BadRequestException("UNSUPPORTED_AUDIO_FORMAT",

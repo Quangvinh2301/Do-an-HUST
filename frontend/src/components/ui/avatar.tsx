@@ -1,3 +1,4 @@
+import { resolveMediaUrl } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 export function Avatar({
@@ -29,10 +30,11 @@ export function Avatar({
 
   const radius = shape === 'square' ? 'rounded-2xl' : 'rounded-full'
 
-  if (src) {
+  const resolvedSrc = resolveMediaUrl(src)
+  if (resolvedSrc) {
     return (
       <img
-        src={src}
+        src={resolvedSrc}
         alt={name ?? 'Avatar'}
         className={cn('object-cover', sizes, radius, className)}
       />

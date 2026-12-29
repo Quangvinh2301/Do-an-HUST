@@ -29,6 +29,7 @@ import {
   useEnrollCourse,
   useExercises,
 } from '@/lib/queries'
+import { formatBand } from '@/lib/band'
 import { DIFFICULTY_LABEL, formatDateSlash, formatVnd } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { toast } from '@/stores/toast'
@@ -147,7 +148,10 @@ export function CourseDetailPage() {
                 <Clock className="size-3.5 text-amber-200" /> {course.estimatedDuration} giờ
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-md">
-                <GraduationCap className="size-3.5 text-cyan-200" /> Đạt từ Band {course.passThreshold}
+                <GraduationCap className="size-3.5 text-cyan-200" />{' '}
+                {course.passThreshold > 9
+                  ? `Đạt từ ${Math.round(course.passThreshold)}%`
+                  : `Đạt từ Band ${formatBand(course.passThreshold)}`}
               </span>
             </div>
           </div>

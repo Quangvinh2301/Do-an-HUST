@@ -66,4 +66,4 @@ app:
     audio-dir: ${SPEAKING_AUDIO_DIR:/app/data/speaking}
   engagement:
     ai:
-      url: ${ENGAGEMENT_AI_SERVICE_URL:https://${ENGAGEMENT_AI_HOST:localhost:8001}}
+      url: ${ENGAGEMENT_AI_SERVICE_URL:https://${ENGAGEMENT_AI_HOST:ielts-hust-ai.onrender.com}}

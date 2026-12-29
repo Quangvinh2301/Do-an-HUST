@@ -702,8 +702,8 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
           isWarningState && 'border-danger/60 ring-2 ring-danger/30',
           variant === 'floating'
             ? cn(
-                'fixed bottom-20 right-4 z-40 shadow-2xl',
-                expanded ? 'w-[284px] max-w-[calc(100vw-2rem)] p-3' : 'w-auto p-2.5',
+                'fixed bottom-4 left-4 z-40 shadow-2xl',
+                expanded ? 'w-[280px] max-w-[calc(100vw-2rem)] p-3' : 'w-auto p-2',
               )
             : 'p-4',
         )}
@@ -809,7 +809,7 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
           </div>
 
           <div className="space-y-2">
-            <div className="grid grid-cols-3 gap-2 text-sm">
+            <div className="grid grid-cols-2 gap-2 text-sm">
               <div className="rounded-xl border bg-muted/40 px-2.5 py-2">
                 <p className="text-[11px] text-muted-foreground">Tập trung</p>
                 <p className="text-base font-bold tabular-nums">
@@ -817,16 +817,14 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
                 </p>
               </div>
               <div className="rounded-xl border bg-muted/40 px-2.5 py-2">
-                <p className="text-[11px] text-muted-foreground">Trạng thái</p>
-                <div className="mt-0.5">
-                  <Badge tone={levelTone}>
-                    {tracking ? (LEVEL_LABEL_VI[effectiveLevel] ?? effectiveLevel) : 'Chờ bật'}
-                  </Badge>
-                </div>
-              </div>
-              <div className="rounded-xl border bg-muted/40 px-2.5 py-2">
                 <p className="text-[11px] text-muted-foreground">Sao nhãng</p>
                 <p className="text-base font-bold tabular-nums">{distractions}</p>
+              </div>
+              <div className="col-span-2 flex items-center justify-between gap-2 rounded-xl border bg-muted/40 px-2.5 py-1.5">
+                <p className="text-[11px] text-muted-foreground">Trạng thái</p>
+                <Badge tone={levelTone} className="whitespace-nowrap">
+                  {tracking ? (LEVEL_LABEL_VI[effectiveLevel] ?? effectiveLevel) : 'Chờ bật'}
+                </Badge>
               </div>
             </div>
 

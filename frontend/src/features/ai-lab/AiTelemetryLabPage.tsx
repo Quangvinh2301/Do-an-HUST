@@ -293,8 +293,13 @@ export function AiTelemetryLabPage() {
         const detector = landmarkerRef.current
         if (!v || !cv || !detector || v.readyState < 2 || v.videoWidth === 0) return
 
-        const now = performance.now()
-        const result = detector.detectForVideo(v, now)
+        const now = Math.floor(performance.now())
+        let result
+        try {
+          result = detector.detectForVideo(v, now)
+        } catch {
+          return
+        }
         const lmList = result.faceLandmarks?.[0]
         const bsCats = result.faceBlendshapes?.[0]?.categories
 

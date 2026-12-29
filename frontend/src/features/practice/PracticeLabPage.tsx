@@ -222,13 +222,22 @@ export function PracticeLabPage() {
 
   useEffect(() => {
     return () => {
+      if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl)
+    }
+  }, [recordedBlobUrl])
+
+  useEffect(() => {
+    return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel()
       }
       recognitionRef.current?.stop()
-      if (recordedBlobUrl) URL.revokeObjectURL(recordedBlobUrl)
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop()
+      }
+      mediaRecorderRef.current?.stream?.getTracks().forEach((t) => t.stop())
     }
-  }, [recordedBlobUrl])
+  }, [])
 
   const speakText = (text: string, rate: number) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {

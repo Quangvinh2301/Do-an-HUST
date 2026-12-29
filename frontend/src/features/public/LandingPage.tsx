@@ -386,7 +386,7 @@ export function LandingPage() {
                   {/* HUST Office 365 Promo Strip */}
                   <div className="bento-hero-blue p-3.5">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-sky-200">
-                      Đặc quyền sinh viên ĐHBK Hà Nội
+                      Đặc quyền sinh viên các trường (.edu)
                     </p>
                     <p className="mt-0.5 text-xs font-bold leading-snug">
                       Đăng nhập Office 365 (<code className="rounded bg-white/20 px-1 py-0.5 font-mono">.edu</code>) nhận ngay <strong>15 lượt AI</strong> + mã <span className="rounded bg-white/20 px-1 py-0.5 font-mono">HUST2026</span> giảm 20%!

@@ -87,8 +87,29 @@ import type {
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+const API_ORIGIN = /^https?:\/\//i.test(API_BASE_URL)
+  ? API_BASE_URL.replace(/\/api\/v1\/?$/i, '')
+  : ''
+
+export function resolveMediaUrl(url?: string | null): string | undefined {
+  if (!url) return undefined
+  if (/^(https?:|data:|blob:)/i.test(url)) return url
+  if (url.startsWith('/api/') && API_ORIGIN) {
+    return `${API_ORIGIN}${url}`
+  }
+  return url
+}
+
+let warmupStarted = false
+export function warmupBackend(): void {
+  if (USE_MOCK || warmupStarted || !API_ORIGIN) return
+  warmupStarted = true
+  void fetch(`${API_ORIGIN}/actuator/health`, { method: 'GET', mode: 'cors' }).catch(() => {})
+}
+
 const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
+  baseURL: API_BASE_URL,
   timeout: 60_000,
   headers: {
     'X-Requested-With': 'XMLHttpRequest',
@@ -105,11 +126,22 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (res) => res,
-  (err) => {
-    if (axios.isAxiosError(err) && err.response?.status === 401) {
-      const url = err.config?.url ?? ''
-      if (!url.includes('/auth/login') && useAuthStore.getState().accessToken) {
-        useAuthStore.getState().logout()
+  async (err) => {
+    if (axios.isAxiosError(err)) {
+      const status = err.response?.status
+      const cfg = err.config as (typeof err.config & { _retryCount?: number }) | undefined
+      const method = (cfg?.method ?? 'get').toLowerCase()
+      const isTransient = !err.response || status === 502 || status === 503 || status === 504
+      if (cfg && method === 'get' && isTransient && (cfg._retryCount ?? 0) < 2) {
+        cfg._retryCount = (cfg._retryCount ?? 0) + 1
+        await sleep(cfg._retryCount * 1500)
+        return http.request(cfg)
+      }
+      if (status === 401) {
+        const url = cfg?.url ?? ''
+        if (!url.includes('/auth/login') && useAuthStore.getState().accessToken) {
+          useAuthStore.getState().logout()
+        }
       }
     }
     return Promise.reject(err)
@@ -411,8 +443,9 @@ export const api = {
 
   async submitSpeaking(
     exerciseId: string,
-    audio: Blob,
+    audio: Blob | null,
     durationSec: number,
+    transcript?: string,
   ): Promise<{ submissionId: string }> {
     if (USE_MOCK) {
       await sleep(1200)
@@ -433,8 +466,13 @@ export const api = {
       return 'speaking.webm'
     }
     const form = new FormData()
-    form.append('audio', audio, resolveAudioFilename(audio))
+    if (audio) {
+      form.append('audio', audio, resolveAudioFilename(audio))
+    }
     form.append('timeSpentSeconds', String(Math.round(durationSec)))
+    if (transcript && transcript.trim().length > 0) {
+      form.append('transcript', transcript.trim())
+    }
     return unwrap<{ submissionId: string }>(
       await http.post(`/exercises/${exerciseId}/submit/speaking`, form),
     )

@@ -21,12 +21,21 @@ public class SpeakingGradingService {
     private int minTranscriptWords;
 
     public SpeakingAssessment assess(Path audio, String originalFilename, String question) {
-        SpeakingAsrResult asr = asrClient.transcribe(audio, originalFilename);
+        return assess(audio, originalFilename, question, null, null);
+    }
+
+    public SpeakingAssessment assess(
+            Path audio,
+            String originalFilename,
+            String question,
+            String clientTranscript,
+            Integer durationHintSec) {
+        SpeakingAsrResult asr = asrClient.transcribe(audio, originalFilename, clientTranscript, durationHintSec);
         int words = countWords(asr.transcript());
         if (words < minTranscriptWords) {
             log.warn("Transcript has {} words, below minimum {}", words, minTranscriptWords);
             throw new BadRequestException("TRANSCRIPT_TOO_SHORT",
-                    "Audio transcript is too short (" + words + " words; minimum " + minTranscriptWords + ")");
+                    "Bài nói quá ngắn (" + words + " từ; cần tối thiểu " + minTranscriptWords + " từ để AI chấm chuẩn IELTS).");
         }
         SpeakingGradingResult grading = grader.grade(question, asr);
         return new SpeakingAssessment(asr, grading);

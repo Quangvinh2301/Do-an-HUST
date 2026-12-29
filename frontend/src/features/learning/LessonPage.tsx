@@ -202,6 +202,13 @@ export function LessonPage() {
 
   const aiWidgetRef = useRef<AiEngagementWidgetHandle | null>(null)
   const activeStreamRef = useRef<MediaStream | null>(null)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const [lessonStarted, setLessonStarted] = useState(false)
   const [gateLoading, setGateLoading] = useState(false)
@@ -315,10 +322,18 @@ export function LessonPage() {
         audio: false,
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
       })
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
       const [landmarker, session] = await Promise.all([
         loadLandmarker(),
         api.startStudySession({ userId: user.id, lessonId: lesson.id }),
       ])
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
       activeStreamRef.current = stream
       setLessonAiInit({ stream, landmarker, sessionId: session.id })
       setLessonStarted(true)
@@ -328,13 +343,22 @@ export function LessonPage() {
       )
     } catch (err) {
       stream?.getTracks().forEach((t) => t.stop())
-      const msg = errorMessage(err)
+      if (!mountedRef.current) return
+      const errName = (err as { name?: string })?.name ?? ''
+      const msg =
+        errName === 'NotFoundError' || errName === 'DevicesNotFoundError'
+          ? 'Thiết bị chưa có webcam được kết nối'
+          : errName === 'NotAllowedError' || errName === 'PermissionDeniedError'
+            ? 'Bạn đã từ chối quyền truy cập Camera trong trình duyệt'
+            : errName === 'NotReadableError'
+              ? 'Camera đang được ứng dụng khác sử dụng'
+              : errorMessage(err)
       setGateError(
         `Không thể vào bài học vì chưa bật được Camera AI (${msg}). Vui lòng kết nối webcam, cấp quyền truy cập cho trình duyệt và thử lại.`,
       )
       toast.error('Bắt buộc bật Camera AI', msg)
     } finally {
-      setGateLoading(false)
+      if (mountedRef.current) setGateLoading(false)
     }
   }, [lesson, user?.id])
 
@@ -1526,7 +1550,7 @@ export function LessonPage() {
           lessonId={lesson.id}
           contentType={lesson.videoUrl ? 'VIDEO' : 'PRACTICE'}
           initialAi={lessonAiInit}
-          defaultExpanded={true}
+          defaultExpanded={false}
           lessonVideo={lessonVideoEl}
           onFeedbackSaved={(summary) => {
             activeStreamRef.current?.getTracks().forEach((t) => t.stop())

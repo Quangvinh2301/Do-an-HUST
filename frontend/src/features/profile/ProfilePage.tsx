@@ -183,7 +183,7 @@ export function ProfilePage() {
             )}
             {accessToken && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 backdrop-blur-md">
-                <KeyRound className="size-3" /> JWT Bearer
+                <KeyRound className="size-3" /> Phiên bảo mật
               </span>
             )}
           </div>

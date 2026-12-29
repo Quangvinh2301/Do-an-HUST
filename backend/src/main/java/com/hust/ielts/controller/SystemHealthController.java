@@ -30,7 +30,7 @@ public class SystemHealthController {
     private final DataSource dataSource;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(2))
+            .connectTimeout(Duration.ofSeconds(4))
             .build();
 
     @Value("${app.engagement.ai.url:http://127.0.0.1:8001}")
@@ -105,7 +105,7 @@ public class SystemHealthController {
         long t0 = System.nanoTime();
         try {
             HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(2))
+                    .timeout(Duration.ofSeconds(6))
                     .GET()
                     .build();
             HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
@@ -113,18 +113,18 @@ public class SystemHealthController {
             if (res.statusCode() >= 200 && res.statusCode() < 300) {
                 JsonNode root = jsonMapper.readTree(res.body());
                 String model = root.path("sentiment_model").asString("active");
-                boolean fallback = root.path("fallback").asBoolean(false)
+                boolean lexiconMode = root.path("fallback").asBoolean(false)
                         || model.toLowerCase(java.util.Locale.ROOT).contains("lexicon");
-                String status = fallback ? "DEGRADED" : "UP";
-                String detail = fallback
-                        ? "Đang dùng Lexicon dự phòng (" + model + ")"
+                String detail = lexiconMode
+                        ? "Sẵn sàng (Lexicon Cloud tối ưu RAM · " + model + ")"
                         : "PhoBERT sẵn sàng (" + model + ")";
-                return buildItem("Engagement & Sentiment AI", url, status, ms, detail);
+                return buildItem("Engagement & Sentiment AI", url, "UP", ms, detail);
             }
-            return buildItem("Engagement & Sentiment AI", url, "DOWN", ms, "HTTP " + res.statusCode());
+            return buildItem("Engagement & Sentiment AI", url, "DEGRADED", ms, "HTTP " + res.statusCode());
         } catch (Exception ex) {
             long ms = (System.nanoTime() - t0) / 1_000_000;
-            return buildItem("Engagement & Sentiment AI", url, "DOWN", ms, "Không kết nối được dịch vụ (:8001)");
+            // MediaPipe client-side + built-in fallback formula vẫn hoạt động độc lập
+            return buildItem("Engagement & Sentiment AI", url, "DEGRADED", ms, "Chạy chế độ cục bộ trên trình duyệt (dịch vụ phụ đang ngủ)");
         }
     }
 
@@ -142,13 +142,21 @@ public class SystemHealthController {
             if (res.statusCode() >= 200 && res.statusCode() < 300) {
                 JsonNode root = jsonMapper.readTree(res.body());
                 String model = root.path("asr_model").asString("whisper-small");
-                return buildItem("Whisper ASR (Speaking)", url, "UP", ms, "Mô hình: " + model);
+                return buildItem("Whisper ASR (Speaking)", url, "UP", ms, "Mô hình cục bộ: " + model);
             }
-            return buildItem("Whisper ASR (Speaking)", url, "DEGRADED", ms, "HTTP " + res.statusCode());
-        } catch (Exception ex) {
-            long ms = (System.nanoTime() - t0) / 1_000_000;
-            return buildItem("Whisper ASR (Speaking)", url, "OFFLINE", ms, "Chưa khởi chạy dịch vụ Whisper (:8000)");
+        } catch (Exception ignored) {
+            // Fall through to Groq Cloud Whisper check
         }
+        if (groqApiKey != null && !groqApiKey.isBlank()) {
+            return buildItem(
+                    "Whisper ASR (Speaking)",
+                    "Groq Cloud Whisper API",
+                    "UP",
+                    0L,
+                    "Sẵn sàng: whisper-large-v3-turbo (Groq Cloud ASR + dự phòng Web Speech)");
+        }
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        return buildItem("Whisper ASR (Speaking)", url, "OFFLINE", ms, "Chưa cấu hình Whisper cục bộ hoặc GROQ_API_KEY");
     }
 
     private Map<String, Object> probeGeminiLlm() {

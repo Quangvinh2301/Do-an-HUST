@@ -17,10 +17,11 @@ import {
 import { PageTitle } from '@/components/PageHeading'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Reveal, SpotlightCard } from '@/components/ui/MotionReveal'
 import { NeuralAuroraCanvas } from '@/components/ui/NeuralAuroraCanvas'
-import { PageLoader } from '@/components/ui/states'
+import { ErrorState, PageLoader } from '@/components/ui/states'
 import { TiltStage3D } from '@/components/ui/TiltStage3D'
 import { api, errorMessage } from '@/lib/api'
 import { queryKeys, useCourseDetail, useMyOrders, usePlansOverview } from '@/lib/queries'
@@ -31,9 +32,16 @@ import { toast } from '@/stores/toast'
 
 export function PricingPage() {
   const navigate = useNavigate()
-  const { data, isLoading } = usePlansOverview()
+  const { data, isLoading, error, refetch } = usePlansOverview()
 
-  if (isLoading || !data) return <PageLoader />
+  if (isLoading) return <PageLoader />
+  if (error || !data) {
+    return (
+      <div className="p-6">
+        <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />
+      </div>
+    )
+  }
 
   const isUnlimited = data.aiQuotaLimit < 0
   const quotaPct = isUnlimited
@@ -548,13 +556,21 @@ export function CheckoutPage() {
 }
 
 export function OrdersHistoryPage() {
-  const { data, isLoading } = useMyOrders()
+  const { data, isLoading, error, refetch } = useMyOrders()
   const plansQuery = usePlansOverview()
   const qc = useQueryClient()
   const updateUser = useAuthStore((s) => s.updateUser)
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [previewOrder, setPreviewOrder] = useState<OrderItem | null>(null)
 
   if (isLoading) return <PageLoader />
+  if (error) {
+    return (
+      <div className="p-6">
+        <ErrorState message={errorMessage(error)} onRetry={() => refetch()} />
+      </div>
+    )
+  }
   const orders = data ?? []
 
   const confirmDemo = async (orderId: string) => {
@@ -643,9 +659,9 @@ export function OrdersHistoryPage() {
                           <Button
                             size="sm"
                             loading={confirmingId === o.id}
-                            onClick={() => confirmDemo(o.id)}
+                            onClick={() => setPreviewOrder(o)}
                           >
-                            Xác nhận thanh toán
+                            <QrCode className="size-3.5" /> Xem QR / Thanh toán
                           </Button>
                         ) : (
                           <span className="text-xs font-medium text-muted-foreground">
@@ -660,6 +676,64 @@ export function OrdersHistoryPage() {
           </div>
         </div>
       )}
+
+      <Dialog open={Boolean(previewOrder)} onOpenChange={(open) => { if (!open) setPreviewOrder(null) }}>
+        <DialogContent className="max-w-md">
+          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+            <QrCode className="size-5 text-primary" /> Xác nhận thanh toán đơn hàng
+          </DialogTitle>
+          {previewOrder && (
+            <div className="mt-3 space-y-4">
+              <div className="rounded-xl border bg-muted/35 p-3.5 text-xs space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Mã đơn hàng:</span>
+                  <span className="font-mono font-bold text-foreground">{previewOrder.orderCode}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Sản phẩm:</span>
+                  <span className="font-semibold text-foreground">
+                    {previewOrder.courseTitle ?? (previewOrder.orderType === 'VIP_PLAN' ? 'Gói IELTS VIP' : 'Gói IELTS Pro')}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Số tiền cần chuyển:</span>
+                  <span className="font-extrabold text-primary">{formatVnd(previewOrder.finalAmountVnd)}</span>
+                </div>
+              </div>
+
+              {previewOrder.qrUrl && (
+                <div className="flex flex-col items-center rounded-2xl border bg-white p-3">
+                  <img
+                    src={previewOrder.qrUrl}
+                    alt={`VietQR ${previewOrder.orderCode}`}
+                    className="h-52 w-52 object-contain"
+                  />
+                  <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+                    Quét mã VietQR hoặc bấm xác nhận Demo bên dưới
+                  </p>
+                </div>
+              )}
+
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <Button variant="outline" onClick={() => setPreviewOrder(null)}>
+                  Đóng
+                </Button>
+                <Button
+                  variant="success"
+                  loading={confirmingId === previewOrder.id}
+                  onClick={async () => {
+                    const id = previewOrder.id
+                    await confirmDemo(id)
+                    setPreviewOrder(null)
+                  }}
+                >
+                  <CheckCircle2 className="size-4" /> Xác nhận đã chuyển khoản (Demo)
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
