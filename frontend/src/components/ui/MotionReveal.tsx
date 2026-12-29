@@ -1,9 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
+// Single shared IntersectionObserver across all Reveal instances (avoids 20+ scroll listeners)
+type RevealCallback = () => void
+const revealCallbacks = new WeakMap<Element, RevealCallback>()
+let sharedObserver: IntersectionObserver | null = null
+
+function getSharedObserver(): IntersectionObserver | null {
+  if (typeof IntersectionObserver === 'undefined') return null
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 80) {
+            const cb = revealCallbacks.get(entry.target)
+            if (cb) {
+              revealCallbacks.delete(entry.target)
+              sharedObserver?.unobserve(entry.target)
+              cb()
+            }
+          }
+        }
+      },
+      { threshold: 0.01, rootMargin: '80px 0px 80px 0px' },
+    )
+  }
+  return sharedObserver
+}
+
 /**
- * Bulletproof scroll-triggered smooth spring entrance animation (GPU transform + opacity).
- * Never stays stuck at opacity 0 on async mount or fast scroll.
+ * Lightweight scroll-triggered entrance (single shared IO, no scroll listeners, no permanent will-change).
  */
 export function Reveal({
   children,
@@ -23,65 +49,35 @@ export function Reveal({
     const el = ref.current
     if (!el) return
 
-    const checkInOrAboveViewport = () => {
-      const rect = el.getBoundingClientRect()
-      if (rect.top <= window.innerHeight + 60) {
-        setVisible(true)
-        return true
-      }
-      return false
-    }
-
-    if (checkInOrAboveViewport()) return
-
-    if (typeof IntersectionObserver === 'undefined') {
+    const obs = getSharedObserver()
+    if (!obs) {
       setVisible(true)
       return
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (
-          entries.some(
-            (e) => e.isIntersecting || e.boundingClientRect.top <= window.innerHeight + 60,
-          )
-        ) {
-          setVisible(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0, rootMargin: '60px 0px 60px 0px' },
-    )
-    observer.observe(el)
-
-    const onScroll = () => {
-      if (checkInOrAboveViewport()) {
-        observer.disconnect()
-        window.removeEventListener('scroll', onScroll)
-      }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    revealCallbacks.set(el, () => setVisible(true))
+    obs.observe(el)
 
     return () => {
-      observer.disconnect()
-      window.removeEventListener('scroll', onScroll)
+      revealCallbacks.delete(el)
+      obs.unobserve(el)
     }
   }, [])
 
   const hiddenTransform = {
-    up: 'translate-y-5',
-    down: '-translate-y-5',
-    left: 'translate-x-5',
-    right: '-translate-x-5',
-    scale: 'scale-95',
+    up: 'translate-y-3',
+    down: '-translate-y-3',
+    left: 'translate-x-3',
+    right: '-translate-x-3',
+    scale: 'scale-[0.98]',
   }[direction]
 
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
+      style={delay > 0 ? { transitionDelay: `${Math.min(delay, 220)}ms` } : undefined}
       className={cn(
-        'transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform',
+        'transition-[transform,opacity] duration-300 ease-out',
         visible ? 'translate-x-0 translate-y-0 scale-100 opacity-100' : `opacity-0 ${hiddenTransform}`,
         className,
       )}
@@ -92,7 +88,7 @@ export function Reveal({
 }
 
 /**
- * Cursor-following luminous spotlight card.
+ * rAF-throttled cursor spotlight card (caches bounding rect on mouseenter to prevent layout thrashing).
  */
 export function SpotlightCard({
   children,
@@ -101,26 +97,55 @@ export function SpotlightCard({
   children: React.ReactNode
   className?: string
 }) {
+  const rectRef = useRef<DOMRect | null>(null)
+  const rafRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    }
+  }, [])
+
+  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
+    rectRef.current = e.currentTarget.getBoundingClientRect()
+  }
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`)
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`)
+    const el = e.currentTarget
+    const rect = rectRef.current
+    if (!rect || rafRef.current !== null) return
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null
+      el.style.setProperty('--mx', `${x}px`)
+      el.style.setProperty('--my', `${y}px`)
+    })
+  }
+
+  const handleMouseLeave = () => {
+    rectRef.current = null
   }
 
   return (
-    <div onMouseMove={handleMouseMove} className={cn('card-spotlight', className)}>
+    <div
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className={cn('card-spotlight', className)}
+    >
       {children}
     </div>
   )
 }
 
 /**
- * Smooth easeOutExpo animated number counter that cleanly handles async API updates.
+ * Smooth easeOutExpo animated number counter.
  */
 export function AnimatedCounter({
   value,
   suffix = '',
-  duration = 750,
+  duration = 550,
 }: {
   value: number
   suffix?: string

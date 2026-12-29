@@ -48,12 +48,12 @@ export function HistoryPage() {
       <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
         <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-50" />
         <NeuralAuroraCanvas variant="dark" density={18} className="opacity-85" />
-        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-indigo-400/25 blur-3xl" />
-        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20 blur-3xl" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-indigo-400/25" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20" />
 
         <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white">
               <Sparkles className="size-3 text-amber-300" />
               Phân tích tiến độ &amp; Chuỗi ngày học IELTS AI
             </span>

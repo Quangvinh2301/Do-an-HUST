@@ -113,22 +113,22 @@ export function CourseDetailPage() {
 
       <div className="bento-hero-blue animate-fade-up p-6 lg:p-8">
         <NeuralAuroraCanvas variant="dark" density={18} className="opacity-80" />
-        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-64 rounded-full bg-sky-300/25 blur-3xl" />
-        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-emerald-300/20 blur-3xl" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-64 rounded-full bg-sky-300/25" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-emerald-300/20" />
 
         <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
           <div className="max-w-2xl space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-xs font-bold text-white backdrop-blur-md">
+              <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-xs font-bold text-white">
                 {DIFFICULTY_LABEL[course.difficultyLevel]}
               </span>
               {course.enrolled && (
-                <span className="inline-flex items-center rounded-full bg-emerald-400/25 px-3 py-0.5 text-xs font-bold text-emerald-100 backdrop-blur-md">
+                <span className="inline-flex items-center rounded-full bg-emerald-400/25 px-3 py-0.5 text-xs font-bold text-emerald-100">
                   ✓ Đã đăng ký
                 </span>
               )}
               {reviews && reviews.totalReviews > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-xs font-bold text-amber-200 backdrop-blur-md">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-xs font-bold text-amber-200">
                   <Star className="size-3.5 fill-amber-300 text-amber-300" />
                   {reviews.averageRating.toFixed(1)} ({reviews.totalReviews} đánh giá)
                 </span>
@@ -137,17 +137,17 @@ export function CourseDetailPage() {
             <h1 className="text-2xl font-extrabold tracking-tight text-white lg:text-3xl">{course.title}</h1>
             <p className="text-sm leading-relaxed text-blue-100/90">{course.description}</p>
             <div className="flex flex-wrap gap-2.5 pt-2 text-xs font-semibold text-white/95">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5">
                 <UserCheck className="size-3.5 text-sky-200" /> GV: {course.teacherName}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5">
                 <Layers className="size-3.5 text-emerald-200" /> {course.sections.length} giai đoạn ·{' '}
                 {totalLessons} bài học
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5">
                 <Clock className="size-3.5 text-amber-200" /> {course.estimatedDuration} giờ
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5">
                 <GraduationCap className="size-3.5 text-cyan-200" />{' '}
                 {course.passThreshold > 9
                   ? `Đạt từ ${Math.round(course.passThreshold)}%`

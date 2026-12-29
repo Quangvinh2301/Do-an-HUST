@@ -15,7 +15,7 @@ export function DialogContent({
 }: D.DialogContentProps) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[1px]" />
+      <D.Overlay className="fixed inset-0 z-50 bg-slate-950/40-[1px]" />
       <D.Content
         className={cn(
           'fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border bg-surface p-6 shadow-2xl focus:outline-none',

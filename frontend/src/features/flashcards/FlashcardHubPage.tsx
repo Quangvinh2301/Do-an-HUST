@@ -145,12 +145,12 @@ export function FlashcardHubPage() {
     <div className="space-y-6">
       <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
         <NeuralAuroraCanvas variant="dark" density={16} className="opacity-80" />
-        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-sky-300/25 blur-3xl" />
-        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-amber-300/20 blur-3xl" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-sky-300/25" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-amber-300/20" />
 
         <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white">
               <Sparkles className="size-3 text-amber-300" />
               Spaced Repetition · Phát âm UK/US · Quiz tự kiểm tra
             </span>
@@ -172,7 +172,7 @@ export function FlashcardHubPage() {
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="inline-flex rounded-2xl border border-border/80 bg-surface/85 p-1 shadow-xs backdrop-blur-md">
+        <div className="inline-flex rounded-2xl border border-border/80 bg-surface/85 p-1 shadow-xs">
           <button
             type="button"
             onClick={() => setTab('system')}

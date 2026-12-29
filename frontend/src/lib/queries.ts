@@ -45,6 +45,7 @@ export function useCourses(params?: { difficultyLevel?: DifficultyLevel; keyword
   return useQuery({
     queryKey: queryKeys.courses(params),
     queryFn: () => api.listCourses(params),
+    staleTime: 5 * 60_000,
   })
 }
 
@@ -78,6 +79,7 @@ export function useExercises(params?: { courseId?: string; lessonId?: string }) 
   return useQuery({
     queryKey: queryKeys.exercises(params),
     queryFn: () => api.listExercises(params),
+    staleTime: 5 * 60_000,
   })
 }
 
@@ -380,7 +382,8 @@ export function useSystemHealth() {
   return useQuery({
     queryKey: ['admin-system-health'],
     queryFn: () => api.getSystemHealth(),
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -683,7 +686,9 @@ export function useNotifications(enabled = true) {
     queryKey: ['notifications'],
     queryFn: () => api.getNotifications(),
     enabled,
-    refetchInterval: 30_000,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    refetchIntervalInBackground: false,
   })
 }
 

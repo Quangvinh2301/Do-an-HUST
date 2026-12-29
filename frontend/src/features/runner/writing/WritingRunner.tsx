@@ -23,7 +23,7 @@ function GradingOverlay({ label }: { label: string }) {
     return () => window.clearInterval(id)
   }, [])
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4-[1px]">
       <div
         role="status"
         aria-live="polite"

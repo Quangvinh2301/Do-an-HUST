@@ -153,11 +153,7 @@ export function RoleShellLayout({
 
   return (
     <div className="relative min-h-full bg-transparent">
-      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-65" />
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="animate-aurora-a absolute -left-32 top-16 size-[26rem] rounded-full bg-indigo-500/[0.08] blur-[110px] dark:bg-indigo-500/[0.14]" />
-        <div className="animate-aurora-b absolute -right-24 bottom-10 size-[28rem] rounded-full bg-teal-400/[0.08] blur-[110px] dark:bg-teal-400/[0.14]" />
-      </div>
+      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-55" />
 
       <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-3">
@@ -182,13 +178,13 @@ export function RoleShellLayout({
         </div>
       </header>
 
-      <aside className="fixed bottom-0 left-0 top-16 z-20 hidden w-64 overflow-y-auto border-r border-border/75 bg-surface/80 backdrop-blur-2xl lg:block">
+      <aside className="fixed bottom-0 left-0 top-16 z-20 hidden w-64 overflow-y-auto border-r border-border/80 bg-surface/95 lg:block">
         <SideNav groups={navGroups} />
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-slate-950/50" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-72 bg-surface shadow-xl">
             <div className="flex h-16 items-center justify-between border-b px-4">
               <Logo to={homeTo} subtitle={subtitle} />
@@ -202,7 +198,7 @@ export function RoleShellLayout({
       )}
 
       <main className="px-4 py-6 lg:ml-64 lg:px-8 lg:py-8">
-        <div key={location.pathname} className="animate-page-morph mx-auto max-w-6xl">
+        <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>

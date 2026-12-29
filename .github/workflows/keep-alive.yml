@@ -2,9 +2,10 @@ name: Keep Render Backend Warm (Vietnam Daytime)
 
 on:
   schedule:
-    # Ping every 10 minutes during Vietnam active hours 06:00 - 23:59 (UTC 23:00 - 16:59)
-    # Uses ~540 instance-hours/month (safely under Render's 750 free hours/month allowance)
-    - cron: '*/10 23,0-16 * * *'
+    # Ping every 5 minutes during Vietnam active hours 06:00 - 23:59 (UTC 23:00 - 16:59)
+    # 5-min cadence absorbs GitHub Actions cron jitter so Render Free never hits its 15-min idle sleep.
+    # Total uptime stays ~18h/day = ~540 instance-hours/month (safely under Render's 750h/month free tier).
+    - cron: '*/5 23,0-16 * * *'
   workflow_dispatch:
 
 jobs:
@@ -12,11 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Wake & keep ielts-hust-backend warm
+      - name: Wake & keep Render services warm
         run: |
           echo "Pinging ielts-hust-backend health endpoint..."
           curl -fsS --max-time 60 https://ielts-hust-backend.onrender.com/actuator/health || true
           echo ""
           echo "Warming public catalog endpoint..."
           curl -fsS --max-time 30 https://ielts-hust-backend.onrender.com/api/v1/public/catalog > /dev/null || true
+          echo "Pinging ielts-hust-ai health endpoint..."
+          curl -fsS --max-time 30 https://ielts-hust-ai.onrender.com/health || true
+          echo ""
           echo "Done."

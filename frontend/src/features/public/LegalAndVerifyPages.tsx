@@ -45,7 +45,7 @@ function PublicShell({ title, children }: { title: string; children: React.React
           <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-50" />
           <NeuralAuroraCanvas variant="dark" density={16} className="opacity-85" />
           <div className="relative z-10">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white">
               <ShieldCheck className="size-3 text-emerald-300" /> IELTS HUST AI · Nền tảng luyện thi IELTS tích hợp AI
             </span>
             <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">

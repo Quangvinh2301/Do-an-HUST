@@ -259,26 +259,24 @@ export function HomePage() {
       {/* Row 1: Flagship Cinematic Neural Aurora Hero + 3D Rotating-Beam Band Card */}
       <section className="grid gap-5 lg:grid-cols-12">
         <div className="bento-hero-blue animate-fade-up flex flex-col justify-between p-6 sm:p-7 lg:col-span-8">
-          <NeuralAuroraCanvas variant="dark" density={22} className="opacity-85" />
-          <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-64 rounded-full bg-sky-300/25 blur-3xl" />
-          <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-emerald-300/25 blur-3xl" />
+          <NeuralAuroraCanvas variant="dark" density={18} className="opacity-80" />
 
           <div className="relative z-10 flex items-start gap-4">
-            <div className="rounded-2xl bg-white/15 p-1 shadow-lg ring-1 ring-white/30 backdrop-blur-md">
+            <div className="rounded-2xl bg-white/15 p-1 shadow-lg ring-1 ring-white/30">
               <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white">
                   <Sparkles className="size-3 text-amber-300" />
                   {user?.studentOrg ?? 'Lộ trình IELTS AI'}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200 backdrop-blur-md">
-                  <Flame className={cn('size-3', streakDays > 0 ? 'animate-pulse text-amber-300' : 'text-white/70')} />
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                  <Flame className={cn('size-3', streakDays > 0 ? 'text-amber-300' : 'text-white/70')} />
                   Chuỗi {streakDays} ngày
                 </span>
                 {user?.planTier && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-200 backdrop-blur-md">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-200">
                     Gói {user.planTier}
                   </span>
                 )}

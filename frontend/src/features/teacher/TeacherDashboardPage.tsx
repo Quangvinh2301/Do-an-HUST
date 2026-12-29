@@ -34,12 +34,12 @@ export function TeacherDashboardPage() {
     <div className="space-y-6">
       <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
         <NeuralAuroraCanvas variant="dark" density={18} className="opacity-85" />
-        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-60 rounded-full bg-teal-300/25 blur-3xl" />
-        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-sky-300/20 blur-3xl" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-60 rounded-full bg-teal-300/25" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-sky-300/20" />
 
         <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-bold text-white">
               <Sparkles className="size-3.5 text-amber-300" />
               Cổng Giảng viên · Học liệu &amp; Phúc khảo AI
             </div>

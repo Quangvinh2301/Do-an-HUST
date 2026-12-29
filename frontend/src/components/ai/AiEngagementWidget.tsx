@@ -671,7 +671,7 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
       {alertBanner && tracking && (
         <div
           role="alert"
-          className="card fixed inset-x-4 top-4 z-50 mx-auto flex max-w-lg items-center justify-between gap-3 border-danger/50 p-4 shadow-2xl ring-2 ring-danger/30 backdrop-blur"
+          className="card fixed inset-x-4 top-4 z-50 mx-auto flex max-w-lg items-center justify-between gap-3 border-danger/50 p-4 shadow-2xl ring-2 ring-danger/30"
         >
           <div className="flex items-start gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-danger">
@@ -698,7 +698,7 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
             : undefined
         }
         className={cn(
-          'card border shadow-sm backdrop-blur transition-colors',
+          'card border shadow-sm transition-colors',
           isWarningState && 'border-danger/60 ring-2 ring-danger/30',
           variant === 'floating'
             ? cn(

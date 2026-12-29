@@ -66,17 +66,17 @@ export function CourseListPage() {
       {/* Flagship Neural Aurora Courses Hero */}
       <section className="bento-hero-blue animate-fade-up p-6 sm:p-7">
         <NeuralAuroraCanvas variant="dark" density={16} className="opacity-80" />
-        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-sky-300/25 blur-3xl" />
-        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20 blur-3xl" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-sky-300/25" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20" />
 
         <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-[11px] font-bold text-white">
                 <Sparkles className="size-3 text-amber-300" />
                 {coursesQuery.data?.length ?? 0} lộ trình IELTS AI
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">
                 <GraduationCap className="size-3" />
                 Đang theo học {enrolledCount} khóa
               </span>
@@ -103,7 +103,7 @@ export function CourseListPage() {
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-border/80 bg-surface/85 p-1 shadow-xs backdrop-blur-md">
+        <div className="inline-flex rounded-xl border border-border/80 bg-surface/85 p-1 shadow-xs">
           {[
             { key: 'all', label: 'Tất cả' },
             { key: 'mine', label: `Đang học (${enrolledCount})` },

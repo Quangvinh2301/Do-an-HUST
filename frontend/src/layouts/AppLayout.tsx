@@ -124,7 +124,7 @@ function SideNav({
             <span className="inline-flex items-center gap-1.5">
               <Crown className="size-3.5 text-amber-300" /> Gói {tier}
             </span>
-            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold backdrop-blur-sm">
+            <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold">
               {limit < 0 ? 'AI ∞' : `${used}/${limit} AI`}
             </span>
           </div>
@@ -169,12 +169,8 @@ export function AppLayout() {
 
   return (
     <div className="relative min-h-full overflow-x-hidden bg-transparent">
-      {/* Subtle Ambient Living Aurora + Architectural Grid across all authenticated student pages */}
-      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-65" />
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="animate-aurora-a absolute -left-32 top-16 size-[26rem] rounded-full bg-indigo-500/[0.08] blur-[110px] dark:bg-indigo-500/[0.14]" />
-        <div className="animate-aurora-b absolute -right-24 bottom-10 size-[28rem] rounded-full bg-teal-400/[0.08] blur-[110px] dark:bg-teal-400/[0.14]" />
-      </div>
+      {/* Crisp lightweight static ambient grid (zero fixed GPU blur layers) */}
+      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-55" />
 
       <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-3">
@@ -244,7 +240,7 @@ export function AppLayout() {
 
       <aside
         className={cn(
-          'fixed bottom-0 left-0 top-16 z-20 hidden overflow-y-auto border-r border-border/75 bg-surface/80 backdrop-blur-2xl transition-all duration-200 lg:block',
+          'fixed bottom-0 left-0 top-16 z-20 hidden overflow-y-auto border-r border-border/80 bg-surface/95 transition-[width] duration-200 lg:block',
           sidebarCollapsed ? 'w-20' : 'w-64',
         )}
       >
@@ -273,11 +269,11 @@ export function AppLayout() {
 
       <main
         className={cn(
-          'px-4 py-6 transition-all duration-200 lg:px-8 lg:py-8',
+          'px-4 py-6 transition-[margin] duration-200 lg:px-8 lg:py-8',
           sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64',
         )}
       >
-        <div key={location.pathname} className="animate-page-morph mx-auto max-w-6xl">
+        <div className="mx-auto max-w-6xl">
           <Outlet />
         </div>
       </main>

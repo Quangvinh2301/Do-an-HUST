@@ -21,7 +21,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,6 +45,11 @@ public class PublicCatalogController {
     private final CourseReviewRepository courseReviewRepository;
     private final CertificateRepository certificateRepository;
     private final CommerceService commerceService;
+
+    private static final long CATALOG_CACHE_TTL_MS = 60_000L;
+    private volatile CachedCatalog cachedCatalog;
+
+    private record CachedCatalog(PublicCatalogResponse payload, long expiresAtMs) {}
 
     public record PublicStats(
             long totalCourses,
@@ -99,6 +106,14 @@ public class PublicCatalogController {
     @GetMapping("/catalog")
     @Transactional(readOnly = true)
     public ResponseEntity<BaseResponse<PublicCatalogResponse>> catalog() {
+        long now = System.currentTimeMillis();
+        CachedCatalog snap = this.cachedCatalog;
+        if (snap != null && now < snap.expiresAtMs()) {
+            return ResponseEntity.ok()
+                    .cacheControl(CacheControl.maxAge(120, TimeUnit.SECONDS).cachePublic())
+                    .body(BaseResponse.ok(snap.payload()));
+        }
+
         List<Course> activeCourses = courseRepository.findAll().stream()
                 .filter(c -> Boolean.TRUE.equals(c.getActive()))
                 .toList();
@@ -141,8 +156,13 @@ public class PublicCatalogController {
                 Math.max(userRepository.count(), 120L)
         );
 
-        return ResponseEntity.ok(BaseResponse.ok(new PublicCatalogResponse(
-                stats, cards, commerceService.getPublicPlans(), featuredReviews)));
+        PublicCatalogResponse payload = new PublicCatalogResponse(
+                stats, cards, commerceService.getPublicPlans(), featuredReviews);
+        this.cachedCatalog = new CachedCatalog(payload, now + CATALOG_CACHE_TTL_MS);
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(120, TimeUnit.SECONDS).cachePublic())
+                .body(BaseResponse.ok(payload));
     }
 
     @GetMapping("/certificates/{code}")

@@ -138,11 +138,11 @@ export function ProfilePage() {
 
       <div className="bento-hero-blue animate-fade-up flex flex-wrap items-center gap-5 p-6 sm:p-7">
         <NeuralAuroraCanvas variant="dark" density={18} className="opacity-80" />
-        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-56 rounded-full bg-sky-300/25 blur-3xl" />
-        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20 blur-3xl" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-56 rounded-full bg-sky-300/25" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20" />
 
         <div className="relative z-10">
-          <div className="rounded-2xl bg-white/15 p-1 shadow-xl ring-1 ring-white/30 backdrop-blur-md">
+          <div className="rounded-2xl bg-white/15 p-1 shadow-xl ring-1 ring-white/30">
             <Avatar name={user?.fullName} src={user?.avatarUrl} shape="square" size="xl" />
           </div>
           <input
@@ -165,24 +165,24 @@ export function ProfilePage() {
         <div className="relative z-10 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-extrabold text-white sm:text-2xl">{user?.fullName}</h2>
-            <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+            <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white">
               {user ? ROLE_LABEL[user.role] : 'Học viên'}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200 backdrop-blur-md">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200">
               <Crown className="size-3" /> Gói {user?.planTier ?? 'FREE'}
             </span>
             {user?.studentOrg && (
-              <span className="inline-flex items-center rounded-full bg-sky-400/25 px-2.5 py-0.5 text-[11px] font-bold text-sky-100 backdrop-blur-md">
+              <span className="inline-flex items-center rounded-full bg-sky-400/25 px-2.5 py-0.5 text-[11px] font-bold text-sky-100">
                 {user.studentOrg}
               </span>
             )}
             {user?.authProvider && user.authProvider !== 'LOCAL' && !user?.studentOrg && (
-              <span className="inline-flex items-center rounded-full bg-sky-400/25 px-2.5 py-0.5 text-[11px] font-bold text-sky-100 backdrop-blur-md">
+              <span className="inline-flex items-center rounded-full bg-sky-400/25 px-2.5 py-0.5 text-[11px] font-bold text-sky-100">
                 Liên kết {user.authProvider === 'GOOGLE' ? 'Google (Gmail)' : 'Facebook'}
               </span>
             )}
             {accessToken && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100">
                 <KeyRound className="size-3" /> Phiên bảo mật
               </span>
             )}

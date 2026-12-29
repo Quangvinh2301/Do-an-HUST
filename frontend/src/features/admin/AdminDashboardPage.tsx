@@ -208,11 +208,11 @@ export function AdminDashboardPage() {
       <section className="grid gap-5 lg:grid-cols-12">
         <div className="bento-hero-blue animate-fade-up flex flex-col justify-between p-6 sm:p-7 lg:col-span-8">
           <NeuralAuroraCanvas variant="dark" density={20} className="opacity-85" />
-          <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-64 rounded-full bg-sky-300/25 blur-3xl" />
-          <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-emerald-300/25 blur-3xl" />
+          <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-64 rounded-full bg-sky-300/25" />
+          <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-56 rounded-full bg-emerald-300/25" />
 
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-bold text-white backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-xs font-bold text-white">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
                 <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />

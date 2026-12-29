@@ -78,11 +78,7 @@ export function CourseLayout() {
 
   return (
     <div className="relative min-h-full bg-transparent">
-      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-65" />
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="animate-aurora-a absolute -left-32 top-16 size-[26rem] rounded-full bg-blue-500/[0.08] blur-[110px] dark:bg-blue-500/[0.14]" />
-        <div className="animate-aurora-b absolute -right-24 bottom-10 size-[28rem] rounded-full bg-teal-400/[0.08] blur-[110px] dark:bg-teal-400/[0.14]" />
-      </div>
+      <div className="arch-grid pointer-events-none fixed inset-0 -z-10 opacity-55" />
 
       <header className="glass-bar sticky top-0 z-30 flex h-16 items-center gap-3 px-4 lg:px-6">
         <Button variant="outline" size="icon" asChild aria-label="Quay lại khóa học">
@@ -122,7 +118,7 @@ export function CourseLayout() {
       </header>
 
       <div className="mx-auto flex max-w-7xl flex-col lg:flex-row">
-        <aside className="border-b border-border/75 bg-surface/80 backdrop-blur-2xl lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <aside className="border-b border-border/80 bg-surface/95 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <nav className="flex gap-1 overflow-x-auto p-3 lg:block lg:space-y-1 lg:p-4">
             {GROUPS.map((group) => (
               <div key={group.title ?? 'main'} className="flex gap-1 lg:block lg:space-y-1">
@@ -168,7 +164,7 @@ export function CourseLayout() {
         </aside>
 
         <main className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-8">
-          <div className="animate-page-morph mx-auto max-w-4xl">
+          <div className="mx-auto max-w-4xl">
             <Outlet context={{ course, section } satisfies CourseContext} />
           </div>
         </main>

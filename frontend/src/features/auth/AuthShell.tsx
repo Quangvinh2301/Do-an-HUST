@@ -53,28 +53,16 @@ const SKILL_PREVIEW = [
 
 type ShowcaseMode = 'band' | 'speaking' | 'camera'
 
-export function AuthShell({
-  title,
-  subtitle,
-  children,
-}: {
-  title: string
-  subtitle: string
-  children: React.ReactNode
-}) {
-  const location = useLocation()
-  const isLoginRoute = location.pathname === '/login'
-  const isRegisterRoute = location.pathname === '/register'
-
+function AuthShowcasePanel() {
   const [slideIdx, setSlideIdx] = useState(0)
   const [upgradeIdx, setUpgradeIdx] = useState(0)
   const [stageMode, setStageMode] = useState<ShowcaseMode>('band')
 
   useEffect(() => {
-    const t1 = window.setInterval(() => setSlideIdx((prev) => (prev + 1) % HIGHLIGHTS.length), 4600)
+    const t1 = window.setInterval(() => setSlideIdx((prev) => (prev + 1) % HIGHLIGHTS.length), 6000)
     const t2 = window.setInterval(
       () => setUpgradeIdx((prev) => (prev + 1) % WRITING_UPGRADES.length),
-      3200,
+      4500,
     )
     return () => {
       window.clearInterval(t1)
@@ -87,8 +75,6 @@ export function AuthShell({
   const activeUpgrade = WRITING_UPGRADES[upgradeIdx]
 
   return (
-    <div className="relative grid min-h-screen overflow-hidden bg-background lg:grid-cols-12">
-      {/* Left Interactive 3D Neural Obsidian-Aurora Showcase */}
       <div className="relative hidden flex-col justify-between overflow-hidden bg-[#030712] px-9 py-7 text-white lg:col-span-6 lg:flex xl:col-span-7 xl:px-14 xl:py-9">
         {/* Deep Obsidian-Sapphire-Violet-Emerald Volumetric Aurora Mesh */}
         <div
@@ -98,11 +84,8 @@ export function AuthShell({
               'radial-gradient(ellipse 85% 70% at 15% 12%, rgba(79,70,229,0.52), transparent 58%), radial-gradient(ellipse 75% 65% at 88% 18%, rgba(14,165,233,0.42), transparent 56%), radial-gradient(ellipse 80% 70% at 75% 92%, rgba(13,148,136,0.45), transparent 60%), linear-gradient(155deg, #030712 0%, #0b163d 48%, #072236 100%)',
           }}
         />
-        <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-60" />
-        <div className="animate-aurora-a pointer-events-none absolute -left-24 -top-24 size-[30rem] rounded-full bg-indigo-500/30 blur-[110px]" />
-        <div className="animate-aurora-b pointer-events-none absolute -bottom-28 right-0 size-[32rem] rounded-full bg-teal-400/25 blur-[115px]" />
-        <div className="animate-aurora-a pointer-events-none absolute left-1/3 top-1/3 size-80 rounded-full bg-sky-400/20 blur-[100px]" />
-        <NeuralAuroraCanvas variant="dark" density={46} />
+        <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-50" />
+        <NeuralAuroraCanvas variant="dark" density={26} />
 
         {/* Subtle rotating orbital rings */}
         <svg
@@ -139,14 +122,13 @@ export function AuthShell({
 
         {/* Top Status Header */}
         <div className="relative z-10 flex items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-bold shadow-lg backdrop-blur-xl">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-slate-900/75 px-3.5 py-1.5 text-xs font-bold shadow-lg">
             <span className="relative flex size-2.5">
-              <span className="animate-pulse-halo absolute inline-flex h-full w-full rounded-full bg-emerald-300" />
               <span className="relative inline-flex size-2.5 rounded-full bg-emerald-300" />
             </span>
             <span>IELTS HUST AI · Luyện thi IELTS 4 kỹ năng</span>
           </div>
-          <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/85 backdrop-blur-md">
+          <span className="rounded-full border border-white/20 bg-slate-900/70 px-3 py-1 text-[11px] font-semibold text-white/85">
             OAuth 2.0 · Office 365 · VietQR
           </span>
         </div>
@@ -170,11 +152,8 @@ export function AuthShell({
           {/* Interactive Mouse-Reactive 3D Glass Stage */}
           <div className="relative mx-auto max-w-[510px] pt-6 pb-2">
             <TiltStage3D maxTilt={6} className="rounded-3xl">
-              {/* Floating Top-Right Camera Focus Pill (Z-parallax) */}
-              <div
-                style={{ transform: 'translateZ(38px)' }}
-                className="animate-float-delayed absolute -right-2 -top-8 z-20 flex items-center gap-2.5 rounded-2xl border border-white/30 bg-slate-950/80 px-3.5 py-2 text-xs shadow-2xl backdrop-blur-xl"
-              >
+              {/* Floating Top-Right Camera Focus Pill */}
+              <div className="absolute -right-2 -top-8 z-20 flex items-center gap-2.5 rounded-2xl border border-white/25 bg-slate-950/95 px-3.5 py-2 text-xs shadow-xl">
                 <span className="flex size-7 items-center justify-center rounded-xl bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/35">
                   <Camera className="size-3.5" />
                 </span>
@@ -184,17 +163,11 @@ export function AuthShell({
                 </div>
               </div>
 
-              {/* Central Multi-Widget Glass Command Card */}
-              <div className="relative z-10 overflow-hidden rounded-3xl border border-white/25 bg-white/[0.11] p-5 shadow-[0_32px_74px_-16px_rgba(0,0,0,0.65)] backdrop-blur-2xl">
-                {/* Subtle AI Laser Scan Beam */}
-                <div
-                  aria-hidden
-                  className="animate-scan-laser pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-cyan-300/15 to-transparent"
-                />
-
+              {/* Central Multi-Widget Obsidian Command Card */}
+              <div className="relative z-10 overflow-hidden rounded-3xl border border-white/20 bg-slate-900/90 p-5 shadow-[0_24px_56px_-16px_rgba(0,0,0,0.65)]">
                 {/* Interactive Mode Switcher inside Stage */}
                 <div className="relative z-10 mb-4 flex items-center justify-between gap-2">
-                  <div className="inline-flex rounded-xl border border-white/15 bg-slate-950/40 p-1 backdrop-blur-md">
+                  <div className="inline-flex rounded-xl border border-white/15 bg-slate-950/70 p-1">
                     {(
                       [
                         { key: 'band', label: 'Writing & Band', icon: PenTool },
@@ -295,7 +268,7 @@ export function AuthShell({
                       {SKILL_PREVIEW.map((sk) => (
                         <div
                           key={sk.label}
-                          className="rounded-2xl border border-white/15 bg-white/10 p-2.5 backdrop-blur-md"
+                          className="rounded-2xl border border-white/15 bg-white/[0.08] p-2.5"
                         >
                           <div className="flex items-baseline justify-between text-xs">
                             <span className="font-semibold text-white/90">{sk.label}</span>
@@ -404,7 +377,7 @@ export function AuthShell({
         <div className="relative z-10 space-y-2.5">
           <div
             key={slideIdx}
-            className="animate-fade-up flex items-start gap-3 rounded-2xl border border-white/20 bg-white/10 p-3.5 backdrop-blur-xl"
+            className="animate-fade-up flex items-start gap-3 rounded-2xl border border-white/20 bg-slate-900/80 p-3.5"
           >
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500/40 to-teal-400/40 text-amber-200 ring-1 ring-white/20">
               <SlideIcon className="size-4" />
@@ -441,16 +414,32 @@ export function AuthShell({
           </div>
         </div>
       </div>
+  )
+}
 
-      {/* Right Frosted Glass Panel with Prismatic Rotating Conic Light-Beam Border */}
+export function AuthShell({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string
+  subtitle: string
+  children: React.ReactNode
+}) {
+  const location = useLocation()
+  const isLoginRoute = location.pathname === '/login'
+  const isRegisterRoute = location.pathname === '/register'
+
+  return (
+    <div className="relative grid min-h-screen overflow-hidden bg-background lg:grid-cols-12">
+      <AuthShowcasePanel />
+
+      {/* Right Clean Auth Panel */}
       <div className="relative flex items-center justify-center px-5 py-6 lg:col-span-6 xl:col-span-5">
-        <div className="arch-grid pointer-events-none absolute inset-0 opacity-75" />
-        <NeuralAuroraCanvas variant="light" density={18} className="opacity-70" />
-        <div className="animate-aurora-b pointer-events-none absolute -right-16 top-12 size-72 rounded-full bg-indigo-500/15 blur-3xl" />
-        <div className="animate-aurora-a pointer-events-none absolute -left-12 bottom-12 size-72 rounded-full bg-teal-500/15 blur-3xl" />
+        <div className="arch-grid pointer-events-none absolute inset-0 opacity-65" />
 
         {/* Floating Theme Toggle (Light / Obsidian Dark) */}
-        <div className="absolute right-5 top-5 z-20 rounded-full border border-border/80 bg-surface/85 p-1 shadow-md backdrop-blur-xl">
+        <div className="absolute right-5 top-5 z-20 rounded-full border border-border/80 bg-surface p-1 shadow-md">
           <ThemeToggle />
         </div>
 

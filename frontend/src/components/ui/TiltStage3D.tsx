@@ -1,14 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * Interactive 3D perspective tilt wrapper with holographic cursor-following specular sheen.
+ * Zero-re-render 3D perspective tilt wrapper.
+ * Mutates DOM transform directly inside requestAnimationFrame so hovering never re-renders React.
  */
 export function TiltStage3D({
   children,
   className,
-  maxTilt = 8,
-  glare = true,
+  maxTilt = 5,
 }: {
   children: React.ReactNode
   className?: string
@@ -16,54 +16,58 @@ export function TiltStage3D({
   glare?: boolean
 }) {
   const ref = useRef<HTMLDivElement | null>(null)
-  const [transform, setTransform] = useState('perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)')
-  const [glarePos, setGlarePos] = useState({ x: 50, y: 50, opacity: 0 })
+  const rectRef = useRef<DOMRect | null>(null)
+  const rafRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+    }
+  }, [])
+
+  const handleEnter = () => {
+    const el = ref.current
+    if (!el) return
+    rectRef.current = el.getBoundingClientRect()
+  }
 
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = ref.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    const px = (e.clientX - rect.left) / rect.width
-    const py = (e.clientY - rect.top) / rect.height
-    const rotateY = (px - 0.5) * (maxTilt * 2)
-    const rotateX = (0.5 - py) * (maxTilt * 2)
-    setTransform(
-      `perspective(1200px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.012,1.012,1.012)`,
-    )
-    if (glare) {
-      setGlarePos({ x: px * 100, y: py * 100, opacity: 1 })
-    }
+    const rect = rectRef.current ?? el?.getBoundingClientRect()
+    if (!el || !rect || rect.width === 0 || rect.height === 0) return
+    const clientX = e.clientX
+    const clientY = e.clientY
+    if (rafRef.current !== null) return
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null
+      const px = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+      const py = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height))
+      const rotateY = (px - 0.5) * (maxTilt * 1.4)
+      const rotateX = (0.5 - py) * (maxTilt * 1.4)
+      el.style.transform = `perspective(1200px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`
+    })
   }
 
   const handleLeave = () => {
-    setTransform('perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)')
-    if (glare) {
-      setGlarePos((prev) => ({ ...prev, opacity: 0 }))
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+    rectRef.current = null
+    if (ref.current) {
+      ref.current.style.transform = ''
     }
   }
 
   return (
     <div
       ref={ref}
+      onMouseEnter={handleEnter}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      style={{ transform, transformStyle: 'preserve-3d' }}
-      className={cn(
-        'relative transition-transform duration-300 ease-out will-change-transform',
-        className,
-      )}
+      className={cn('relative transition-transform duration-200 ease-out', className)}
     >
       {children}
-      {glare && (
-        <div
-          aria-hidden
-          style={{
-            opacity: glarePos.opacity,
-            background: `radial-gradient(280px circle at ${glarePos.x}% ${glarePos.y}%, rgba(255,255,255,0.22), transparent 65%)`,
-          }}
-          className="pointer-events-none absolute inset-0 z-30 rounded-[inherit] transition-opacity duration-300"
-        />
-      )}
     </div>
   )
 }

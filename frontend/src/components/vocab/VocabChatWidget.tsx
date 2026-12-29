@@ -265,7 +265,7 @@ export function VocabChatWidget({
               </span>
             )}
           </button>
-          <span className="pointer-events-none rounded-full border border-white/10 bg-surface/90 px-2 py-0.5 text-[10px] font-semibold text-foreground shadow backdrop-blur">
+          <span className="pointer-events-none rounded-full border border-white/10 bg-surface/90 px-2 py-0.5 text-[10px] font-semibold text-foreground shadow">
             Từ điển AI
           </span>
         </div>

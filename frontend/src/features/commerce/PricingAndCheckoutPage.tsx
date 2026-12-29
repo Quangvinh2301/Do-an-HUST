@@ -67,16 +67,16 @@ export function PricingPage() {
       {/* Current Plan & Quota Banner — Flagship Neural Aurora */}
       <div className="bento-hero-blue animate-fade-up flex flex-col justify-between gap-5 p-6 sm:p-7 lg:flex-row lg:items-center">
         <NeuralAuroraCanvas variant="dark" density={18} className="opacity-80" />
-        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-56 rounded-full bg-sky-300/25 blur-3xl" />
-        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20 blur-3xl" />
+        <div className="animate-aurora-a pointer-events-none absolute -right-14 -top-14 size-56 rounded-full bg-sky-300/25" />
+        <div className="animate-aurora-b pointer-events-none absolute -bottom-16 left-1/3 size-52 rounded-full bg-emerald-300/20" />
 
         <div className="relative z-10 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-xs font-extrabold text-white backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-0.5 text-xs font-extrabold text-white">
               <Crown className="size-3.5 text-amber-300" /> Gói hiện tại: {data.currentTier}
             </span>
             {data.planExpiresAt && (
-              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-blue-100 backdrop-blur-md">
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-blue-100">
                 Hết hạn: {formatDateTime(data.planExpiresAt)}
               </span>
             )}
@@ -90,7 +90,7 @@ export function PricingPage() {
               : `Bạn đã sử dụng ${data.aiQuotaUsed} / ${data.aiQuotaLimit} lượt chấm AI trong chu kỳ 30 ngày.`}
           </p>
         </div>
-        <div className="relative z-10 w-full max-w-xs space-y-2 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
+        <div className="relative z-10 w-full max-w-xs space-y-2 rounded-2xl border border-white/20 bg-white/10 p-4">
           <div className="flex justify-between text-xs font-bold text-white">
             <span>Lượt chấm AI</span>
             <span className="text-amber-200">

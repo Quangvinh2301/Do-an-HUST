@@ -152,19 +152,15 @@ export function LandingPage() {
         </div>
       </header>
 
-      {/* Animated Neural Aurora Hero Section */}
+      {/* Static Neural Aurora Hero Section (0% idle GPU) */}
       <section className="relative overflow-hidden border-b bg-gradient-to-br from-blue-50/90 via-background to-teal-50/75 dark:from-slate-950 dark:via-background dark:to-teal-950/35">
-        <div className="arch-grid pointer-events-none absolute inset-0 opacity-80" />
-        <NeuralAuroraCanvas variant="light" density={30} className="opacity-90 dark:opacity-55" />
-        <div className="animate-aurora-a pointer-events-none absolute -left-24 -top-24 size-[28rem] rounded-full bg-indigo-500/[0.18] blur-[100px]" />
-        <div className="animate-aurora-b pointer-events-none absolute -right-24 top-10 size-[30rem] rounded-full bg-teal-400/[0.18] blur-[105px]" />
-        <div className="animate-aurora-a pointer-events-none absolute bottom-0 left-1/3 size-72 rounded-full bg-sky-400/[0.14] blur-[95px]" />
+        <div className="arch-grid pointer-events-none absolute inset-0 opacity-70" />
+        <NeuralAuroraCanvas variant="light" density={24} className="opacity-80 dark:opacity-50" />
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-12 lg:px-6 lg:py-24">
           <div className="animate-fade-up space-y-6 lg:col-span-7">
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-primary/25 bg-white/85 px-4 py-1.5 text-xs font-bold text-primary shadow-sm backdrop-blur-md dark:bg-slate-900/80">
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-primary/25 bg-white/95 px-4 py-1.5 text-xs font-bold text-primary shadow-sm dark:bg-slate-900/95">
               <span className="relative flex size-2">
-                <span className="animate-pulse-halo absolute inline-flex h-full w-full rounded-full bg-primary" />
                 <span className="relative inline-flex size-2 rounded-full bg-primary" />
               </span>
               Nền tảng luyện thi IELTS tích hợp AI toàn diện
@@ -186,7 +182,7 @@ export function LandingPage() {
                   Bắt đầu học miễn phí <ArrowRight className="size-4" />
                 </Link>
               </Button>
-              <Button size="lg" variant="outline" className="bg-surface/85 backdrop-blur-md" asChild>
+              <Button size="lg" variant="outline" className="bg-surface" asChild>
                 <a href="#pricing">Xem bảng giá Pro / VIP</a>
               </Button>
             </div>
@@ -215,12 +211,8 @@ export function LandingPage() {
           <div className="relative lg:col-span-5">
             <TiltStage3D maxTilt={6} className="rounded-3xl">
               {/* Floating top-right live pill */}
-              <div
-                style={{ transform: 'translateZ(30px)' }}
-                className="animate-float-delayed absolute -right-2 -top-4 z-20 hidden items-center gap-2 rounded-2xl border border-emerald-200/80 bg-white/95 px-3.5 py-2 text-xs shadow-xl backdrop-blur-xl sm:flex dark:border-emerald-500/30 dark:bg-slate-900/95"
-              >
+              <div className="absolute -right-2 -top-4 z-20 hidden items-center gap-2 rounded-2xl border border-emerald-200/80 bg-white px-3.5 py-2 text-xs shadow-lg sm:flex dark:border-emerald-500/30 dark:bg-slate-900">
                 <span className="relative flex size-2.5">
-                  <span className="animate-pulse-halo absolute inline-flex h-full w-full rounded-full bg-emerald-500" />
                   <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
                 </span>
                 <span className="font-bold text-foreground">AI Live · 4 Kỹ năng</span>
@@ -228,11 +220,6 @@ export function LandingPage() {
 
               <div className="beam-card">
                 <div className="beam-card-inner relative space-y-4 overflow-hidden p-5 sm:p-6">
-                  {/* Subtle AI Scan Laser sweep */}
-                  <div
-                    aria-hidden
-                    className="animate-scan-laser pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-transparent via-blue-500/[0.08] to-transparent dark:via-cyan-400/[0.12]"
-                  />
                   {/* Interactive 4-Tab Switcher */}
                   <div className="grid grid-cols-4 gap-1 rounded-2xl bg-muted/70 p-1">
                     {DEMO_TABS.map(({ key, label, icon: Icon }) => {
@@ -400,7 +387,7 @@ export function LandingPage() {
       </section>
 
       {/* Seamless Infinite Marquee Tech Ribbon */}
-      <div className="overflow-hidden border-b bg-surface/75 py-3.5 backdrop-blur-md">
+      <div className="overflow-hidden border-b bg-surface py-3.5">
         <div className="animate-marquee flex items-center gap-6">
           {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
             <div
@@ -510,10 +497,10 @@ export function LandingPage() {
                             <ThemeIcon className="size-5" />
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <Badge tone={isFree ? 'success-soft' : 'lavender'} className="bg-surface/90 shadow-xs backdrop-blur-sm">
+                            <Badge tone={isFree ? 'success-soft' : 'lavender'} className="bg-surface/90 shadow-xs">
                               {isFree ? 'Miễn phí' : DIFFICULTY_SHORT[c.difficultyLevel]}
                             </Badge>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-surface/90 px-2.5 py-0.5 text-xs font-bold text-amber-600 shadow-xs backdrop-blur-sm dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-surface/90 px-2.5 py-0.5 text-xs font-bold text-amber-600 shadow-xs dark:text-amber-300">
                               <Star className="size-3 fill-amber-400 text-amber-400" />
                               {c.averageRating.toFixed(1)}
                             </span>
@@ -712,12 +699,10 @@ export function LandingPage() {
       <section className="mx-auto max-w-6xl px-4 py-16 lg:px-6">
         <Reveal>
           <div className="bento-hero-blue px-6 py-14 text-center sm:px-12">
-            <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-60" />
-            <NeuralAuroraCanvas variant="dark" density={30} />
-            <div className="animate-aurora-a pointer-events-none absolute -left-20 -top-20 size-72 rounded-full bg-indigo-400/25 blur-3xl" />
-            <div className="animate-aurora-b pointer-events-none absolute -bottom-20 -right-20 size-72 rounded-full bg-emerald-400/25 blur-3xl" />
+            <div className="arch-grid-light pointer-events-none absolute inset-0 opacity-50" />
+            <NeuralAuroraCanvas variant="dark" density={20} />
             <div className="relative z-10 mx-auto max-w-2xl space-y-5">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1 text-xs font-bold backdrop-blur-md">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-1 text-xs font-bold">
                 <Sparkles className="size-3.5 text-amber-300" /> Bắt đầu ngay chỉ trong 30 giây
               </span>
               <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
@@ -749,7 +734,7 @@ export function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t bg-surface/90 py-10 backdrop-blur-md">
+      <footer className="border-t bg-surface py-10">
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-4 sm:flex-row sm:items-center lg:px-6">
           <div className="space-y-1">
             <Logo to="/" />

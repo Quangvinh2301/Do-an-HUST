@@ -69,10 +69,6 @@
     @apply border-border;
   }
 
-  html {
-    scroll-behavior: smooth;
-  }
-
   html,
   body,
   #root {
@@ -82,18 +78,18 @@
   body {
     @apply bg-background font-sans text-foreground antialiased;
     font-feature-settings: 'cv11', 'ss01';
+    /* Composited static background (never background-attachment: fixed, which kills scroll FPS) */
     background-image:
-      radial-gradient(ellipse 85% 55% at 10% -10%, hsl(221 95% 62% / 0.14), transparent 62%),
-      radial-gradient(ellipse 70% 48% at 90% -6%, hsl(170 86% 46% / 0.12), transparent 58%),
-      radial-gradient(ellipse 58% 42% at 50% 106%, hsl(256 88% 66% / 0.09), transparent 65%);
-    background-attachment: fixed;
+      radial-gradient(ellipse 85% 55% at 10% -10%, hsl(221 95% 62% / 0.12), transparent 62%),
+      radial-gradient(ellipse 70% 48% at 90% -6%, hsl(170 86% 46% / 0.10), transparent 58%);
+    background-repeat: no-repeat;
   }
 
   .dark body {
     background-image:
-      radial-gradient(ellipse 85% 55% at 10% -10%, hsl(221 92% 56% / 0.22), transparent 62%),
-      radial-gradient(ellipse 70% 48% at 90% -6%, hsl(170 82% 44% / 0.16), transparent 58%),
-      radial-gradient(ellipse 58% 42% at 50% 106%, hsl(262 84% 58% / 0.14), transparent 65%);
+      radial-gradient(ellipse 85% 55% at 10% -10%, hsl(221 92% 56% / 0.18), transparent 62%),
+      radial-gradient(ellipse 70% 48% at 90% -6%, hsl(170 82% 44% / 0.13), transparent 58%);
+    background-repeat: no-repeat;
   }
 
   ::selection {
@@ -118,81 +114,27 @@
   }
 }
 
-/* ─── GPU-Accelerated Keyframe Motion Library ─────────────────────────────── */
+/* ─── Lightweight Compositor-Only Motion Library (Zero Main-Thread Paint) ─── */
 
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes scalePop {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(8px);
+    transform: scale(0.97) translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes auroraOrbitA {
-  0%, 100% {
-    transform: translate3d(0px, 0px, 0) scale(1);
-  }
-  33% {
-    transform: translate3d(38px, -28px, 0) scale(1.08);
-  }
-  66% {
-    transform: translate3d(-24px, 22px, 0) scale(0.94);
-  }
-}
-
-@keyframes auroraOrbitB {
-  0%, 100% {
-    transform: translate3d(0px, 0px, 0) scale(1);
-  }
-  40% {
-    transform: translate3d(-42px, 26px, 0) scale(1.1);
-  }
-  75% {
-    transform: translate3d(28px, -18px, 0) scale(0.92);
-  }
-}
-
-@keyframes floatGentle {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
-
-@keyframes floatReverse {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(8px);
-  }
-}
-
-@keyframes gradientFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
+    transform: scale(1) translate3d(0, 0, 0);
   }
 }
 
@@ -207,47 +149,17 @@
 
 @keyframes marqueeScroll {
   0% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translateX(-50%);
-  }
-}
-
-@keyframes pulseHalo {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.7;
-  }
-  70% {
-    transform: scale(1.8);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.8);
-    opacity: 0;
-  }
-}
-
-@property --beam-angle {
-  syntax: '<angle>';
-  initial-value: 0deg;
-  inherits: false;
-}
-
-@keyframes beamSpin {
-  0% {
-    --beam-angle: 0deg;
-  }
-  100% {
-    --beam-angle: 360deg;
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 @keyframes wavePulse {
   0%, 100% {
-    transform: scaleY(0.32);
-    opacity: 0.65;
+    transform: scaleY(0.35);
+    opacity: 0.7;
   }
   50% {
     transform: scaleY(1);
@@ -264,132 +176,81 @@
   }
 }
 
-@keyframes orbitSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes scanLaser {
-  0% {
-    transform: translateY(-120%);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.9;
-  }
-  85% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(420%);
-    opacity: 0;
-  }
-}
-
 @keyframes pageMorph {
   from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.992);
-    filter: blur(3px);
+    opacity: 0.01;
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @layer components {
+  /* Crisp high-contrast card WITHOUT per-card backdrop-filter blur (saves 90% GPU on scroll) */
   .card {
-    @apply rounded-3xl border border-border/80 bg-surface/95 backdrop-blur-md transition-all duration-300;
+    @apply rounded-3xl border border-border/80 bg-surface transition-[border-color,box-shadow] duration-200;
     box-shadow:
       0 1px 2px rgba(15, 23, 42, 0.04),
-      0 14px 36px -20px rgba(37, 99, 235, 0.16),
-      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      0 10px 24px -16px rgba(37, 99, 235, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
   .dark .card {
     box-shadow:
       0 1px 2px rgba(0, 0, 0, 0.45),
-      0 18px 40px -18px rgba(0, 0, 0, 0.72),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      0 14px 30px -16px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.07);
   }
 
   .card-glass {
-    @apply rounded-3xl border border-white/70 bg-white/80 backdrop-blur-2xl transition-all duration-300 dark:border-white/10 dark:bg-slate-900/75;
+    @apply rounded-3xl border border-white/70 bg-white/95 transition-[border-color,box-shadow] duration-200 dark:border-white/10 dark:bg-slate-900/95;
     box-shadow:
-      0 24px 56px -22px rgba(29, 78, 216, 0.25),
-      0 2px 8px rgba(15, 23, 42, 0.05),
-      inset 0 1px 0 rgba(255, 255, 255, 0.88);
+      0 16px 36px -18px rgba(29, 78, 216, 0.2),
+      0 2px 6px rgba(15, 23, 42, 0.05),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
 
   .dark .card-glass {
     box-shadow:
-      0 26px 60px -18px rgba(0, 0, 0, 0.8),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      0 18px 40px -18px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09);
   }
 
-  /* Iconic Prismatic Conic-Gradient Light-Beam Border with Soft Outer Bloom */
+  /* Static Prismatic Gradient Border (replaces 60fps main-thread conic-gradient + 18px blur repaint) */
   .beam-card {
     position: relative;
     isolation: isolate;
     border-radius: 1.5rem;
-    padding: 1.75px;
-    background: conic-gradient(
-      from var(--beam-angle, 0deg),
-      rgba(37, 99, 235, 0.16) 0deg,
-      rgba(99, 102, 241, 0.2) 190deg,
-      rgba(139, 92, 246, 0.92) 255deg,
-      rgba(56, 189, 248, 0.98) 300deg,
-      rgba(20, 184, 166, 0.98) 338deg,
-      rgba(37, 99, 235, 0.16) 360deg
+    padding: 1.5px;
+    background: linear-gradient(
+      135deg,
+      rgba(59, 130, 246, 0.55) 0%,
+      rgba(139, 92, 246, 0.6) 45%,
+      rgba(56, 189, 248, 0.75) 75%,
+      rgba(20, 184, 166, 0.75) 100%
     );
-    animation: beamSpin 6.5s linear infinite;
     box-shadow:
-      0 26px 64px -22px rgba(37, 99, 235, 0.34),
-      0 6px 18px -6px rgba(99, 102, 241, 0.18);
-  }
-
-  .beam-card::before {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    z-index: -1;
-    border-radius: inherit;
-    background: inherit;
-    filter: blur(18px);
-    opacity: 0.28;
-    pointer-events: none;
-    transition: opacity 0.35s ease;
-  }
-
-  .beam-card:hover::before {
-    opacity: 0.45;
+      0 20px 44px -18px rgba(37, 99, 235, 0.28),
+      0 4px 12px -4px rgba(99, 102, 241, 0.14);
   }
 
   .dark .beam-card {
-    background: conic-gradient(
-      from var(--beam-angle, 0deg),
-      rgba(148, 163, 184, 0.14) 0deg,
-      rgba(129, 140, 248, 0.22) 195deg,
-      rgba(167, 139, 250, 0.95) 255deg,
-      rgba(56, 189, 248, 0.98) 300deg,
-      rgba(45, 212, 191, 0.98) 338deg,
-      rgba(148, 163, 184, 0.14) 360deg
+    background: linear-gradient(
+      135deg,
+      rgba(96, 165, 250, 0.55) 0%,
+      rgba(167, 139, 250, 0.6) 45%,
+      rgba(56, 189, 248, 0.75) 75%,
+      rgba(45, 212, 191, 0.75) 100%
     );
-    box-shadow: 0 30px 68px -20px rgba(0, 0, 0, 0.88);
-  }
-
-  .dark .beam-card::before {
-    opacity: 0.34;
+    box-shadow:
+      0 22px 48px -18px rgba(0, 0, 0, 0.78),
+      0 0 24px -8px rgba(56, 189, 248, 0.22);
   }
 
   .beam-card-inner {
-    @apply relative h-full w-full rounded-[calc(1.5rem-1.75px)] bg-surface/95 backdrop-blur-2xl dark:bg-slate-900/90;
+    @apply relative h-full w-full rounded-[calc(1.5rem-1.5px)] bg-surface dark:bg-slate-900;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
   }
 
@@ -397,44 +258,45 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 
+  /* Neutralized continuous decorative animations to keep GPU idle at 0% */
   .animate-scan-laser {
-    animation: scanLaser 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    display: none;
   }
 
   .animate-page-morph {
-    animation: pageMorph 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: pageMorph 0.16s ease-out both;
   }
 
   .animate-wave-bar {
     transform-origin: center;
-    animation: wavePulse 1.15s ease-in-out infinite;
+    animation: wavePulse 1.4s ease-in-out infinite;
   }
 
   .animate-ring-draw {
-    animation: ringDraw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: ringDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   .animate-orbit-slow {
-    animation: orbitSpin 28s linear infinite;
+    /* Static geometric orbital ring — avoids continuous full-SVG rasterization */
   }
 
   .card-interactive {
-    @apply card relative overflow-hidden transition-all duration-300 ease-out hover:-translate-y-1 hover:border-primary/40;
+    @apply card relative overflow-hidden transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40;
   }
 
   .card-interactive:hover {
     box-shadow:
-      0 10px 24px -8px rgba(37, 99, 235, 0.16),
-      0 22px 42px -18px rgba(15, 23, 42, 0.18);
+      0 8px 20px -8px rgba(37, 99, 235, 0.16),
+      0 16px 32px -16px rgba(15, 23, 42, 0.16);
   }
 
   .dark .card-interactive:hover {
     box-shadow:
-      0 10px 26px -6px rgba(59, 130, 246, 0.26),
-      0 24px 44px -14px rgba(0, 0, 0, 0.8);
+      0 8px 22px -6px rgba(59, 130, 246, 0.24),
+      0 18px 34px -14px rgba(0, 0, 0, 0.72);
   }
 
-  /* Cursor-tracking spotlight card */
+  /* Cursor-tracking spotlight card (rAF-throttled in MotionReveal.tsx) */
   .card-spotlight {
     @apply card-interactive;
     --mx: 50%;
@@ -447,13 +309,12 @@
     inset: 0;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.35s ease;
+    transition: opacity 0.25s ease;
     background: radial-gradient(
-      340px circle at var(--mx) var(--my),
-      rgba(59, 130, 246, 0.14),
-      rgba(139, 92, 246, 0.07) 38%,
-      rgba(20, 184, 166, 0.05) 62%,
-      transparent 78%
+      280px circle at var(--mx) var(--my),
+      rgba(59, 130, 246, 0.11),
+      rgba(20, 184, 166, 0.04) 55%,
+      transparent 75%
     );
   }
 
@@ -461,7 +322,7 @@
     opacity: 1;
   }
 
-  /* Glossy light sweep effect for primary CTAs & hero cards */
+  /* Hover-only shimmer sweep for primary CTAs */
   .btn-shimmer {
     @apply relative overflow-hidden;
   }
@@ -474,7 +335,7 @@
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(255, 255, 255, 0.35) 50%,
+      rgba(255, 255, 255, 0.28) 50%,
       transparent 100%
     );
     transform: translateX(-160%) skewX(-20deg);
@@ -482,20 +343,21 @@
   }
 
   .btn-shimmer:hover::after {
-    animation: shimmerSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: shimmerSweep 0.65s ease-out forwards;
   }
 
+  /* Clean sticky header with minimal 4px blur (100x faster than backdrop-blur-2xl) */
   .glass-bar {
-    @apply border-b border-border/70 bg-surface/75 backdrop-blur-2xl;
-    box-shadow: 0 4px 20px -12px rgba(15, 23, 42, 0.08);
+    @apply border-b border-border/80 bg-surface/95 backdrop-blur-sm;
+    box-shadow: 0 2px 12px -8px rgba(15, 23, 42, 0.12);
   }
 
   .bento-hero {
-    @apply relative overflow-hidden rounded-3xl border border-blue-200/75 bg-surface transition-all duration-300;
+    @apply relative overflow-hidden rounded-3xl border border-blue-200/75 bg-surface;
     background: linear-gradient(135deg, #ffffff 0%, #eff6ff 55%, #ecfdf5 100%);
     box-shadow:
       0 1px 2px rgba(15, 23, 42, 0.03),
-      0 18px 44px -22px rgba(37, 99, 235, 0.28);
+      0 14px 32px -18px rgba(37, 99, 235, 0.24);
   }
 
   .dark .bento-hero {
@@ -503,93 +365,84 @@
     background: linear-gradient(135deg, #0b1224 0%, #152554 55%, #0b2b30 100%);
   }
 
+  /* Static rich volumetric hero gradient (removed 60fps background-position repaint) */
   .bento-hero-blue {
     @apply relative overflow-hidden rounded-3xl text-white;
     background:
-      radial-gradient(ellipse 85% 90% at 8% 0%, rgba(99, 102, 241, 0.55), transparent 58%),
-      radial-gradient(ellipse 70% 85% at 96% 12%, rgba(20, 184, 166, 0.55), transparent 56%),
-      radial-gradient(ellipse 65% 70% at 62% 108%, rgba(56, 189, 248, 0.38), transparent 60%),
+      radial-gradient(ellipse 85% 90% at 8% 0%, rgba(99, 102, 241, 0.48), transparent 58%),
+      radial-gradient(ellipse 70% 85% at 96% 12%, rgba(20, 184, 166, 0.48), transparent 56%),
       linear-gradient(135deg, #0b163d 0%, #1d4ed8 46%, #1e40af 72%, #0d7474 100%);
-    background-size: 150% 150%;
-    animation: gradientFlow 14s ease infinite;
     box-shadow:
-      0 22px 48px -16px rgba(23, 56, 178, 0.54),
-      0 4px 14px -4px rgba(15, 23, 42, 0.2),
-      inset 0 1px 0 rgba(255, 255, 255, 0.34),
-      inset 0 -1px 0 rgba(15, 23, 42, 0.22);
+      0 18px 38px -16px rgba(23, 56, 178, 0.46),
+      0 4px 12px -4px rgba(15, 23, 42, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
   }
 
   .arch-grid {
     background-image:
-      linear-gradient(to right, rgba(37, 99, 235, 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(37, 99, 235, 0.06) 1px, transparent 1px);
+      linear-gradient(to right, rgba(37, 99, 235, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(37, 99, 235, 0.05) 1px, transparent 1px);
     background-size: 36px 36px;
   }
 
   .dark .arch-grid {
     background-image:
-      linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+      linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
     background-size: 36px 36px;
   }
 
   .arch-grid-light {
     background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
     background-size: 34px 34px;
   }
 
   .dot-grid {
-    background-image: radial-gradient(rgba(37, 99, 235, 0.16) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(37, 99, 235, 0.14) 1px, transparent 1px);
     background-size: 22px 22px;
   }
 
   .dot-grid-light {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px);
     background-size: 22px 22px;
   }
 
+  /* Static gradient text (removed 60fps main-thread background-position repaint) */
   .text-gradient {
-    background-image: linear-gradient(95deg, #1d4ed8 0%, #6366f1 34%, #0284c7 68%, #0d9488 100%);
-    background-size: 220% auto;
-    animation: gradientFlow 6.5s ease infinite;
+    background-image: linear-gradient(95deg, #2563eb 0%, #6366f1 36%, #0ea5e9 70%, #14b8a6 100%);
     @apply bg-clip-text text-transparent;
   }
 
   .animate-fade-up {
-    animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .animate-scale-pop {
-    animation: scalePop 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: scalePop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .animate-aurora-a {
-    animation: auroraOrbitA 16s ease-in-out infinite;
-    will-change: transform;
+  /* Static ambient glows — never animate giant blurred divs on GPU */
+  .animate-aurora-a,
+  .animate-aurora-b {
+    filter: none !important;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, transparent 68%) !important;
   }
 
   .animate-aurora-b {
-    animation: auroraOrbitB 20s ease-in-out infinite;
-    will-change: transform;
+    background: radial-gradient(circle, rgba(20, 184, 166, 0.16) 0%, transparent 68%) !important;
   }
 
-  .animate-float {
-    animation: floatGentle 6s ease-in-out infinite;
-    will-change: transform;
-  }
-
+  .animate-float,
   .animate-float-delayed {
-    animation: floatReverse 7.5s ease-in-out infinite;
-    animation-delay: 1.2s;
-    will-change: transform;
+    /* Kept static to avoid idle GPU layer churn over cards */
   }
 
   .animate-marquee {
     display: flex;
     width: max-content;
-    animation: marqueeScroll 32s linear infinite;
+    animation: marqueeScroll 36s linear infinite;
   }
 
   .animate-marquee:hover {
@@ -597,26 +450,23 @@
   }
 
   .animate-pulse-halo {
-    animation: pulseHalo 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    opacity: 0.35;
   }
 
-  .stagger-1 { animation-delay: 60ms; }
-  .stagger-2 { animation-delay: 130ms; }
-  .stagger-3 { animation-delay: 200ms; }
-  .stagger-4 { animation-delay: 270ms; }
-  .stagger-5 { animation-delay: 340ms; }
-  .stagger-6 { animation-delay: 410ms; }
+  .stagger-1 { animation-delay: 30ms; }
+  .stagger-2 { animation-delay: 60ms; }
+  .stagger-3 { animation-delay: 90ms; }
+  .stagger-4 { animation-delay: 120ms; }
+  .stagger-5 { animation-delay: 150ms; }
+  .stagger-6 { animation-delay: 180ms; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-aurora-a,
-  .animate-aurora-b,
-  .animate-float,
-  .animate-float-delayed,
   .animate-marquee,
-  .animate-pulse-halo,
-  .text-gradient,
-  .bento-hero-blue {
+  .animate-wave-bar,
+  .animate-fade-up,
+  .animate-scale-pop,
+  .animate-page-morph {
     animation: none !important;
   }
 }

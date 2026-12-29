@@ -138,7 +138,7 @@ export function CourseCard({
                       : 'lavender'
                     : 'muted'
                 }
-                className="bg-surface/90 shadow-xs backdrop-blur-sm"
+                className="bg-surface/90 shadow-xs"
               >
                 {enrolled
                   ? enrolled.progressPercentage >= 100

@@ -360,7 +360,7 @@ export function CourseraVideoPlayer({
           {/* Center Interactive Slide Content */}
           {activeSlide ? (
             <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-16 pt-2">
-              <div className="mx-auto my-auto w-full max-w-3xl rounded-2xl border border-white/15 bg-slate-900/75 p-3 shadow-2xl backdrop-blur-md sm:px-5 sm:py-3.5">
+              <div className="mx-auto my-auto w-full max-w-3xl rounded-2xl border border-white/15 bg-slate-900/75 p-3 shadow-2xl sm:px-5 sm:py-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-md bg-blue-500/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">
                     {activeSlide.tag}

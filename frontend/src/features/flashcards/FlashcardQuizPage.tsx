@@ -1124,7 +1124,7 @@ export function FlashcardQuizPage() {
                 <span>{totalTopicCards} từ</span>
               </div>
               <div className="my-auto flex items-center justify-center">
-                <div className="flex size-14 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
+                <div className="flex size-14 items-center justify-center rounded-2xl bg-white/15">
                   <Brain className="size-7 text-amber-300" />
                 </div>
               </div>
