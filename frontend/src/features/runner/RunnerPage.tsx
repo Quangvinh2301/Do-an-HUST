@@ -553,10 +553,15 @@ export function RunnerPage() {
           contentType={exercise.exerciseType === 'FINAL_EXAM' ? 'TEST' : 'PRACTICE'}
           initialAi={examAiInit}
           defaultExpanded={false}
+          floatingPositionClass="bottom-20 left-4"
         />
       )}
 
-      <VocabChatWidget exerciseId={exercise.id} studySessionId={examAiInit?.sessionId} />
+      <VocabChatWidget
+        exerciseId={exercise.id}
+        studySessionId={examAiInit?.sessionId}
+        bottomOffset={165}
+      />
 
       <ExitConfirmDialog
         open={exitOpen}

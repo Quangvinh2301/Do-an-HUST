@@ -49,6 +49,12 @@ export function Reveal({
     const el = ref.current
     if (!el) return
 
+    // Immediately reveal if already in or above viewport (prevents blank cards on dynamic loads)
+    if (el.getBoundingClientRect().top <= window.innerHeight + 120) {
+      setVisible(true)
+      return
+    }
+
     const obs = getSharedObserver()
     if (!obs) {
       setVisible(true)
@@ -58,7 +64,15 @@ export function Reveal({
     revealCallbacks.set(el, () => setVisible(true))
     obs.observe(el)
 
+    // Safety guard: never leave elements permanently invisible if IO misses a layout shift
+    const fallbackTimer = window.setTimeout(() => {
+      if (el.getBoundingClientRect().top <= window.innerHeight + 240) {
+        setVisible(true)
+      }
+    }, 900)
+
     return () => {
+      window.clearTimeout(fallbackTimer)
       revealCallbacks.delete(el)
       obs.unobserve(el)
     }

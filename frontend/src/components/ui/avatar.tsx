@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { resolveMediaUrl } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -14,6 +15,13 @@ export function Avatar({
   size?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
 }) {
+  const resolvedSrc = resolveMediaUrl(src)
+  const [imgFailed, setImgFailed] = useState(false)
+
+  useEffect(() => {
+    setImgFailed(false)
+  }, [resolvedSrc])
+
   const initials = (name ?? 'U')
     .trim()
     .split(/\s+/)
@@ -30,12 +38,12 @@ export function Avatar({
 
   const radius = shape === 'square' ? 'rounded-2xl' : 'rounded-full'
 
-  const resolvedSrc = resolveMediaUrl(src)
-  if (resolvedSrc) {
+  if (resolvedSrc && !imgFailed) {
     return (
       <img
         src={resolvedSrc}
         alt={name ?? 'Avatar'}
+        onError={() => setImgFailed(true)}
         className={cn('object-cover', sizes, radius, className)}
       />
     )

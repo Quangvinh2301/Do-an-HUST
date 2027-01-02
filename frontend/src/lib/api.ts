@@ -92,53 +92,191 @@ const API_ORIGIN = /^https?:\/\//i.test(API_BASE_URL)
   ? API_BASE_URL.replace(/\/api\/v1\/?$/i, '')
   : ''
 
+const PLACEHOLDER_HOST_RE = /^https?:\/\/([^/]+\.local|example\.com|cdn\.example\.com)(\/|$)/i
+
+export function isPlaceholderMediaUrl(url?: string | null): boolean {
+  if (!url) return false
+  return PLACEHOLDER_HOST_RE.test(url.trim())
+}
+
 export function resolveMediaUrl(url?: string | null): string | undefined {
   if (!url) return undefined
-  if (/^(https?:|data:|blob:)/i.test(url)) return url
-  if (url.startsWith('/api/') && API_ORIGIN) {
-    return `${API_ORIGIN}${url}`
+  const clean = url.trim()
+  if (!clean || isPlaceholderMediaUrl(clean)) return undefined
+  if (/^(https?:|data:|blob:)/i.test(clean)) return clean
+  if (clean.startsWith('/api/') && API_ORIGIN) {
+    return `${API_ORIGIN}${clean}`
   }
-  return url
+  return clean
+}
+
+export interface BackendWakeStatus {
+  waking: boolean
+  startedAt: number | null
+  attempt: number
+}
+
+let backendConfirmedAwake = false
+let backendWakingState: BackendWakeStatus = { waking: false, startedAt: null, attempt: 0 }
+let healthCheckPromise: Promise<boolean> | null = null
+let slowWarmupTimer: number | null = null
+let inFlightRequests = 0
+
+function emitBackendStatus(next: BackendWakeStatus) {
+  const prev = backendWakingState
+  backendWakingState = next
+  if (
+    typeof window !== 'undefined' &&
+    (prev.waking !== next.waking || prev.attempt !== next.attempt)
+  ) {
+    window.dispatchEvent(new CustomEvent<BackendWakeStatus>('backend:status', { detail: next }))
+    if (prev.waking && !next.waking) {
+      window.dispatchEvent(new CustomEvent('backend:ready'))
+    }
+  }
+}
+
+export function getBackendWakeStatus(): BackendWakeStatus {
+  return backendWakingState
+}
+
+function markBackendWaking(attempt = 1) {
+  if (USE_MOCK) return
+  emitBackendStatus({
+    waking: true,
+    startedAt: backendWakingState.startedAt ?? Date.now(),
+    attempt: Math.max(backendWakingState.attempt, attempt),
+  })
+}
+
+function markBackendReady() {
+  backendConfirmedAwake = true
+  if (slowWarmupTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(slowWarmupTimer)
+    slowWarmupTimer = null
+  }
+  if (backendWakingState.waking) {
+    emitBackendStatus({ waking: false, startedAt: null, attempt: 0 })
+  }
+}
+
+export function isTransientBackendError(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false
+  if (err.code === 'ERR_CANCELED') return false
+  const status = err.response?.status
+  return !err.response || status === 502 || status === 503 || status === 504 || status === 522 || status === 524
+}
+
+export async function pingBackendHealth(timeoutMs = 20_000): Promise<boolean> {
+  if (USE_MOCK) {
+    markBackendReady()
+    return true
+  }
+  if (healthCheckPromise) return healthCheckPromise
+  const healthUrl = API_ORIGIN ? `${API_ORIGIN}/actuator/health` : '/actuator/health'
+  healthCheckPromise = (async () => {
+    const controller = new AbortController()
+    const timer = typeof window !== 'undefined' ? window.setTimeout(() => controller.abort(), timeoutMs) : null
+    try {
+      const res = await fetch(healthUrl, {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+      if (res.ok) {
+        markBackendReady()
+        return true
+      }
+      return false
+    } catch {
+      return false
+    } finally {
+      if (timer !== null && typeof window !== 'undefined') window.clearTimeout(timer)
+      healthCheckPromise = null
+    }
+  })()
+  return healthCheckPromise
 }
 
 let warmupStarted = false
 export function warmupBackend(): void {
   if (USE_MOCK || warmupStarted || !API_ORIGIN) return
   warmupStarted = true
-  void fetch(`${API_ORIGIN}/actuator/health`, { method: 'GET', mode: 'cors' }).catch(() => {})
+  void pingBackendHealth(90_000)
 }
 
 const http = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 60_000,
+  timeout: 95_000,
   headers: {
     'X-Requested-With': 'XMLHttpRequest',
   },
 })
+
+const RETRYABLE_POST_PATHS = new Set([
+  '/auth/login',
+  '/auth/oauth/exchange',
+  '/commerce/vouchers/validate',
+])
+const RETRY_DELAYS_MS = [2_000, 3_500, 5_000, 7_000, 9_000, 11_000]
+
+function canRetryRequest(method: string, url: string): boolean {
+  if (method === 'get' || method === 'head') return true
+  if (method === 'post') {
+    const normalized = url.split('?')[0]
+    return RETRYABLE_POST_PATHS.has(normalized)
+  }
+  return false
+}
 
 http.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken
   if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  inFlightRequests += 1
+  if (!USE_MOCK && !backendConfirmedAwake && slowWarmupTimer === null && typeof window !== 'undefined') {
+    slowWarmupTimer = window.setTimeout(() => {
+      slowWarmupTimer = null
+      if (!backendConfirmedAwake && inFlightRequests > 0) {
+        markBackendWaking(1)
+      }
+    }, 4_500)
+  }
   return config
 })
 
 http.interceptors.response.use(
-  (res) => res,
+  (res) => {
+    inFlightRequests = Math.max(0, inFlightRequests - 1)
+    markBackendReady()
+    return res
+  },
   async (err) => {
+    inFlightRequests = Math.max(0, inFlightRequests - 1)
     if (axios.isAxiosError(err)) {
       const status = err.response?.status
       const cfg = err.config as (typeof err.config & { _retryCount?: number }) | undefined
       const method = (cfg?.method ?? 'get').toLowerCase()
-      const isTransient = !err.response || status === 502 || status === 503 || status === 504
-      if (cfg && method === 'get' && isTransient && (cfg._retryCount ?? 0) < 2) {
-        cfg._retryCount = (cfg._retryCount ?? 0) + 1
-        await sleep(cfg._retryCount * 1500)
-        return http.request(cfg)
+      const url = cfg?.url ?? ''
+      const isTransient = isTransientBackendError(err)
+
+      if (isTransient) {
+        const nextAttempt = (cfg?._retryCount ?? 0) + 1
+        markBackendWaking(nextAttempt)
+        if (cfg && canRetryRequest(method, url) && nextAttempt <= RETRY_DELAYS_MS.length) {
+          cfg._retryCount = nextAttempt
+          const delayMs = RETRY_DELAYS_MS[nextAttempt - 1] ?? 10_000
+          await sleep(delayMs)
+          return http.request(cfg)
+        }
+      } else if (status) {
+        // Any real Spring Boot HTTP response (400/401/403/404/429...) proves backend is awake
+        markBackendReady()
       }
+
       if (status === 401) {
-        const url = cfg?.url ?? ''
         if (!url.includes('/auth/login') && useAuthStore.getState().accessToken) {
           useAuthStore.getState().logout()
         }
@@ -157,9 +295,14 @@ export function errorMessage(err: unknown): string {
     const data = err.response?.data as { message?: string; error?: string } | undefined
     if (data?.message) return data.message
     if (data?.error) return data.error
-    if (err.response?.status === 401) return 'Email hoặc mật khẩu không đúng.'
-    if (err.response?.status === 403) return 'Bạn không có quyền thực hiện thao tác này.'
-    if (err.response?.status === 404) return 'Không tìm thấy dữ liệu yêu cầu.'
+    const status = err.response?.status
+    if (status === 401) return 'Email hoặc mật khẩu không đúng.'
+    if (status === 403) return 'Bạn không có quyền thực hiện thao tác này.'
+    if (status === 404) return 'Không tìm thấy dữ liệu yêu cầu.'
+    if (status === 429) return 'Bạn gửi yêu cầu quá nhanh. Vui lòng chờ giây lát rồi thử lại.'
+    if (isTransientBackendError(err)) {
+      return 'Máy chủ đang khởi động lại sau thời gian nghỉ (Render Free cần khoảng 30–75 giây). Hệ thống sẽ tự động tải lại ngay khi sẵn sàng.'
+    }
     return err.message || 'Không thể kết nối tới máy chủ Backend.'
   }
   if (err instanceof Error) return err.message
@@ -558,7 +701,8 @@ export const api = {
     }
     try {
       return unwrap<MyLearningAnalytics>(await http.get('/submissions/me/analytics'))
-    } catch {
+    } catch (err) {
+      if (isTransientBackendError(err)) throw err
       return empty
     }
   },
@@ -784,7 +928,8 @@ export const api = {
     }
     try {
       return unwrap<MyEngagementSummary>(await http.get('/sessions/me/summary'))
-    } catch {
+    } catch (err) {
+      if (isTransientBackendError(err)) throw err
       return {
         totalSessions: 0,
         totalStudySeconds: 0,

@@ -44,11 +44,13 @@ export function VocabChatWidget({
   lessonId,
   exerciseId,
   contextTitle,
+  bottomOffset = 92,
 }: {
   studySessionId?: string | null
   lessonId?: string | null
   exerciseId?: string | null
   contextTitle?: string
+  bottomOffset?: number
 }) {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
@@ -124,7 +126,7 @@ export function VocabChatWidget({
   const [bubblePos, setBubblePos] = useState<{ x: number; y: number }>(() => {
     if (typeof window === 'undefined') return { x: 1000, y: 600 }
     const defaultX = Math.max(12, window.innerWidth - 96)
-    const defaultY = Math.max(16, window.innerHeight - 92)
+    const defaultY = Math.max(16, window.innerHeight - bottomOffset)
     return { x: defaultX, y: defaultY }
   })
   const [panelPos, setPanelPos] = useState<{ x: number; y: number }>({ x: 20, y: 120 })

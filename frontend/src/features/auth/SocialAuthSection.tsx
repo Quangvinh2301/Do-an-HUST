@@ -110,6 +110,7 @@ export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'regist
     try {
       const list = await api.getOAuthProviders()
       setProviders(list)
+      setNotice(null)
       try {
         sessionStorage.setItem(PROVIDERS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: list }))
       } catch {
@@ -123,6 +124,11 @@ export function SocialAuthSection({ mode = 'login' }: { mode?: 'login' | 'regist
 
   useEffect(() => {
     void fetchProvidersFresh()
+    const onBackendReady = () => {
+      void fetchProvidersFresh()
+    }
+    window.addEventListener('backend:ready', onBackendReady)
+    return () => window.removeEventListener('backend:ready', onBackendReady)
   }, [])
 
   const handleClickProvider = async (provider: Exclude<AuthProvider, 'LOCAL'>) => {

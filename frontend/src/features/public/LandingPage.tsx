@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Layers,
   Mic,
   PenTool,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Star,
@@ -81,22 +82,9 @@ const MARQUEE_ITEMS = [
 export function LandingPage() {
   const user = useAuthStore((s) => s.user)
   const navigate = useNavigate()
-  const { data, isFetching } = usePublicCatalog()
+  const { data, isFetching, isError, refetch } = usePublicCatalog()
   const [previewCourse, setPreviewCourse] = useState<PublicCourseCard | null>(null)
   const [demoTab, setDemoTab] = useState<DemoTab>('writing')
-
-  // Warm up backend silently on landing mount so /login & catalog respond fast
-  useEffect(() => {
-    const apiBase = import.meta.env.VITE_API_BASE_URL || ''
-    if (/^https?:\/\//i.test(apiBase)) {
-      try {
-        const origin = new URL(apiBase).origin
-        void fetch(`${origin}/actuator/health`, { mode: 'no-cors' }).catch(() => {})
-      } catch {
-        // ignore invalid URL
-      }
-    }
-  }, [])
 
   const stats = data?.stats ?? {
     totalCourses: 8,
@@ -108,6 +96,7 @@ export function LandingPage() {
   const plans = data?.plans ?? []
   const reviews = data?.featuredReviews ?? []
   const catalogLoading = !data && isFetching
+  const catalogUnavailable = !catalogLoading && (isError || (!courses.length && !plans.length))
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -456,6 +445,20 @@ export function LandingPage() {
                   <div className="mt-8 h-9 w-full rounded-xl bg-muted/50" />
                 </div>
               ))}
+            {catalogUnavailable && courses.length === 0 && (
+              <div className="card col-span-full flex flex-col items-center justify-center gap-3 border-dashed p-10 text-center">
+                <p className="text-sm font-bold text-foreground">
+                  Máy chủ đang khởi động lại — chưa tải được danh sách khóa học
+                </p>
+                <p className="max-w-md text-xs text-muted-foreground">
+                  Dữ liệu sẽ tự động hiển thị ngay khi máy chủ sẵn sàng (khoảng 30–75 giây), hoặc bạn có thể bấm nút bên dưới để tải lại ngay.
+                </p>
+                <Button size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+                  <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
+                  Tải lại danh sách khóa học
+                </Button>
+              </div>
+            )}
             {courses.slice(0, 6).map((c, idx) => {
               const isFree = c.priceVnd <= 0
               const hasDiscount = c.originalPriceVnd > c.priceVnd && !isFree
@@ -600,6 +603,17 @@ export function LandingPage() {
                 <div className="mt-10 h-10 w-full rounded-xl bg-muted/50" />
               </div>
             ))}
+          {catalogUnavailable && plans.length === 0 && (
+            <div className="card col-span-full flex flex-col items-center justify-center gap-3 border-dashed p-10 text-center">
+              <p className="text-sm font-bold text-foreground">
+                Đang kết nối lại máy chủ để hiển thị bảng giá Pro / VIP
+              </p>
+              <Button size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+                <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
+                Thử tải lại bảng giá
+              </Button>
+            </div>
+          )}
           {plans.map((plan, idx) => {
             const innerCard = (
               <div className="relative flex h-full flex-col justify-between p-7">

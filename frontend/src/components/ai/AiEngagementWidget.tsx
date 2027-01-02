@@ -155,6 +155,7 @@ export interface AiEngagementWidgetProps {
   lessonVideo?: HTMLVideoElement | null
   initialAi?: InitialAiSession | null
   defaultExpanded?: boolean
+  floatingPositionClass?: string
   onFeedbackSaved?: (summary: AiTrackingSummary) => void
 }
 
@@ -167,6 +168,7 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
       lessonVideo = null,
       initialAi = null,
       defaultExpanded,
+      floatingPositionClass = 'bottom-4 left-4',
       onFeedbackSaved,
     },
     ref,
@@ -702,7 +704,8 @@ export const AiEngagementWidget = forwardRef<AiEngagementWidgetHandle, AiEngagem
           isWarningState && 'border-danger/60 ring-2 ring-danger/30',
           variant === 'floating'
             ? cn(
-                'fixed bottom-4 left-4 z-40 shadow-2xl',
+                'fixed z-40 shadow-2xl',
+                floatingPositionClass,
                 expanded ? 'w-[280px] max-w-[calc(100vw-2rem)] p-3' : 'w-auto p-2',
               )
             : 'p-4',
